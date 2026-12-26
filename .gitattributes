@@ -1,0 +1,2 @@
+# 换行符按仓库里存的来，Windows 上取出文件时也不转换：.go 变成 CRLF 后 gofmt 和 release.ps1 过不了
+* -text
