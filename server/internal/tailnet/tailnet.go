@@ -65,7 +65,7 @@ func New(dir, hostname string) *Node { return &Node{dir: dir, hostname: hostname
 
 var unsafeChars = regexp.MustCompile(`[^a-z0-9-]+`)
 
-// Hostname 生成组网里显示的名字，如 remoteplayer-pc-msi。
+// Hostname 生成组网里显示的名字，如 remoteplayer-pc-study。
 func Hostname(prefix, name string) string {
 	s := strings.Trim(unsafeChars.ReplaceAllString(strings.ToLower(name), "-"), "-")
 	if s == "" {
