@@ -101,8 +101,14 @@ try {
     Compress-Archive -Path "$stage\*" -DestinationPath "$out\RemotePlayer-PC-$V-windows.zip"
     # 安装程序多带 FFmpeg
     Copy-Item "$depsDir\ffmpeg" "$stage\ffmpeg" -Recurse
-    & (Find-Iscc) /Qp "/DVersion=$V" "/DStage=$stage" "/O$out" "$root\installer\RemotePlayer.iss"
-    if ($LASTEXITCODE) { throw '安装程序没打出来' }
+    # 杀毒软件会马上打开刚写好的安装程序来扫描，ISCC 接着改它时就报「文件正被使用」。占用很短，等一会儿整个重来
+    foreach ($i in 1..5) {
+        & (Find-Iscc) /Qp "/DVersion=$V" "/DStage=$stage" "/O$out" "$root\installer\RemotePlayer.iss"
+        if (-not $LASTEXITCODE) { break }
+        if ($i -eq 5) { throw '安装程序没打出来' }
+        Write-Warning "安装程序第 $i 次没打成，3 秒后重来"
+        Start-Sleep 3
+    }
     Get-DepSources "$out\RemotePlayer-$V-third-party-source.zip"
 } finally { Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue }
 
