@@ -51,8 +51,6 @@ InfoBeforeFile=第三方组件.txt
 WizardStyle=modern dynamic
 Compression=lzma2/max
 SolidCompression=yes
-; 播放器的类归档会核对 jar 的修改时间。默认按当地时间存，装到别的时区就对不上，打开会变慢
-TimeStampsInUTC=yes
 ; 自己关（见 PrepareToInstall）：系统的办法只能请窗口关闭，托盘里的服务没有窗口
 CloseApplications=no
 

@@ -18,6 +18,11 @@ val signingProps = Properties().apply {
     }
 }
 
+// 打正式包时（release.ps1）没读到签名就停下。平时没有签名信息的人用调试签名也能编
+if (project.hasProperty("rp.requireSigning") && signingProps.size < 4) {
+    throw GradleException("没读到签名信息（GRADLE_USER_HOME/gradle.properties 里的 RP_STORE_FILE 等四项），见 docs/构建.md")
+}
+
 android {
     namespace = "app.remoteplayer"
     compileSdk {
@@ -78,6 +83,23 @@ android {
         jniLibs.useLegacyPackaging = true // 内置组网的 Go 库很大，压缩后 APK 小一半
     }
 }
+
+// 许可证全文放进安装包，「设置 → 开源组件」里能看。NextLib 自己带的那几份在 assets/native-dependencies
+abstract class CollectLicenses : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val texts: ConfigurableFileCollection
+    @get:Internal abstract val names: MapProperty<String, String>
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @TaskAction fun run() {
+        val dir = out.get().asFile.resolve("licenses").apply { deleteRecursively(); mkdirs() }
+        texts.forEach { it.copyTo(dir.resolve(names.get()[it.name] ?: it.name)) }
+    }
+}
+val collectLicenses = tasks.register<CollectLicenses>("collectLicenses") {
+    val root = rootDir.resolve("..")
+    texts.from(root.resolve("LICENSE"), root.resolve("THIRD_PARTY_NOTICES.md"), root.resolve("installer/licenses/Apache-2.0.txt"), fileTree("licenses"))
+    names.set(mapOf("LICENSE" to "GPL-3.0.txt", "THIRD_PARTY_NOTICES.md" to "第三方声明.txt"))
+}
+androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(collectLicenses, CollectLicenses::out) }
 
 // 增量更新的差异包（release.ps1 调用）：
 //   gradlew :app:apkPatches -Prp.patchNew=<新 APK> "-Prp.patchOld=<旧 APK>;<旧 APK>" -Prp.patchOut=<目录>

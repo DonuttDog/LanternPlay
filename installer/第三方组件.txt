@@ -24,7 +24,7 @@ FFmpeg 9.1（视频缩略图、手机放不了的格式转码）　GPL-3.0
 ■ 源代码
 
 留灯：https://github.com/DonuttDog/LanternPlay
-libmpv 和 FFmpeg：对应版本的源代码和编译脚本，在上面网址的 Releases 里，
+libmpv、FFmpeg 和手机 App 里的 NextLib：对应版本的源代码和编译脚本，在上面网址的 Releases 里，
 和这个安装程序同一个版本，文件名是 RemotePlayer-<版本>-third-party-source.zip。
 
 
