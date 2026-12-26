@@ -107,7 +107,7 @@ object Updater {
                 try {
                     githubLatest()
                 } catch (e: Exception) {
-                    // 仓库不公开时 GitHub 总是查不到；先告诉用户电脑为什么连不上，那才是能解决的
+                    // GitHub 也查不到（没网、还没有发布）：先告诉用户电脑为什么连不上，那才是能解决的
                     throw pc?.exceptionOrNull()?.let { IllegalStateException(pcFailure(it)) } ?: e
                 }
             }
