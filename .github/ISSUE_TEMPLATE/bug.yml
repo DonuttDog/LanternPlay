@@ -18,7 +18,7 @@ body:
     attributes:
       label: 版本
       description: 设置 → 关于。手机和电脑不一样时都写
-      placeholder: 手机 0.28.0，电脑 0.28.0
+      placeholder: 手机 0.28.1，电脑 0.28.1
     validations:
       required: true
   - type: dropdown
@@ -45,5 +45,5 @@ body:
     attributes:
       label: 日志和截图
       description: |
-        服务的日志是 RemotePlayerServer.exe 旁边的 server.log，电脑播放器的是 %APPDATA%\RemotePlayer\desktop.log。
+        服务的日志是 %LOCALAPPDATA%\RemotePlayer\server\server.log（用安装程序装的），或者 RemotePlayerServer.exe 旁边的 server.log（用压缩包的）；电脑播放器的是 %APPDATA%\RemotePlayer\desktop.log。
         贴之前删掉文件名、路径、配对码和 IP 地址。

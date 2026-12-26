@@ -24,5 +24,5 @@ JAVA
 javac -encoding UTF-8 --release 11 -d "$tmp/classes" "$pkg/Tsmobile.java"
 jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.remoteplayer.go"/>' > "$tmp/AndroidManifest.xml"
-(cd "$tmp" && zip -q "$out" AndroidManifest.xml classes.jar)
+(cd "$tmp" && jar cfM out.aar AndroidManifest.xml classes.jar) && mv "$tmp/out.aar" "$out"
 echo "已生成空壳 $out"

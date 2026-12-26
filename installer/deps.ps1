@@ -22,6 +22,10 @@ $Vulkan = @{
 # libmpv-2.dll 手动放（见 docs\构建.md）；换了版本这里要跟着改，否则随包的源代码就对不上
 $Mpv = @{ Commit = 'afd386480'; FFmpegCommit = 'ebbe65a1f'; Build = '20261209' }
 
+# 手机 App 里的 NextLib（android\gradle\libs.versions.toml 的 nextlib-media3ext），升级时一起改。
+# 它编进去的库的版本写在它的 ffmpeg\setup.sh 里；其中 FFmpeg、FriBidi 是 LGPL，源代码也要一起给
+$NextLib = @{ Version = '1.11.1-0.19.0'; FFmpeg = 'n9.0.1'; FriBidi = 'v1.0.16' }
+
 # Inno Setup 的命令行编译器
 function Find-Iscc {
     $p = @($env:RP_ISCC, "$env:ProgramFiles\Inno Setup 7\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe") |
@@ -70,7 +74,9 @@ function Get-Deps {
 }
 
 function Get-DepSources([string]$out) {
-    $src = Join-Path $depsDir "source-$($FFmpeg.Commit)-$($Mpv.Commit)"
+    $toml = Get-Content (Join-Path (Split-Path $PSScriptRoot) 'android' 'gradle' 'libs.versions.toml') -Raw
+    if ($toml -notmatch "nextlib-media3ext`", version = `"$([regex]::Escape($NextLib.Version))`"") { throw 'NextLib 升级过：把 installer\deps.ps1 里的 $NextLib 改成对应的版本，发布的源代码才对得上' }
+    $src = Join-Path $depsDir "source-$($FFmpeg.Commit)-$($Mpv.Commit)-$($NextLib.Version)"
     New-Item -ItemType Directory -Force $src | Out-Null
     $ProgressPreference = 'SilentlyContinue'
     foreach ($s in @(
@@ -78,7 +84,10 @@ function Get-DepSources([string]$out) {
             @{ Repo = 'BtbN/FFmpeg-Builds'; Ref = $FFmpeg.Build; File = "ffmpeg-build-scripts-$($FFmpeg.Build).tar.gz" }
             @{ Repo = 'mpv-player/mpv'; Ref = $Mpv.Commit; File = "mpv-$($Mpv.Commit).tar.gz" }
             @{ Repo = 'FFmpeg/FFmpeg'; Ref = $Mpv.FFmpegCommit; File = "ffmpeg-in-libmpv-$($Mpv.FFmpegCommit).tar.gz" }
-            @{ Repo = 'shinchiro/mpv-winbuild-cmake'; Ref = $Mpv.Build; File = "mpv-build-scripts-$($Mpv.Build).tar.gz" })) {
+            @{ Repo = 'shinchiro/mpv-winbuild-cmake'; Ref = $Mpv.Build; File = "mpv-build-scripts-$($Mpv.Build).tar.gz" }
+            @{ Repo = 'anilbeesetti/nextlib'; Ref = "v$($NextLib.Version)"; File = "android-nextlib-$($NextLib.Version).tar.gz" }
+            @{ Repo = 'FFmpeg/FFmpeg'; Ref = $NextLib.FFmpeg; File = "android-ffmpeg-$($NextLib.FFmpeg).tar.gz" }
+            @{ Repo = 'fribidi/fribidi'; Ref = $NextLib.FriBidi; File = "android-fribidi-$($NextLib.FriBidi).tar.gz" })) {
         $p = Join-Path $src $s.File
         if (Test-Path $p) { continue }
         Invoke-WebRequest "https://codeload.github.com/$($s.Repo)/tar.gz/$($s.Ref)" -OutFile "$p.tmp"

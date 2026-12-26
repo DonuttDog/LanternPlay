@@ -12,12 +12,17 @@ Get-ChildItem "$App\app\*.jar" | ForEach-Object {
 $old = [IO.File]::ReadAllText($cfg)
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "rp-archive-$PID"
 $appdata = $env:APPDATA
+. "$PSScriptRoot\..\..\installer\neutral-drive.ps1"
 try {
     [IO.File]::WriteAllText($cfg, $old.Replace('java-options=-Xshare:auto', 'java-options=-XX:+AutoCreateSharedArchive'))
     New-Item -ItemType Directory -Force $tmp | Out-Null
     $env:APPDATA = $tmp
-    $p = Start-Process "$App\RemotePlayerDesktop.exe" -ArgumentList '--make-archive' -PassThru
-    if (-not $p.WaitForExit(90000)) { $p.Kill($true); throw '播放器没有自己退出' }
+    # 归档里会记下每个 jar 的完整路径：从临时的盘符启动，不把源码在哪带出去
+    Use-NeutralDrive (Split-Path $App) {
+        param($d)
+        $p = Start-Process "$d\$(Split-Path $App -Leaf)\RemotePlayerDesktop.exe" -ArgumentList '--make-archive' -PassThru
+        if (-not $p.WaitForExit(90000)) { $p.Kill($true); throw '播放器没有自己退出' }
+    }
 } finally {
     $env:APPDATA = $appdata
     [IO.File]::WriteAllText($cfg, $old)

@@ -1,6 +1,6 @@
 # 第三方代码和库
 
-留灯以 [GPL-3.0](LICENSE) 发布。下面是仓库里移植来的代码，和发布包里带的库。许可证全文附在最后；GPL-3.0 见 [LICENSE](LICENSE)，Apache-2.0 见 <https://www.apache.org/licenses/LICENSE-2.0>。
+留灯以 [GPL-3.0](LICENSE) 发布。下面是仓库里移植来的代码，和发布包里带的库。许可证全文附在最后；GPL-3.0 见 [LICENSE](LICENSE)，Apache-2.0 见 <https://www.apache.org/licenses/LICENSE-2.0>。手机 App 里在「设置 → 关于 → 开源组件」也能看到这份声明和许可证全文，电脑版在安装目录的 `licenses` 文件夹。
 
 库的版本以 `server/go.mod` 和 `android/gradle/libs.versions.toml` 为准。
 
@@ -20,7 +20,7 @@
 
 | 库 | 许可证 |
 |---|---|
-| [NextLib](https://github.com/anilbeesetti/nextlib)，内含 [FFmpeg](https://ffmpeg.org) | GPL-3.0；FFmpeg 为 LGPL-2.1 以上，部分为 GPL-2.0 以上 |
+| [NextLib](https://github.com/anilbeesetti/nextlib) 1.11.1-0.19.0，里面编进去的库见下表 | GPL-3.0 |
 | [AndroidX](https://developer.android.com/jetpack/androidx)（Media3、Compose、Lifecycle、Navigation 等）、Material Icons | Apache-2.0 |
 | [Kotlin](https://github.com/JetBrains/kotlin)、kotlinx.coroutines、kotlinx.serialization、kotlinx-datetime | Apache-2.0 |
 | [OkHttp、Okio](https://github.com/square/okhttp) | Apache-2.0 |
@@ -33,6 +33,23 @@
 | [Commons Compress、Commons IO、Commons Lang、Commons Codec](https://commons.apache.org) | Apache-2.0 |
 | [XZ for Java](https://tukaani.org/xz/java.html) | 公有领域 |
 | 内置组网（`tsmobile.aar`） | 见下面的「Go 库」 |
+
+NextLib 里编进去的库：
+
+| 库 | 许可证 |
+|---|---|
+| [FFmpeg](https://ffmpeg.org) 9.0.1 | LGPL-3.0 以上（没有编进 GPL 的部分） |
+| [dav1d](https://code.videolan.org/videolan/dav1d) 1.5.4，Copyright © 2018-2025, VideoLAN and dav1d authors | BSD-2-Clause |
+| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) 3.6.7 | Apache-2.0（与 GPL-2.0 以上二选一） |
+| [libass](https://github.com/libass/libass) 0.17.5，Copyright (C) 2006-2016 libass contributors | ISC |
+| [FreeType](https://freetype.org) 2.14.1，Portions of this software are copyright © 2025 The FreeType Project (www.freetype.org). All rights reserved. | FTL（与 GPL-2.0 二选一） |
+| [HarfBuzz](https://github.com/harfbuzz/harfbuzz) 14.4.0 | MIT（旧式） |
+| [FriBidi](https://github.com/fribidi/fribidi) 1.0.16 | LGPL-2.1 以上 |
+| [Fontconfig](https://www.freedesktop.org/wiki/Software/fontconfig/) 2.16.0 | MIT 类 |
+| [Expat](https://github.com/libexpat/libexpat) 2.8.4 | MIT |
+| [libunibreak](https://github.com/adah1972/libunibreak) 7.0 | zlib |
+
+后七个的版权声明和许可证原文由 NextLib 放在安装包的 `assets/native-dependencies`，FFmpeg、dav1d 的在 `assets/licenses`，App 里都能打开看。
 
 ## 电脑播放器
 
@@ -53,7 +70,7 @@
 
 ## 源代码
 
-libmpv 和 FFmpeg 按 GPL 分发。对应版本的源代码和编译脚本打成 `RemotePlayer-<版本>-third-party-source.zip`，和安装程序放在同一个 [Release](https://github.com/DonuttDog/LanternPlay/releases) 里；用的哪个版本、哪个提交写在 [`installer/deps.ps1`](installer/deps.ps1)。编译脚本里写明了它们再依赖的库从哪里取。
+电脑版的 libmpv 和 FFmpeg 按 GPL 分发；手机 App 里的 NextLib 是 GPL，它带的 FFmpeg 和 FriBidi 是 LGPL。对应版本的源代码和编译脚本打成 `RemotePlayer-<版本>-third-party-source.zip`，和安装包放在同一个 [Release](https://github.com/DonuttDog/LanternPlay/releases) 里；用的哪个版本、哪个提交写在 [`installer/deps.ps1`](installer/deps.ps1)。编译脚本里写明了它们再依赖的库从哪里取，手机那份在 NextLib 的 `ffmpeg/setup.sh`。
 
 安装程序用 [Inno Setup](https://jrsoftware.org/isinfo.php) 制作。
 
@@ -93,6 +110,7 @@ libmpv 和 FFmpeg 按 GPL 分发。对应版本的源代码和编译脚本打成
 | go4.org/netipx | BSD-3-Clause | Copyright (c) 2020 The Inet.af AUTHORS |
 | golang.org/x/crypto | BSD-3-Clause | Copyright 2009 The Go Authors |
 | golang.org/x/exp | BSD-3-Clause | Copyright 2009 The Go Authors |
+| golang.org/x/mobile | BSD-3-Clause | Copyright 2009 The Go Authors |
 | golang.org/x/net | BSD-3-Clause | Copyright 2009 The Go Authors |
 | golang.org/x/oauth2 | BSD-3-Clause | Copyright 2009 The Go Authors |
 | golang.org/x/sync | BSD-3-Clause | Copyright 2009 The Go Authors |

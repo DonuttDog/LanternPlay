@@ -35,10 +35,10 @@ LanternPlay is a self-hosted media player for people who keep their files in fol
 
 需要一台 Windows 10 / 11（64 位）电脑，和一部 Android 8.0 以上的 64 位手机。手机也可以单独用，只看手机里的文件。
 
-在 [Releases](https://github.com/DonuttDog/LanternPlay/releases/latest) 下载最新版：
+在 [Releases](https://github.com/DonuttDog/LanternPlay/releases/latest) 下载最新版（那里还是空的，就是第一版还没发布，只能先[自己编译](docs/构建.md)）：
 
 1. **电脑**：下载 `RemotePlayer-Setup-<版本>.exe`，双击安装。需要的东西都在里面，不用另外装 Java 或播放器；FFmpeg（缩略图和转码）、开机自启、防火墙放行都会问你要不要。不需要管理员权限，只有勾了防火墙放行才会要求确认。
-   不想安装的，可以下载 `RemotePlayer-PC-<版本>-windows.zip`，解压后双击 `RemotePlayerServer.exe`，FFmpeg 要自己放。
+   不想安装的，可以下载 `RemotePlayer-PC-<版本>-windows.zip`，解压后双击 `RemotePlayerServer.exe`，FFmpeg 要自己放。里面也有手机的安装包，更新手机用的，别删。
 2. **手机**：安装 `RemotePlayer-<版本>.apk`。
 3. 手机和电脑连同一个 Wi-Fi，打开 App，点电脑的名字，输入电脑托盘菜单里的 6 位配对码。
 

@@ -1,5 +1,7 @@
 package app.remoteplayer.ui.settings
 
+import android.content.Intent
+import android.net.Uri
 import app.remoteplayer.ui.components.SettingsGroup
 import app.remoteplayer.ui.components.privateNow
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import app.remoteplayer.ui.components.SwitchRow
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Lyrics
@@ -24,8 +27,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,7 +41,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import app.remoteplayer.App
@@ -59,20 +59,6 @@ import app.remoteplayer.ui.theme.Dimens
 import app.remoteplayer.update.Updater
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.DownloadForOffline
-
-private val licenses = listOf(
-    "AndroidX Media3、Jetpack Compose" to "Apache-2.0",
-    "NextLib（FFmpeg 解码与解封装扩展）" to "GPL-3.0",
-    "FFmpeg" to "LGPL / GPL",
-    "Legado、Legado with MD3（小说排版、章节规则、仿真翻页）" to "GPL-3.0",
-    "OkHttp、Coil、kotlinx.serialization" to "Apache-2.0",
-    "Reorderable、TinyPinyin、Commons Compress" to "Apache-2.0",
-    "Tailscale（内置组网）" to "BSD-3-Clause",
-    "jsoup" to "MIT",
-    "jbsdiff" to "BSD-2-Clause",
-    "ICU（小说编码识别）" to "Unicode-3.0",
-    "交互参考：Next Player、Gramophone" to "GPL-3.0",
-)
 
 /** 设置的各个页面：主页只放常用项和分类入口，细项进子菜单 */
 @Composable
@@ -180,7 +166,10 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit, onUnpaired:
             SettingRow(Icons.Rounded.SystemUpdate, "检查更新", "当前版本 ${BuildConfigInfo.versionName(app)}") {
                 scope.launch { Updater.check(ctx, silent = false) }
             }
-            SettingRow(Icons.Rounded.Code, "开源组件", "留灯以 GPL-3.0 开源") { dialog = "licenses" }
+            SettingRow(Icons.Rounded.Code, "源代码", "GPL-3.0，在 GitHub 上") {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/DonuttDog/LanternPlay"))) }
+            }
+            SettingRow(Icons.Rounded.Description, "开源组件", "用到的库和许可证") { dialog = "licenses" }
                     }
     }
 
@@ -230,20 +219,6 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit, onUnpaired:
                 dismissButton = { TextButton(onClick = { dialog = null }) { Text("取消") } },
             )
         }
-        "licenses" -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            title = { Text("开源组件") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    licenses.forEach { (n, l) ->
-                        ListItem(
-                            headlineContent = { Text(n) }, supportingContent = { Text(l) },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        )
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { dialog = null }) { Text("关闭") } },
-        )
+        "licenses" -> LicensesDialog { dialog = null }
     }
 }

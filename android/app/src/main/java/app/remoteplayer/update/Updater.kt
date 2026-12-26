@@ -318,8 +318,8 @@ object Updater {
     /** GitHub 上最新 Release 里的 .apk */
     private suspend fun githubLatest(): AppRelease = withContext(Dispatchers.IO) {
         github.newCall(Request.Builder().url(GITHUB_LATEST).header("User-Agent", UA).header("Accept", "application/vnd.github+json").build()).execute().use { r ->
-            if (r.code == 404) error("连不上电脑，GitHub 上也没找到可下载的版本")
-            if (!r.isSuccessful) error("连不上电脑，查询 GitHub 失败（HTTP ${r.code}）")
+            if (r.code == 404) error("GitHub 上没找到可下载的版本")
+            if (!r.isSuccessful) error("查询 GitHub 失败（HTTP ${r.code}）")
             parseGithubRelease(r.body.string()) ?: error("GitHub 上最新的版本里没有安装包")
         }
     }
