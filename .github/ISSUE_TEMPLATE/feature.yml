@@ -1,0 +1,21 @@
+name: 建议功能
+description: 想要什么、用在什么时候
+labels: [enhancement]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: 什么时候会用到
+      description: 现在怎么做，哪里不方便
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 想要什么样
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: 看过路线图
+      options:
+        - label: "[路线图](https://github.com/DonuttDog/LanternPlay/blob/main/docs/路线图.md) 的「决定不做的」里没有这一条"

@@ -1,0 +1,10 @@
+# 只自动更新检查脚本用到的 Action。Go 和安卓的依赖升级要在真机上试，手动来；有安全漏洞的会另外提醒。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

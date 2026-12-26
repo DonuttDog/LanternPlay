@@ -1,0 +1,315 @@
+{
+  "_说明": "三端（服务端 Go、手机和电脑共用的 Kotlin core）共用的规则样例。改规则时先改这里，再让两边的测试通过：server/internal/index/rules_test.go、server/internal/textenc/textenc_test.go、android/core/src/test/kotlin/app/remoteplayer/RulesTest.kt",
+  "notes": {
+    "yes": [
+      ["说明.txt", 4000],
+      ["使用说明.TXT", 20000],
+      ["必读！！.txt", 5000],
+      ["README.txt", 9000],
+      ["更新日志.txt", 40000],
+      ["解压密码.txt", 3500],
+      ["随便什么.txt", 3071],
+      ["空的.txt", 0]
+    ],
+    "no": [
+      ["一篇短文.txt", 3072],
+      ["长篇小说.txt", 2000000],
+      ["一份说明书引发的故事.txt", 51200]
+    ]
+  },
+  "exts": {
+    "video": [
+      ".mp4",
+      ".mkv",
+      ".mov",
+      ".avi",
+      ".webm",
+      ".wmv",
+      ".flv",
+      ".ts",
+      ".m2ts",
+      ".m4v",
+      ".mpg",
+      ".mpeg",
+      ".3gp",
+      ".rmvb",
+      ".rm",
+      ".vob"
+    ],
+    "audio": [
+      ".mp3",
+      ".flac",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".ogg",
+      ".oga",
+      ".opus",
+      ".ape",
+      ".wma",
+      ".alac",
+      ".aiff",
+      ".aif",
+      ".dsf",
+      ".wv"
+    ],
+    "image": [
+      ".jpg",
+      ".jpeg",
+      ".jfif",
+      ".png",
+      ".gif",
+      ".webp",
+      ".bmp",
+      ".heic",
+      ".heif",
+      ".avif",
+      ".tif",
+      ".tiff"
+    ],
+    "book": [
+      ".txt",
+      ".epub",
+      ".docx"
+    ],
+    "subtitle": [
+      ".srt",
+      ".ass",
+      ".ssa",
+      ".vtt"
+    ]
+  },
+  "typeOf": [
+    [
+      "A.MKV",
+      "video"
+    ],
+    [
+      "a.flac",
+      "audio"
+    ],
+    [
+      "a.JPG",
+      "image"
+    ],
+    [
+      "电影.第1集.mp4",
+      "video"
+    ],
+    [
+      "a.txt",
+      "book"
+    ],
+    [
+      "a.EPUB",
+      "book"
+    ],
+    [
+      "a.docx",
+      "book"
+    ],
+    [
+      "a.doc",
+      ""
+    ],
+    [
+      "noext",
+      ""
+    ],
+    [
+      "a.srt",
+      ""
+    ],
+    [
+      "a.lrc",
+      ""
+    ],
+    [
+      ".mp4",
+      "video"
+    ]
+  ],
+  "skip": {
+    "yes": [
+      ".hidden",
+      ".DS_Store",
+      "$RECYCLE.BIN",
+      "System Volume Information",
+      "@eaDir",
+      "#recycle",
+      "Thumbs.db",
+      "desktop.ini"
+    ],
+    "no": [
+      "a.mp4",
+      "电影",
+      "recycle",
+      "eadir"
+    ]
+  },
+  "subtitles": [
+    {
+      "video": "电影.mkv",
+      "subs": [
+        "电影.srt",
+        "电影.zh.ass",
+        "电影2.srt",
+        "电影版.srt",
+        "其他.srt",
+        "电影.SRT"
+      ],
+      "want": [
+        "电影.srt",
+        "电影.zh.ass",
+        "电影.SRT"
+      ]
+    },
+    {
+      "video": "电影2.mp4",
+      "subs": [
+        "电影.srt",
+        "电影2.srt",
+        "电影2.en.vtt"
+      ],
+      "want": [
+        "电影2.srt",
+        "电影2.en.vtt"
+      ]
+    },
+    {
+      "video": "Ep.01.mkv",
+      "subs": [
+        "ep.01.srt",
+        "Ep.01.chs.ass",
+        "Ep.02.srt",
+        "Ep.srt"
+      ],
+      "want": [
+        "ep.01.srt",
+        "Ep.01.chs.ass"
+      ]
+    }
+  ],
+  "songCovers": {
+    "songs": [
+      "歌",
+      "song two"
+    ],
+    "yes": [
+      "Cover.JPG",
+      "歌.png",
+      "Song Two.webp",
+      "albumart_{abc}_large.jpg",
+      "folder.jpg",
+      "back.jpg",
+      "封面.png",
+      "AlbumArtSmall.jpg"
+    ],
+    "no": [
+      "风景.jpg",
+      "歌2.jpg",
+      "covers.jpg"
+    ],
+    "noSongs": [
+      "cover.jpg",
+      "歌.png"
+    ]
+  },
+  "folderCover": [
+    {
+      "files": [
+        "Folder.PNG",
+        "COVER.webp",
+        "cover.jpg",
+        "a.mp3"
+      ],
+      "want": "cover.jpg"
+    },
+    {
+      "files": [
+        "front.jpeg",
+        "a.jpg"
+      ],
+      "want": "front.jpeg"
+    },
+    {
+      "files": [
+        "封面.png",
+        "album.jpg"
+      ],
+      "want": "封面.png"
+    },
+    {
+      "files": [
+        "cover.gif",
+        "a.jpg",
+        "back.jpg"
+      ],
+      "want": ""
+    },
+    {
+      "files": [
+        "folder.webp",
+        "folder.png"
+      ],
+      "want": "folder.png"
+    }
+  ],
+  "naturalOrder": [
+    [
+      "a.mp4",
+      "B.mp4",
+      "第1集.mp4",
+      "第2集.mp4",
+      "第10集.mp4"
+    ],
+    [
+      "风景01",
+      "风景02",
+      "风景10"
+    ],
+    [
+      "1",
+      "01",
+      "001",
+      "2"
+    ],
+    [
+      "x2y",
+      "x2z",
+      "x10a"
+    ],
+    [
+      "ab",
+      "abc",
+      "abd"
+    ]
+  ],
+  "decode": [
+    {
+      "name": "GBK",
+      "hex": "d6d0cec4b8e8b4ca",
+      "text": "中文歌词"
+    },
+    {
+      "name": "UTF-8 带 BOM",
+      "hex": "efbbbfe4b8ade69687",
+      "text": "中文"
+    },
+    {
+      "name": "UTF-8",
+      "hex": "e4b8ade6968720616263",
+      "text": "中文 abc"
+    },
+    {
+      "name": "UTF-16LE 带 BOM",
+      "hex": "fffe4c6bcd8b",
+      "text": "歌词"
+    },
+    {
+      "name": "UTF-16BE 带 BOM",
+      "hex": "feff6b4c8bcd",
+      "text": "歌词"
+    }
+  ]
+}

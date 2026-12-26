@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 长按桌面图标出现的快捷方式 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="clear_history"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_clear"
+        android:shortcutShortLabel="@string/shortcut_clear_short"
+        android:shortcutLongLabel="@string/shortcut_clear_long">
+        <intent
+            android:action="app.remoteplayer.CLEAR_HISTORY"
+            android:targetPackage="app.remoteplayer"
+            android:targetClass="app.remoteplayer.ClearHistoryActivity" />
+    </shortcut>
+</shortcuts>

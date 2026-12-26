@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <queries><package android:name="app.remoteplayer" /></queries>
+
+    <!-- 以自己为目标：测试跑在自己的进程里，留灯被更新、被杀掉都不影响它 -->
+    <instrumentation
+        android:name="androidx.test.runner.AndroidJUnitRunner"
+        android:targetPackage="app.remoteplayer.smoke" />
+
+    <application android:label="留灯发版测试">
+        <!-- 听书用的假语音引擎：模拟器里没有中文语音，这里按字数出一段声音 -->
+        <service android:name=".FakeSpeech" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,18 @@
+[
+  {
+    "folders": 2,
+    "id": "video",
+    "images": 1,
+    "name": "视频",
+    "songs": 1,
+    "videos": 3
+  },
+  {
+    "folders": 0,
+    "id": "music",
+    "images": 0,
+    "name": "音乐",
+    "songs": 0,
+    "videos": 0
+  }
+]

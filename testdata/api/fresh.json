@@ -1,0 +1,44 @@
+{
+  "libs": {
+    "video": [
+      {
+        "books": 1,
+        "first": "新书.txt",
+        "folder": false,
+        "name": "新书.txt",
+        "path": "新书.txt",
+        "type": "book"
+      },
+      {
+        "episodes": true,
+        "first": "动画/第11集.mkv",
+        "folder": true,
+        "name": "动画",
+        "path": "动画",
+        "type": "video",
+        "videos": 2
+      },
+      {
+        "first": "新专辑/乙.mp3",
+        "folder": true,
+        "name": "新专辑",
+        "path": "新专辑",
+        "songs": 2,
+        "type": "audio"
+      },
+      {
+        "first": "新漫画/001.jpg",
+        "folder": true,
+        "images": [
+          {
+            "count": 2,
+            "path": "新漫画/001.jpg"
+          }
+        ],
+        "name": "新漫画",
+        "path": "新漫画",
+        "type": "image"
+      }
+    ]
+  }
+}

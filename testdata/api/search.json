@@ -1,0 +1,24 @@
+{
+  "folders": [],
+  "items": [
+    {
+      "mtime": 1767323045000,
+      "name": "第2集.mkv",
+      "path": "动画/第2集.mkv",
+      "size": 2,
+      "subs": [
+        "动画/第2集.srt",
+        "动画/第2集.zh.srt"
+      ],
+      "type": "video"
+    },
+    {
+      "mtime": 1767323045000,
+      "name": "第10集.mkv",
+      "path": "动画/第10集.mkv",
+      "size": 3,
+      "type": "video"
+    }
+  ],
+  "root": "video"
+}

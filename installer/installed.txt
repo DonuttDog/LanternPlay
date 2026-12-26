@@ -1,0 +1,1 @@
+这个文件表示留灯是用安装程序装的：设置、记录和缓存放在 %LOCALAPPDATA%\RemotePlayer\server，不在这个文件夹里。请不要删掉它。

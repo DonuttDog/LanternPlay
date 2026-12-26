@@ -1,0 +1,49 @@
+name: 报告问题
+description: 哪里不对、放不出来、闪退
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 你做了什么、看到什么、本来应该怎样
+      placeholder: |
+        1. 打开……
+        2. 点……
+        3. 看到……，本来应该……
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 设置 → 关于。手机和电脑不一样时都写
+      placeholder: 手机 0.28.0，电脑 0.28.0
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: 哪一端
+      multiple: true
+      options: [手机 App, 电脑播放器, 电脑服务（托盘）]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 手机型号和系统、Windows 版本
+      placeholder: Pixel 9，Android 16；Windows 11 24H2
+  - type: dropdown
+    id: network
+    attributes:
+      label: 当时怎么连的
+      description: 首页电脑名旁边写着
+      options: [局域网, 内置组网, 外网直连, 没连电脑, 和连接无关]
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志和截图
+      description: |
+        服务的日志是 RemotePlayerServer.exe 旁边的 server.log，电脑播放器的是 %APPDATA%\RemotePlayer\desktop.log。
+        贴之前删掉文件名、路径、配对码和 IP 地址。

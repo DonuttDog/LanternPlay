@@ -1,0 +1,35 @@
+# 本地配置与产物
+server/config.json
+server/cache/
+server/*.exe
+*.log
+# Go
+server/bin/
+# Android / Gradle
+android/.gradle/
+android/build/
+android/**/build/
+android/local.properties
+android/.kotlin/
+android/keystore/
+*.keystore
+*.jks
+*.apk
+*.aab
+.idea/
+*.iml
+.DS_Store
+
+# 电脑播放器的 libmpv（约 120MB，从 shinchiro/mpv-winbuild-cmake 的 mpv-dev-x86_64 包取得）
+android/desktop/resources/windows/**/*.dll
+# 内置组网的 Go 库（由 android/build-tailnet.ps1 生成）
+android/app/libs/tsmobile.aar
+android/app/libs/tsmobile-sources.jar
+# 发布产物（release.ps1）
+dist/
+# 完整测试的缓存和模拟器数据（smoke.ps1，没有另外指定工具链目录时）
+.toolchain/
+# 每个人自己电脑上的约定
+CLAUDE.local.md
+# 安装程序：下载的第三方程序（installer/deps.ps1）
+installer/deps/

@@ -1,0 +1,256 @@
+package app.remoteplayer.ui
+
+import app.remoteplayer.ui.components.IconTile
+import app.remoteplayer.ui.components.iconOf
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.DownloadForOffline
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import app.remoteplayer.App
+import app.remoteplayer.Routes
+import app.remoteplayer.data.noteIn
+import app.remoteplayer.library.LocalLibConf
+import app.remoteplayer.data.MediaType
+import app.remoteplayer.data.PrivateAllow
+import app.remoteplayer.data.Shelf
+import app.remoteplayer.data.Root
+import app.remoteplayer.openFolder
+import app.remoteplayer.openPlayer
+import app.remoteplayer.ui.components.CONTINUE_HEIGHT
+import app.remoteplayer.ui.components.ItemActions
+import app.remoteplayer.ui.components.ItemActionsSheet
+import app.remoteplayer.ui.components.ItemCard
+import app.remoteplayer.ui.components.RecentRow
+import app.remoteplayer.ui.components.privateNow
+import app.remoteplayer.ui.components.widthAt
+import app.remoteplayer.util.AppMessages
+import app.remoteplayer.ui.components.AppTopBar
+import app.remoteplayer.ui.components.ConfirmDialog
+import app.remoteplayer.ui.components.MediaRow
+import app.remoteplayer.ui.components.MiniPlayer
+import app.remoteplayer.ui.components.SectionHeader
+import app.remoteplayer.ui.novel.Segments
+import app.remoteplayer.ui.theme.Dimens
+import app.remoteplayer.util.Format
+import app.remoteplayer.ui.components.tag
+import kotlinx.coroutines.launch
+
+/** 没展开时「最近」列几条、「书架」列几本 */
+private const val FEW_RECENTS = 5
+private const val FEW_BOOKS = 6
+private val TABS = listOf("继续", "最近", "书架")
+
+/**
+ * 私密页：私密库的继续、最近、书架、各个库、收藏和下载都在这里，首页上一样都不出现。
+ * 只在解锁后显示（外面套着 PrivateOnly），一锁上就退回首页。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PrivateScreen(nav: NavHostController) {
+    val app = App.get()
+    val scope = rememberCoroutineScope()
+    val priv = privateNow()
+    val none = priv.count == 0
+    val store by app.store.data.collectAsState()
+    val novels by app.novels.data.collectAsState()
+    val data by app.privateStore.data.collectAsState()
+    val dls by app.downloads.items.collectAsState()
+    val thumbs = priv.allows(PrivateAllow.RECENT_THUMBS)
+
+    val (shelf, going, recents, favorites) = remember(priv, store.history, novels, data) { Shelf.page(priv, store.history, novels, data) }
+    val downloaded = dls.values.count { priv.isPrivateLibrary(it.root) && it.complete }
+
+    val localLibs = app.local.libs.collectAsState().value.filter { priv.isPrivateLibrary(it.id) }
+    val localStats = localStats(localLibs)
+    val pcLibs = rememberPcLibraries().filter { priv.isPrivateLibrary(it.id) }
+    // 库的数量可能变了：连得上就刷新一次，连不上用上次记下的
+    LaunchedEffect(Unit) {
+        if (app.settings.isPaired) runCatching { app.api.info() }.onSuccess { if (it.paired && !it.outdated) app.settings.rememberLibraries(it.roots) }
+    }
+
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var allRecents by rememberSaveable { mutableStateOf(false) }
+    var allBooks by rememberSaveable { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf<ItemActions?>(null) }
+    var manage by remember { mutableStateOf<LocalLibConf?>(null) }
+    var privacyFor by remember { mutableStateOf<Root?>(null) }
+
+    fun openFile(root: Root, path: String) { scope.launch { openFileInFolder(nav, root, path) } }
+    /** 漫画打开看到的那张；还没看过就打开文件夹 */
+    fun openComic(root: Root, folder: String) =
+        store.history.reading[root.itemKey(folder)]?.let { openFile(root, it.path) } ?: nav.openFolder(root, folder)
+    fun open(root: Root, path: String, type: MediaType) = when (type) {
+        MediaType.IMAGE -> openComic(root, path)
+        MediaType.AUDIO -> nav.openFolder(root, path)
+        MediaType.BOOK -> nav.navigate(Routes.novel(root, path))
+        MediaType.VIDEO -> openFile(root, path)
+    }
+
+    Scaffold(
+        topBar = {
+            AppTopBar("私密库", onBack = { nav.popBackStack() }, actions = {
+                Box {
+                    var open by remember { mutableStateOf(false) }
+                    IconButton(onClick = { open = true }) { Icon(Icons.Rounded.DeleteSweep, "清除私密库的记录") }
+                    DropdownMenu(open, { open = false }) {
+                        DropdownMenuItem({ Text("清空「继续」") }, { open = false; confirm = "continue" }, enabled = going.isNotEmpty())
+                        DropdownMenuItem({ Text("清空「最近」") }, { open = false; confirm = "recents" }, enabled = recents.isNotEmpty())
+                        DropdownMenuItem({ Text("清除全部记录") }, { open = false; confirm = "all" })
+                    }
+                }
+                IconButton(onClick = { app.privacy.lock(); AppMessages.show("已锁上") }, Modifier.tag("private-lock")) { Icon(Icons.Rounded.Lock, "锁上") }
+            })
+        },
+        bottomBar = { MiniPlayer(onOpen = { nav.openPlayer() }) },
+    ) { pad ->
+        BoxWithConstraints(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
+            val columns = (minOf(maxWidth, Dimens.maxContentWidth) / 100.dp).toInt().coerceAtLeast(1)
+            LazyVerticalGrid(
+                GridCells.Fixed(columns), Modifier.widthIn(max = Dimens.maxContentWidth).fillMaxSize().tag("private"), contentPadding = PaddingValues(bottom = Dimens.xl),
+            ) {
+                val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+                // 没看完的漫画和小说三个列表里都有，所以一次只显示一个
+                if (!none) item(key = "tabs", span = full) {
+                    Segments(TABS, tab, Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm).tag("private-tabs")) { tab = it }
+                }
+                if (!none) when (tab) {
+                    0 -> if (going.isEmpty()) item(key = "ge", span = full) { Hint("看到一半的会出现在这里。") } else item(key = "going", span = full) {
+                        // 刚看过的排到最前时回到开头，不停在原来那张上
+                        val row = rememberLazyListState()
+                        LaunchedEffect(going.first().key) { row.scrollToItem(0) }
+                        LazyRow(state = row, contentPadding = PaddingValues(horizontal = Dimens.lg), horizontalArrangement = Arrangement.spacedBy(Dimens.md)) {
+                            items(going, key = { "${it.type}:${it.key}" }) { i ->
+                                ItemCard(i, i.noteIn(store.history), Modifier.width(widthAt(CONTINUE_HEIGHT, i.type)), thumbs, onClick = { open(i.root, i.path, i.type) }) {
+                                    menu = ItemActions(i.title, i.root, i.path, i.type, "从「继续」移除（进度留着）") { app.privateStore.removeContinue(i.key) }
+                                }
+                            }
+                        }
+                    }
+                    1 -> if (!priv.allows(PrivateAllow.HISTORY)) item(key = "roff", span = full) {
+                        Column(Modifier.padding(horizontal = Dimens.lg)) {
+                            Text("没有记录最近看过的", style = MaterialTheme.typography.bodyMedium)
+                            TextButton(onClick = { app.privateActions.setAllowed(PrivateAllow.HISTORY, true) }, contentPadding = PaddingValues(0.dp)) { Text("开始记（只在这一页显示）", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
+                    } else if (recents.isEmpty()) item(key = "re", span = full) { Hint("看过、听过的会出现在这里。") } else {
+                        items(if (allRecents) recents else recents.take(FEW_RECENTS), key = { "r:${it.type}:${it.key}" }, span = { full() }) { r ->
+                            RecentRow(r, store, listOf(r.type.title, r.rootRef.title, Format.date(r.time)).joinToString(" · "), thumbs = thumbs, onClick = { open(r.rootRef, r.path, r.type) }) {
+                                menu = ItemActions(r.name, r.rootRef, r.path, r.type, "从「最近」移除") { app.privateStore.removeRecent(r) }
+                            }
+                        }
+                        if (recents.size > FEW_RECENTS) item(key = "rm", span = full) { MoreButton(allRecents, "全部 ${recents.size} 条") { allRecents = !allRecents } }
+                    }
+                    else -> {
+                        if (shelf.isEmpty()) item(key = "se", span = full) {
+                            Hint("看过的漫画和小说会出现在这里。也可以在私密库的文件夹里长按一本，选「加入书架」。")
+                        }
+                        itemsIndexed(if (allBooks) shelf else shelf.take(FEW_BOOKS), key = { _, i -> "s:${i.type}:${i.key}" }) { n, i ->
+                            // 每格一样宽，两边和标题对齐、中间也隔这么多：越靠右的格子左边留得越少
+                            val col = n % columns
+                            val sides = PaddingValues(start = Dimens.lg * (columns - col) / columns, end = Dimens.lg * (col + 1) / columns, top = Dimens.xs, bottom = Dimens.xs)
+                            ItemCard(i, i.noteIn(store.history), Modifier.padding(sides).fillMaxWidth(), thumbs, onClick = { open(i.root, i.path, i.type) }) {
+                                menu = ItemActions(i.title, i.root, i.path, i.type, "从书架移除") { app.privateStore.removeFromShelf(i.key) }
+                            }
+                        }
+                        if (shelf.size > FEW_BOOKS) item(key = "sm", span = full) { MoreButton(allBooks, "全部 ${shelf.size} 本") { allBooks = !allBooks } }
+                    }
+                }
+
+                item(key = "lh", span = full) { SectionHeader("我的私密库") }
+                if (none) item(key = "le", span = full) { Hint("还没有私密库。在首页长按一个媒体库，选「设为私密」。") }
+                // 不取库里的画面当封面：私密库的东西不进普通的首页缓存，这里只写名字和数量
+                items(pcLibs.map { Root.of(it) to it } + localLibs.mapIndexed { i, c -> c.root to localStats[i] }, key = { "l:" + it.first.key }, span = { full() }) { (r, stats) ->
+                    val menuOf = { localLibs.firstOrNull { it.id == r.key }?.let { manage = it } ?: run { privacyFor = r } }
+                    MediaRow(
+                        r.title, stats?.let { Format.brief(it) } ?: "本机文件夹",
+                        leading = { IconTile(iconOf(stats)) }, onClick = { nav.openFolder(r, "") }, onLongClick = menuOf,
+                        trailing = { IconButton(onClick = menuOf) { Icon(Icons.Rounded.MoreVert, "管理「${r.title}」", tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                    )
+                }
+                if (favorites.isNotEmpty()) {
+                    item(key = "fh", span = full) { SectionHeader("收藏") }
+                    items(favorites, key = { "f:${it.root}:${it.path}" }, span = { full() }) { f ->
+                        FavoriteRow(f, store, onClick = { if (f.folder) nav.openFolder(f.rootRef, f.path) else openFile(f.rootRef, f.path) })
+                    }
+                }
+                if (dls.values.any { priv.isPrivateLibrary(it.root) }) item(key = "dl", span = full) {
+                    MediaRow(
+                        "已下载", "$downloaded 个文件", leading = { IconTile(Icons.Rounded.DownloadForOffline) },
+                        onClick = { nav.navigate(Routes.PRIVATE_DOWNLOADS) },
+                    )
+                }
+            }
+        }
+    }
+
+    menu?.let { m -> ItemActionsSheet(m, onOpenFolder = { nav.openFolder(m.root, m.folder) }) { menu = null } }
+    manage?.let { c -> LocalLibraryManager(c, onDismiss = { manage = null }, onPrivacy = { privacyFor = it }) }
+    privacyFor?.let { r -> PrivacyMenu(r, onDismiss = { privacyFor = null }) }
+    val dismiss = { confirm = null }
+    when (confirm) {
+        "continue" -> ConfirmDialog(
+            "清空「继续」？", "只清空这个列表，看到哪里都还记着，再打开会回到这里。普通库的不受影响。", "清空",
+            onConfirm = { app.privateStore.clearContinue(); confirm = null }, onDismiss = dismiss, destructive = true,
+        )
+        "recents" -> ConfirmDialog(
+            "清空「最近」？", "只清空私密库的这个列表，不影响进度和书架。", "清空",
+            onConfirm = { app.privateStore.clearRecents(); confirm = null }, onDismiss = dismiss, destructive = true,
+        )
+        "all" -> ConfirmDialog(
+            "清除私密库的全部记录？", "最近看过、所有私密库的播放进度、看到哪里都会清除，书架上只留你手动加的。收藏、下载、书签和文件不受影响，普通库也不受影响。", "清除",
+            onConfirm = {
+                app.privateActions.clearRecords()
+                confirm = null; AppMessages.show("已清除私密库的记录")
+            },
+            onDismiss = dismiss, destructive = true,
+        )
+    }
+}
+
+@Composable
+private fun Hint(text: String) = Text(
+    text, Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+)

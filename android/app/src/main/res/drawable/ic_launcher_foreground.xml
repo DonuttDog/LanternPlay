@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 留灯：夜里亮着的一扇窗，窗里一盏台灯的影子（灯是镂空的，露出底色） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFC04D" android:fillType="evenOdd" android:pathData="M35,77V45a19,19 0 0 1 38,0v32zM47.5,43.5h13l6,14.5h-25zM52.6,58h2.8v15h5.1a1.5,1.5 0 0 1 1.5,1.5V77H46v-2.5a1.5,1.5 0 0 1 1.5,-1.5h5.1z" />
+</vector>

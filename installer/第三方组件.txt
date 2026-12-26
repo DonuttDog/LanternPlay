@@ -1,0 +1,35 @@
+﻿留灯是自由软件，按 GPL-3.0 发布，不附带任何担保。
+这个安装程序里还有下面这些别人写的软件，它们的许可证都允许一起分发。
+许可证原文装好后在安装文件夹的 licenses 里。
+
+
+■ 必须装的
+
+libmpv（播放视频和音乐）　GPL-3.0
+　　https://mpv.io 由 shinchiro/mpv-winbuild-cmake 编译，里面含 FFmpeg 等库
+Java 运行时 Eclipse Temurin 21（运行播放器界面）　GPL-2.0，带类路径例外
+　　https://adoptium.net 只给留灯用，不会装到系统里
+Vulkan 加载库（显卡驱动没带时才用）　Apache-2.0
+　　https://github.com/KhronosGroup/Vulkan-Loader
+Compose Multiplatform、Skia、Kotlin、OkHttp、JNA、jsoup 等　Apache-2.0、BSD、MIT
+Go 语言和 Tailscale 等库（电脑服务）　BSD、MIT、Apache-2.0
+
+
+■ 可以选的（后面会问要不要装）
+
+FFmpeg 9.1（视频缩略图、手机放不了的格式转码）　GPL-3.0
+　　https://ffmpeg.org 由 BtbN/FFmpeg-Builds 编译，含 x264、x265 等库
+
+
+■ 源代码
+
+留灯：https://github.com/DonuttDog/LanternPlay
+libmpv 和 FFmpeg：对应版本的源代码和编译脚本，在上面网址的 Releases 里，
+和这个安装程序同一个版本，文件名是 RemotePlayer-<版本>-third-party-source.zip。
+
+
+■ 隐私
+
+没有账号，没有统计，不上传你的文件，只提供给你配对过的手机。
+「外网访问」和「内置组网」默认都关着，要你自己打开。
+详见 https://github.com/DonuttDog/LanternPlay#隐私

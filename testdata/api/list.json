@@ -1,0 +1,59 @@
+{
+  "below": {
+    "albums": 0,
+    "songs": 0,
+    "videos": 1
+  },
+  "folders": [
+    {
+      "folders": 0,
+      "hasCover": false,
+      "images": 0,
+      "mtime": 1767323045000,
+      "name": "花絮",
+      "path": "动画/花絮",
+      "preview": "动画/花絮/片段.mp4",
+      "songs": 0,
+      "videos": 1
+    }
+  ],
+  "items": [
+    {
+      "mtime": 1767323045000,
+      "name": "图.png",
+      "path": "动画/图.png",
+      "size": 1,
+      "type": "image"
+    },
+    {
+      "lyrics": "动画/歌.lrc",
+      "mtime": 1767323045000,
+      "name": "歌.mp3",
+      "path": "动画/歌.mp3",
+      "size": 1,
+      "type": "audio"
+    },
+    {
+      "mtime": 1767323045000,
+      "name": "第2集.mkv",
+      "path": "动画/第2集.mkv",
+      "size": 2,
+      "subs": [
+        "动画/第2集.srt",
+        "动画/第2集.zh.srt"
+      ],
+      "type": "video"
+    },
+    {
+      "mtime": 1767323045000,
+      "name": "第10集.mkv",
+      "path": "动画/第10集.mkv",
+      "size": 3,
+      "type": "video"
+    }
+  ],
+  "name": "动画",
+  "parent": "",
+  "path": "动画",
+  "root": "video"
+}

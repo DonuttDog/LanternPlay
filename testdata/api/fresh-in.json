@@ -1,0 +1,20 @@
+{
+  "items": [
+    {
+      "first": "动画/第11集.mkv",
+      "folder": false,
+      "name": "第11集.mkv",
+      "path": "动画/第11集.mkv",
+      "type": "video",
+      "videos": 1
+    },
+    {
+      "first": "动画/第12集.mkv",
+      "folder": false,
+      "name": "第12集.mkv",
+      "path": "动画/第12集.mkv",
+      "type": "video",
+      "videos": 1
+    }
+  ]
+}
