@@ -36,7 +36,7 @@ class UpdaterTest {
         assertFalse(r.shouldReopen("0.27.0", 50_000, "0.27.0", 20_000)) // 时间被往回调过
     }
 
-    // 问电脑失败时说清楚原因（仓库不公开，GitHub 那边的 404 对用户没用）
+    // 问电脑失败时说清楚原因（GitHub 也查不到时，说那边的 404 对用户没用）
     @Test fun pcFailureMessage() {
         val u = app.remoteplayer.update.Updater
         assertTrue(u.pcFailure(app.remoteplayer.net.OfflineException("内置组网正在连接，稍后再试")).endsWith("内置组网正在连接，稍后再试"))

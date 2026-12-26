@@ -13,7 +13,8 @@
 #   -Rollback    只测升级再装回：旧版留下数据，升到新版，再退回旧版（手机用旧代码打的、版本号更高的包），每次都核对进度、收藏、看过、私密设置。动过存盘的版本发版前跑
 #   -Toolchain   放测试缓存和模拟器数据的目录，不进仓库。依次取：这个参数 → 环境变量 RP_TOOLCHAIN → 和仓库并排的 _toolchain 文件夹 → 仓库里的 .toolchain
 #                里面有 env.ps1 的话先运行它（用来设 JAVA_HOME、ANDROID_HOME、PATH）；没有就用系统里已经设好的
-param([switch]$SkipBuild, [ValidateSet('all', 'pc', 'phone')][string]$Only = 'all', [string[]]$Steps = @(), [ValidateRange(1, 20)][int]$Repeat = 1, [switch]$Rollback, [string]$Toolchain = $env:RP_TOOLCHAIN)
+#   -OldRepo     上一版的标签和 dist 在哪个仓库里，默认就是这个仓库。只有换过仓库、这里还没有上一版的标签时才要指定；只从那里读源码和安装包
+param([switch]$SkipBuild, [ValidateSet('all', 'pc', 'phone')][string]$Only = 'all', [string[]]$Steps = @(), [ValidateRange(1, 20)][int]$Repeat = 1, [switch]$Rollback, [string]$Toolchain = $env:RP_TOOLCHAIN, [string]$OldRepo = $PSScriptRoot)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -85,7 +86,8 @@ function Invoke-Gradle([string]$dir, [string[]]$tasks, [string]$log) {
 }
 
 $version = (Get-Content "$root\VERSION" -Raw).Trim()
-$old = git -C $root tag -l 'v*' | ForEach-Object { $_.Substring(1) } | Where-Object { $_ -match '^\d+\.\d+\.\d+$' -and [version]$_ -le [version]$version } | Sort-Object { [version]$_ } | Select-Object -Last 1
+$old = git -C $OldRepo tag -l 'v*' | ForEach-Object { $_.Substring(1) } | Where-Object { $_ -match '^\d+\.\d+\.\d+$' -and [version]$_ -le [version]$version } | Sort-Object { [version]$_ } | Select-Object -Last 1
+if (-not $old) { throw "$OldRepo 里没有上一版的标签（v 开头），没法测更新。先 git fetch --tags；上一版在别的仓库里就用 -OldRepo 指定" }
 # 还没改 VERSION（和上一版一样）：测更新要有个更高的版本号，安装包临时加 1
 $new = if ($old -eq $version) { $v = [version]$version; "$($v.Major).$($v.Minor).$($v.Build + 1)" } else { $version }
 $oldApk = "$cache\apk\RemotePlayer-$old.apk"
@@ -100,14 +102,14 @@ $backApk = "$cache\apk\RemotePlayer-$old-as-$back.apk"
 function Build-Old([string]$to = $oldApk, [string[]]$as = @()) {
     if (Test-Path $to) { return "用留着的 $(Split-Path $to -Leaf)" }
     $wt = "$cache\src-$old"
-    git -C $root worktree add --detach $wt "v$old" *> "$run\old-worktree.log"; if ($LASTEXITCODE) { throw "取不出 v$old 的源码" }
+    git -C $OldRepo worktree add --detach $wt "v$old" *> "$run\old-worktree.log"; if ($LASTEXITCODE) { throw "取不出 v$old 的源码" }
     try {
         foreach ($f in 'android\app\libs\tsmobile.aar', 'android\local.properties') {
             if (Test-Path "$root\$f") { New-Item -ItemType Directory -Force (Split-Path "$wt\$f") | Out-Null; Copy-Item "$root\$f" "$wt\$f" }
         }
         Invoke-Gradle $wt (@(':app:assembleRelease', $abis) + $as) "$run\build-old.log"
         Copy-Item "$wt\android\app\build\outputs\apk\release\app-release.apk" $to
-    } finally { git -C $root worktree remove --force $wt *>> "$run\old-worktree.log" }
+    } finally { git -C $OldRepo worktree remove --force $wt *>> "$run\old-worktree.log" }
     "编了 $(Split-Path $to -Leaf)，下次不用再编"
 }
 function Build-New {
@@ -384,7 +386,7 @@ function Compare-Data([string]$from, [string]$to, [string[]]$allow = @()) {
 # 版本从源码编的话和发出去的不是同一份，所以电脑播放器用发布时留在 dist 里的
 function Get-OldPlayer {
     $main = Split-Path (git -C $root rev-parse --path-format=absolute --git-common-dir) # 在 worktree 里跑时，dist 在主目录
-    $zip = @("$root\dist\$old\RemotePlayer-PC-$old-windows.zip", "$main\dist\$old\RemotePlayer-PC-$old-windows.zip") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $zip = @("$root\dist\$old\RemotePlayer-PC-$old-windows.zip", "$OldRepo\dist\$old\RemotePlayer-PC-$old-windows.zip", "$main\dist\$old\RemotePlayer-PC-$old-windows.zip") | Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $zip) { throw "找不到 $old 发布的电脑播放器（dist\$old）" }
     $to = "$run\old-pc"; Expand-Archive $zip $to
     "$to\desktop\RemotePlayerDesktop.exe"
