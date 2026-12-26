@@ -8,7 +8,6 @@ import app.remoteplayer.desktop.ui.appDark
 import app.remoteplayer.desktop.ui.commonKey
 import app.remoteplayer.desktop.ui.components.DialogLayer
 import app.remoteplayer.desktop.ui.components.dialogs
-import app.remoteplayer.desktop.ui.SettingsPage
 import app.remoteplayer.data.PrivateAllow
 import app.remoteplayer.desktop.ui.components.ShortcutsDialog
 import app.remoteplayer.desktop.ui.components.hotkey
@@ -70,10 +69,9 @@ fun main(args: Array<String>) {
     System.setProperty("compose.layers.type", "WINDOW")
     val fileArgs = if (args.any { it.startsWith("--") }) emptyList() else args.map { File(it).absolutePath }
     // 已经在运行时，把参数交给它：文件路径，或者 --play / --settings 这类命令（以前带 -- 的会被丢掉）
-    val forward = if (fileArgs.isNotEmpty()) fileArgs else args.filter { it != "--make-archive" }
+    val forward = if (fileArgs.isNotEmpty()) fileArgs else args.toList()
     val messages = kotlinx.coroutines.channels.Channel<List<String>>(kotlinx.coroutines.channels.Channel.UNLIMITED)
-    val archiving = "--make-archive" in args // 打包时用：走一遍各个页面后自己退出，见 make-archive.ps1
-    if (!archiving && !claimInstance(forward) { messages.trySend(it) }) return
+    if (!claimInstance(forward) { messages.trySend(it) }) return
 
     application {
         val app = remember {
@@ -118,11 +116,6 @@ fun main(args: Array<String>) {
             app.hotkeys.set(HotAction.entries.mapNotNull { a -> Combo.parse(app.hotkey(a))?.let { a to it } }.toMap())
         }
         fun quit() { tray.dispose(); app.shutdown(); exitApplication() }
-        if (archiving) LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay(2500)
-            for (p in listOf(Screen.Settings(), Screen.Settings(SettingsPage.PRIVACY), Screen.Settings(SettingsPage.APPEARANCE), Screen.Player)) { app.nav.open(p); kotlinx.coroutines.delay(800) }
-            quit()
-        }
         val priv by app.privacy.state.collectAsState()
         val unlockedNow = priv.unlocked
         val lockDelay by app.privacy.lockDelaySec.collectAsState()

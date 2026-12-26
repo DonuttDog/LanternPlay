@@ -39,8 +39,8 @@ compose.desktop {
             "-Dfile.encoding=UTF-8", "-Dsun.java2d.d3d=false", "-Drp.version=$appVersion",
             // 启动画面：虚拟机一起来就显示，不用对着空屏幕等
             "-splash:\$APPDIR/resources/splash.png",
-            // 打包时预先做好的类归档（见 make-archive.ps1），打开更快、更省内存；不匹配时虚拟机自动忽略
-            "-XX:SharedArchiveFile=\$APPDIR/startup.jsa", "-Xshare:auto", "-Xlog:cds=off", "-Xlog:cds+dynamic=off",
+            // 类归档：第一次运行后退出时由虚拟机自动做好，以后打开更快、更省内存。里面记着 jar 的完整路径，换个位置就不能用，所以不能打包时做好带上
+            "-XX:SharedArchiveFile=\$APPDIR/startup.jsa", "-XX:+AutoCreateSharedArchive", "-Xlog:cds=off", "-Xlog:cds+dynamic=off",
             // 界面程序不需要多线程回收器，单线程的占内存更少
             "-XX:+UseSerialGC", "-Xmx512m", "-XX:MinHeapFreeRatio=15", "-XX:MaxHeapFreeRatio=30",
         )
@@ -57,7 +57,7 @@ compose.desktop {
     }
 }
 
-// 换成带基础类归档的运行时：make-archive.ps1 要有它才能做出 startup.jsa
+// 换成带基础类归档的运行时：有它才能自动做出 startup.jsa
 tasks.matching { it.name == "createDistributable" }.configureEach {
     doLast {
         val rt = layout.buildDirectory.dir("compose/binaries/main/app/RemotePlayerDesktop/runtime").get().asFile

@@ -1,10 +1,10 @@
-# 查打好的东西里有没有带上这台电脑的路径（源码在哪个文件夹、用户文件夹），有就停下。
-# 文件夹会整个查，zip、apk、jar 会打开查里面的每个文件。只报哪个文件里有，不打印路径。
+# 查打好的东西里有没有带上这台电脑的路径（源码所在的文件夹和它的上一层、用户文件夹、工具在哪），有就停下。
+# 文件夹会整个查，zip、apk、aar、jar 会打开查里面的每个文件。只报哪个文件里有，不打印路径。
 # 太短的路径（D:\ab 这样）不查，在压缩过的数据里会碰巧出现。
 # 用法：installer\check-paths.ps1 -Path <文件或文件夹>,… [-Find <要找的路径>,…]
 param(
     [Parameter(Mandatory)][string[]]$Path,
-    [string[]]$Find = @((Split-Path $PSScriptRoot), $env:USERPROFILE, $env:GRADLE_USER_HOME, $env:ANDROID_HOME, $env:JAVA_HOME)
+    [string[]]$Find = @((Split-Path $PSScriptRoot), (Split-Path (Split-Path $PSScriptRoot)), $env:USERPROFILE, $env:GRADLE_USER_HOME, $env:ANDROID_HOME, $env:JAVA_HOME)
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -23,7 +23,7 @@ function Test-Bytes([byte[]]$bytes, [string]$name) {
     $script:count++
     $s = $latin.GetString($bytes)
     foreach ($n in $needles) { if ($s.Contains($n, [StringComparison]::OrdinalIgnoreCase)) { $bad.Add($name); break } }
-    if ($name -match '\.(zip|apk|jar)$') {
+    if ($name -match '\.(zip|apk|aar|jar)$') {
         $zip = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($bytes))
         try {
             foreach ($e in $zip.Entries | Where-Object Length) {

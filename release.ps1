@@ -17,10 +17,8 @@
 #   android\desktop\resources\windows\libmpv-2.dll  从 shinchiro/mpv-winbuild-cmake 的 mpv-dev-x86_64 包里取
 #
 # 参数：
-#   -ArchiveLocalAppData <目录>  做类归档（make-archive.ps1 会启动一次播放器）时，让播放器连这个 LOCALAPPDATA 下的服务
-#                                （例如一个测试服务），不碰正在使用的那个
-#   -SkipTests                   跳过测试（只在刚跑过全部测试时用）
-param([string]$ArchiveLocalAppData = "", [switch]$SkipTests)
+#   -SkipTests  跳过测试（只在刚跑过全部测试时用）
+param([switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $root = $PSScriptRoot
@@ -70,21 +68,14 @@ try {
 $apk = "$root\android\app\build\outputs\apk\release\app-release.apk"
 $desk = "$root\android\desktop\build\compose\binaries\main\app\RemotePlayerDesktop"
 
-# 3. 电脑播放器的类归档（打开更快）
-$local = $env:LOCALAPPDATA
-try {
-    if ($ArchiveLocalAppData) { $env:LOCALAPPDATA = $ArchiveLocalAppData }
-    & "$root\android\desktop\make-archive.ps1" -App $desk
-} finally { $env:LOCALAPPDATA = $local }
-
-# 4. 核对版本号和签名
+# 3. 核对版本号和签名
 $badge = "$(& "$tools\aapt2.exe" dump badging $apk 2>$null | Select-String '^package:')"
 if ($badge -notmatch "versionName='$([regex]::Escape($V))'") { throw "APK 的版本号不是 $V：$badge" }
 $signers = @(& "$tools\apksigner.bat" verify --print-certs $apk 2>$null | Select-String 'certificate SHA-256 digest:\s*([0-9a-f]{64})' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
 if ($LASTEXITCODE -or $signers.Count -ne 1 -or $signers[0] -ne $cert) { throw "APK 的签名不对，装着旧版的手机会更新不了。应该是 $cert，实际是 $($signers -join '、')" }
 if (-not (Select-String -Path "$desk\app\RemotePlayerDesktop.cfg" -SimpleMatch "-Drp.version=$V" -Quiet)) { throw "电脑播放器的版本号不是 $V" }
 
-# 5. 产物
+# 4. 产物
 Copy-Item $apk "$out\RemotePlayer-$V.apk"
 # 手机增量更新的差异包。比整包小不到四成的不要，手机会直接下整包
 $olds = @(Get-ChildItem "$root\dist\*\RemotePlayer-*.apk" |
