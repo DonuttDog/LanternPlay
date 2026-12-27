@@ -1,5 +1,7 @@
 package app.remoteplayer.update
 
+import app.remoteplayer.util.SaidException
+import app.remoteplayer.util.Said
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -93,7 +95,7 @@ object Updater {
                 if (!silent) api.connection.reconnect()
                 withContext(Dispatchers.IO) {
                     api.client.newCall(Request.Builder().url(api.appLatestUrl(current.substringBefore('-'))).build()).execute().use { r ->
-                        if (!r.isSuccessful) error("电脑端服务版本太旧，不支持更新（HTTP ${r.code}）")
+                        if (!r.isSuccessful) throw SaidException("电脑端服务版本太旧，不支持更新（HTTP ${r.code}）")
                         api.json.decodeFromString<AppRelease>(r.body.string())
                     }
                 }
@@ -338,7 +340,7 @@ object Updater {
     /** 问电脑失败时给用户看的话（纯函数，便于测试） */
     fun pcFailure(e: Throwable): String = when (e) {
         is app.remoteplayer.net.OfflineException -> "连不上电脑，没法检查更新：${e.message}"
-        else -> e.message?.takeIf { it.startsWith("电脑") } ?: "连不上电脑，没法检查更新（${e.message ?: e.javaClass.simpleName}）"
+        else -> (e as? Said)?.takeIf { it.said }?.message ?: "连不上电脑，没法检查更新（${e.message ?: e.javaClass.simpleName}）"
     }
 
     /** "0.10.0" > "0.9.2"：逐段按数字比较 */

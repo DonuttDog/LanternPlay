@@ -1,5 +1,6 @@
 package app.remoteplayer.ui
 
+import app.remoteplayer.download.DlWait
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -700,7 +701,7 @@ fun ItemMenu(root: Root, t: MenuTarget, onDismiss: () -> Unit, onDownloadFolder:
                 val dl = dls[Offline.key(root.key, f.path)]
                 fun get() {
                     d.enqueue(root, listOf(f))
-                    AppMessages.show(if (d.networkBlock() == "等待 Wi-Fi") "已加入下载，连上 Wi-Fi 后开始" else "已加入下载")
+                    AppMessages.show(if (d.networkBlock() == DlWait.WIFI) "已加入下载，连上 Wi-Fi 后开始" else "已加入下载")
                     onDismiss()
                 }
                 when {

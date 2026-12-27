@@ -40,7 +40,7 @@ class UpdaterTest {
     @Test fun pcFailureMessage() {
         val u = app.remoteplayer.update.Updater
         assertTrue(u.pcFailure(app.remoteplayer.net.OfflineException("内置组网正在连接，稍后再试")).endsWith("内置组网正在连接，稍后再试"))
-        org.junit.Assert.assertEquals("电脑端服务版本太旧，不支持更新（HTTP 404）", u.pcFailure(IllegalStateException("电脑端服务版本太旧，不支持更新（HTTP 404）")))
+        org.junit.Assert.assertEquals("电脑端服务版本太旧，不支持更新（HTTP 404）", u.pcFailure(app.remoteplayer.util.SaidException("电脑端服务版本太旧，不支持更新（HTTP 404）")))
         assertTrue(u.pcFailure(java.net.ConnectException("refused")).startsWith("连不上电脑"))
     }
 }

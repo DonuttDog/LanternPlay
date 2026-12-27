@@ -1,5 +1,6 @@
 package app.remoteplayer.download
 
+import app.remoteplayer.util.SaidException
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -42,6 +43,11 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /** 下载的整体状态（通知和「已下载」页顶部用） */
+/** 有活但停着的原因 */
+enum class DlWait(val text: String) {
+    NO_NETWORK("没有网络"), WIFI("等待 Wi-Fi"), OFFLINE("连不上电脑"), NO_SPACE("手机空间不足")
+}
+
 data class DlStatus(
     /** 还没下完的（排队 + 正在下） */
     val pending: Int = 0,
@@ -50,8 +56,8 @@ data class DlStatus(
     val done: Long = 0,
     /** 每秒字节 */
     val speed: Long = 0,
-    /** 有活但停着的原因：「等待 Wi-Fi」「连不上电脑」；null 表示正在下或者没活 */
-    val waiting: String? = null,
+    /** 有活但停着的原因；null 表示正在下或者没活 */
+    val waiting: DlWait? = null,
     /** 正在下的。可能是私密库的，要露名字的地方（通知）现问 */
     val file: DlItem? = null,
 ) {
@@ -160,10 +166,10 @@ class Downloads(private val context: Context, private val api: Api, private val 
     private fun free(): Long? = runCatching { dir.mkdirs(); StatFs(dir.path).availableBytes }.getOrNull()
 
     /** 现在不能下的原因（没网、等 Wi-Fi）；能下返回 null */
-    fun networkBlock(): String? {
+    fun networkBlock(): DlWait? {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "没有网络"
-        if (settings.downloadWifiOnly.value && !allowMetered && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return "等待 Wi-Fi"
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return DlWait.NO_NETWORK
+        if (settings.downloadWifiOnly.value && !allowMetered && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return DlWait.WIFI
         return null
     }
 
@@ -308,7 +314,7 @@ class Downloads(private val context: Context, private val api: Api, private val 
     fun remainingBytes(): Long = _items.value.values.filter { it.active }.sumOf { (it.size - it.done).coerceAtLeast(0) }
 
     /** 还有没下完的、等网络或电脑合适了能接着下（空间不够要用户腾空间，不算） */
-    fun retryLater(): Boolean = hasPending() && _status.value.waiting != NO_SPACE
+    fun retryLater(): Boolean = hasPending() && _status.value.waiting != DlWait.NO_SPACE
 
     /** 上次因为找不到电脑停下的时间：之后 30 秒内的普通唤醒不再重试，免得一直探测 */
     @Volatile private var offlineAt = 0L
@@ -337,7 +343,7 @@ class Downloads(private val context: Context, private val api: Api, private val 
         // 刚确认过连不上电脑：不拉起前台服务（通知会闪一下）。电脑找到后连接会通知这里接着下
         if (api.connection.knownOffline()) {
             offlineAt = System.currentTimeMillis()
-            _status.update { it.copy(waiting = OFFLINE) }
+            _status.update { it.copy(waiting = DlWait.OFFLINE) }
             return
         }
         _status.update { it.copy(waiting = null) }
@@ -364,11 +370,11 @@ class Downloads(private val context: Context, private val api: Api, private val 
                 val othersBusy = _items.value.values.any { it.state == DlState.RUNNING }
                 val next = _items.value.values.filter { it.state == DlState.QUEUED && !(it.auto && metered) }.minByOrNull { it.added } ?: run {
                     // 剩下的是追剧自动下的；别的 worker 还在下时不报，免得作业以为停了
-                    if (metered && hasPending() && !othersBusy) _status.update { it.copy(waiting = "等待 Wi-Fi") }
+                    if (metered && hasPending() && !othersBusy) _status.update { it.copy(waiting = DlWait.WIFI) }
                     return
                 }
                 // 空间不够：都留在队里，等腾出空间后点「继续」（同上，别的还在下时由它下完后再报）
-                if (lowSpace(next)) { if (!othersBusy) _status.update { it.copy(waiting = NO_SPACE) }; return }
+                if (lowSpace(next)) { if (!othersBusy) _status.update { it.copy(waiting = DlWait.NO_SPACE) }; return }
                 change { m -> m + (next.key to next.copy(state = DlState.RUNNING)) }
                 next
             }
@@ -406,11 +412,11 @@ class Downloads(private val context: Context, private val api: Api, private val 
                     val url = api.streamUrl(root, item.path, token = false)
                     val got = parts.get(url, part, mtime, ::adopt, live)
                     val want = got.size ?: size.takeIf { it > 0 }
-                    if (want != null && part.length() != want) { part.delete(); throw IOException(CHANGING) }
+                    if (want != null && part.length() != want) { part.delete(); throw SaidException(CHANGING) }
                     // 和列表里的不一样、或者刚改过：可能还在往里复制，再问一次，没有再变才算下好
                     if (got.fresh || size != item.size) {
                         val now = parts.head(url)
-                        if (!now.sameAs(got)) { adopt(now); part.delete(); throw IOException(CHANGING) }
+                        if (!now.sameAs(got)) { adopt(now); part.delete(); throw SaidException(CHANGING) }
                     }
                 }
                 finish(item, root, folder, part, target)
@@ -425,13 +431,13 @@ class Downloads(private val context: Context, private val api: Api, private val 
                 fun requeue() = change { m -> m[item.key]?.takeIf { it.state == DlState.RUNNING }?.let { m + (item.key to it.copy(state = DlState.QUEUED, done = part.length())) } ?: m }
                 // 写满了：不是网络问题，不重试
                 if (e.message?.contains("ENOSPC") == true || (free() ?: Long.MAX_VALUE) < 16L * 1024 * 1024) {
-                    requeue(); _status.update { it.copy(waiting = NO_SPACE) }; return
+                    requeue(); _status.update { it.copy(waiting = DlWait.NO_SPACE) }; return
                 }
                 // 找不到电脑（请求前已经把各个地址都探测过了）或者没网：排回队里，等连上再下，不算失败
                 if (e is OfflineException || networkBlock() != null) {
                     requeue()
                     offlineAt = System.currentTimeMillis()
-                    _status.update { it.copy(waiting = networkBlock() ?: OFFLINE) }
+                    _status.update { it.copy(waiting = networkBlock() ?: DlWait.OFFLINE) }
                     return
                 }
                 // 下到一半断了（换网、电脑休眠）：重新选路后再试，下一次请求会重新探测
@@ -454,7 +460,7 @@ class Downloads(private val context: Context, private val api: Api, private val 
      */
     private suspend fun finish(item: DlItem, root: Root, folder: File, part: File, target: File) = withContext(NonCancellable) {
         target.delete()
-        if (!part.renameTo(target)) throw IOException("保存失败")
+        if (!part.renameTo(target)) throw SaidException("保存失败")
         val sides = mutableMapOf<String, String>()
         for (p in item.subs + listOfNotNull(item.lyrics)) {
             val name = Offline.localName(p)
@@ -549,8 +555,6 @@ class Downloads(private val context: Context, private val api: Api, private val 
     }
 
     companion object {
-        const val OFFLINE = "连不上电脑"
-        const val NO_SPACE = "手机空间不足"
         private const val CHANGING = "文件大小不对（电脑上的文件可能正在变化）"
         /** 下载目录里没人认领的文件，放了这么久才清理 */
         private const val SWEEP_AGE_MS = 24 * 3600_000L

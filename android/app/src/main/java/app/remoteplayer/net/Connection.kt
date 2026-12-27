@@ -109,6 +109,14 @@ object Candidates {
     }
 }
 
+/** 地址上不是配对的那台电脑（证书指纹对不上，或还没有指纹） */
+class PinException(message: String) : CertificateException(message)
+
+/** 一个地址没连上的原因。[unreachable]：只是不通；否则是电脑拒绝了，或者那里不是配对的电脑 */
+private class Trouble(val text: String, val unreachable: Boolean = false) {
+    companion object { val UNREACHABLE = Trouble("网络不通", true) }
+}
+
 /** 证书固定：只信任配对时记下指纹的那张证书（电脑的自签证书），其他一律拒绝。 */
 @SuppressLint("CustomX509TrustManager")
 class PinnedTrustManager(private val pin: () -> String) : X509TrustManager {
@@ -116,8 +124,8 @@ class PinnedTrustManager(private val pin: () -> String) : X509TrustManager {
     override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
         val expected = pin()
         val leaf = chain?.firstOrNull() ?: throw CertificateException("没有证书")
-        if (expected.isEmpty()) throw CertificateException("还没有电脑的证书指纹，请先在家里的局域网中连接一次")
-        if (!fingerprint(leaf.encoded).equals(expected, ignoreCase = true)) throw CertificateException("证书指纹不符：这不是你配对的电脑")
+        if (expected.isEmpty()) throw PinException("还没有电脑的证书指纹，请先在家里的局域网中连接一次")
+        if (!fingerprint(leaf.encoded).equals(expected, ignoreCase = true)) throw PinException("证书指纹不符：这不是你配对的电脑")
     }
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 
@@ -266,10 +274,10 @@ class Connection(private val settings: Settings) {
         val now = round.get()
         set(ConnState.Probing)
         val all = candidates()
-        val errors = mutableListOf<String>()
+        val errors = mutableListOf<Trouble>()
         val lan = all.firstOrNull { it.route == Route.LAN }
         // 先核对这个地址上的确实是配对的电脑，再把令牌用明文发过去（在外面的网络里同一个 IP 可能是别人的设备）
-        val lanTry: Deferred<String?>? = lan?.let { l ->
+        val lanTry: Deferred<Trouble?>? = lan?.let { l ->
             scope.async { (verifyLan(l, 1500) ?: check(l, 1500)).also { e -> if (e != null) synchronized(errors) { errors.add(0, e) } } }
         }
         // 在家时局域网几十毫秒就有回音。在外面它要等 1.5 秒才知道不通，不用干等：过一会儿就同时试外网
@@ -322,22 +330,22 @@ class Connection(private val settings: Settings) {
      * 确认这个地址上就是那台电脑，才去做带令牌的检查。通过返回 null，否则返回原因。
      * 很早以前配对、还没有指纹的，没法核对，照旧（第一次连上后会补上指纹）。
      */
-    private suspend fun verifyLan(l: Link, timeoutMs: Long): String? {
+    private suspend fun verifyLan(l: Link, timeoutMs: Long): Trouble? {
         if (settings.certFingerprint.value.isEmpty()) return null
         val host = l.base.substringAfter("://").substringBeforeLast(':')
         val o = withTimeoutOrNull(timeoutMs) {
             Outcome(kotlinx.coroutines.runInterruptible(Dispatchers.IO) { identityError(host) })
-        } ?: return "网络不通"
+        } ?: return Trouble.UNREACHABLE
         return o.error
     }
 
     /** 不带令牌访问 https://host:HTTPS端口，核对证书指纹。是配对的电脑返回 null */
-    private fun identityError(host: String): String? {
+    private fun identityError(host: String): Trouble? {
         val e = runCatching {
             probeClient.newCall(Request.Builder().url("https://$host:${settings.remotePort.value}/api/info").build()).execute().close()
         }.exceptionOrNull() ?: return null
-        val pinFail = generateSequence(e) { it.cause }.any { it.message?.contains("指纹") == true }
-        return if (pinFail) "局域网里这个地址上不是你配对的电脑（在家里遇到这个提示，说明电脑的证书换过了，请重新配对）" else "网络不通"
+        val pinFail = generateSequence(e) { it.cause }.any { it is PinException }
+        return if (pinFail) Trouble("局域网里这个地址上不是你配对的电脑（在家里遇到这个提示，说明电脑的证书换过了，请重新配对）") else Trouble.UNREACHABLE
     }
 
     /**
@@ -348,16 +356,16 @@ class Connection(private val settings: Settings) {
         if (settings.certFingerprint.value.isEmpty()) return "没有电脑的证书指纹，请断开后重新配对"
         val host = url.substringAfter("://").substringBeforeLast(':')
         val same = kotlinx.coroutines.runInterruptible(Dispatchers.IO) { identityError(host) }
-        if (same != null) return if (same.startsWith("网络")) "连不上这个地址" else "这不是你配对的那台电脑"
+        if (same != null) return if (same.unreachable) "连不上这个地址" else "这不是你配对的那台电脑"
         val l = Link(url, Route.LAN)
-        check(l, 3000)?.let { return it }
+        check(l, 3000)?.let { return it.text }
         settings.serverUrl.set(url)
         return null
     }
 
     /** 全部失败时给出能指导用户的原因 */
-    private fun explain(triedLan: Boolean, others: List<Link>, errors: List<String>): String {
-        errors.firstOrNull { !it.startsWith("网络") }?.let { return it } // 电脑明确拒绝、指纹不符等
+    private fun explain(triedLan: Boolean, others: List<Link>, errors: List<Trouble>): String {
+        errors.firstOrNull { !it.unreachable }?.let { return it.text } // 电脑明确拒绝、指纹不符等
         if (others.none { it.route == Route.TAILNET }) tailnetProblem()?.let { return it }
         if (others.isEmpty()) return if (triedLan) "确认电脑上的留灯在运行，手机和电脑连同一个 Wi-Fi。在外面用要先在家连一次" else "没有可用的地址"
         if (others.all { it.route == Route.TAILNET }) return "内置组网里连不上电脑：确认电脑开着、没有睡眠，并且电脑上的内置组网显示「已连接」"
@@ -368,7 +376,7 @@ class Connection(private val settings: Settings) {
         return "电脑的公网地址连不上：多半是家里路由器/光猫的 IPv6 防火墙拦截了 TCP ${settings.remotePort.value}"
     }
 
-    private suspend fun race(links: List<Link>, errors: MutableList<String>): Link? = coroutineScope {
+    private suspend fun race(links: List<Link>, errors: MutableList<Trouble>): Link? = coroutineScope {
         if (links.isEmpty()) return@coroutineScope null
         val done = Channel<Link?>(links.size)
         val jobs: List<Deferred<Unit>> = links.map { l ->
@@ -392,15 +400,15 @@ class Connection(private val settings: Settings) {
     }
 
     /** 能连通且令牌有效返回 null，否则返回原因 */
-    private class Outcome(val error: String?)
+    private class Outcome(val error: Trouble?)
 
-    private suspend fun check(l: Link, timeoutMs: Long): String? {
+    private suspend fun check(l: Link, timeoutMs: Long): Trouble? {
         // 注意：成功时 checkOnce 返回 null，所以要包一层，才能和“超时”（withTimeoutOrNull 的 null）区分开
         val o = withTimeoutOrNull(timeoutMs) { Outcome(kotlinx.coroutines.runInterruptible(Dispatchers.IO) { checkOnce(l) }) }
-        return if (o == null) "网络不通" else o.error
+        return if (o == null) Trouble.UNREACHABLE else o.error
     }
 
-    private fun checkOnce(l: Link): String? =
+    private fun checkOnce(l: Link): Trouble? =
         runCatching {
             val req = Request.Builder().url(l.base + "/api/info").header("Authorization", "Bearer ${settings.token.value}").build()
             probeClient.newCall(req).execute().use { r ->
@@ -408,14 +416,14 @@ class Connection(private val settings: Settings) {
                 val o = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
                 when {
                     r.isSuccessful && o?.get("app")?.jsonPrimitive?.content == "RemotePlayer" ->
-                        if (o["paired"]?.jsonPrimitive?.booleanOrNull == true) null else "配对已失效，请重新配对"
-                    else -> o?.get("error")?.jsonPrimitive?.content ?: "HTTP ${r.code}"
+                        if (o["paired"]?.jsonPrimitive?.booleanOrNull == true) null else Trouble("配对已失效，请重新配对")
+                    else -> Trouble(o?.get("error")?.jsonPrimitive?.content ?: "HTTP ${r.code}")
                 }
             }
         }.getOrElse { e ->
             android.util.Log.w("RemotePlayer", "探测 ${l.route} 失败: ${e.javaClass.simpleName}: ${e.message}")
-            val pinFail = generateSequence(e) { it.cause }.any { it.message?.contains("指纹") == true }
-            if (pinFail) "证书指纹不符：这不是你配对的电脑" else "网络不通"
+            val pinFail = generateSequence(e) { it.cause }.any { it is PinException }
+            if (pinFail) Trouble("证书指纹不符：这不是你配对的电脑") else Trouble.UNREACHABLE
         }
 
     /** 从电脑读取外网地址、HTTPS 端口和证书指纹，保存下来供离家时使用 */

@@ -134,10 +134,11 @@ internal suspend fun continueEntry(app: AppState, i: ShelfItem) {
     }
 }
 
-/** 一项的右键菜单 */
-internal fun entryMenu(app: AppState, root: Root, path: String, type: MediaType, remove: String, onOpen: () -> Unit, onRemove: () -> Unit): List<ContextMenuItem> = listOf(
+/** 一项的右键菜单。已经在那个文件夹里时 [goFolder] 为 false，不列「打开所在文件夹」 */
+internal fun entryMenu(app: AppState, root: Root, path: String, type: MediaType, remove: String, onOpen: () -> Unit, goFolder: Boolean = true, onRemove: () -> Unit): List<ContextMenuItem> = listOfNotNull(
     ContextMenuItem("打开", onOpen),
     if (root.isExternal) ContextMenuItem("在文件夹中显示") { app.reveal(root, path) }
+    else if (!goFolder) null
     else ContextMenuItem("打开所在文件夹") { app.nav.open(Screen.Browse(root, if (type == MediaType.IMAGE || type == MediaType.AUDIO) path else Format.parentOf(path))) },
     ContextMenuItem(remove, onRemove),
 )

@@ -1,5 +1,6 @@
 package app.remoteplayer.ui.components
 
+import app.remoteplayer.download.DlWait
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -181,7 +182,7 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (private) Text("这是私密库：下载的内容锁上时不显示，也不会出现在通知里。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (block == "等待 Wi-Fi" || followable && follow && d.meteredByOverride()) Text(
+                if (block == DlWait.WIFI || followable && follow && d.meteredByOverride()) Text(
                     "现在用的不是 Wi-Fi：会等连上 Wi-Fi 再下载。",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
                 )
@@ -197,7 +198,7 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
         dismissButton = {
             Row {
                 // 追剧自动下的总是等 Wi-Fi，不提供「用流量下载」
-                if (block == "等待 Wi-Fi" && !(followable && follow)) TextButton(onClick = { start(true) }, enabled = !todo.isNullOrEmpty() && enough) { Text("用流量下载") }
+                if (block == DlWait.WIFI && !(followable && follow)) TextButton(onClick = { start(true) }, enabled = !todo.isNullOrEmpty() && enough) { Text("用流量下载") }
                 TextButton(onClick = onDismiss) { Text("取消") }
             }
         },

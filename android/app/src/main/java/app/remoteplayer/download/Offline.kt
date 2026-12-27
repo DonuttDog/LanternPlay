@@ -87,7 +87,7 @@ data class DlFolder(
 
 /** 下载相关的纯计算（便于测试） */
 object Offline {
-    /** 下载失败的原因：电脑上没有这个文件 */
+    /** 下载失败的原因：电脑上没有这个文件。原样存进下载记录、拿来比较，所以这句话是个记号，不能改、不能跟着语言变 */
     const val GONE = "电脑上找不到这个文件了"
 
     fun key(root: String, path: String) = "$root:$path"

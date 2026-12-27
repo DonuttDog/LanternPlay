@@ -44,7 +44,7 @@ private val components = listOf(
 /** 安装包里的许可证全文：（显示的名字，在 assets 里的路径）。前一半由 app/build.gradle.kts 收进来，后一半是 NextLib 自己带的 */
 internal fun licenseTexts(assets: AssetManager): List<Pair<String, String>> {
     fun files(path: String): List<String> = assets.list(path).orEmpty().toList().let { if (it.isEmpty()) listOf(path) else it.flatMap { n -> files("$path/$n") } }
-    return files("licenses").map { it.substringAfterLast('/').removeSuffix(".txt") to it }.sortedByDescending { it.first == "第三方声明" } +
+    return files("licenses").map { it.substringAfterLast('/').removeSuffix(".txt") to it }.sortedByDescending { it.second.endsWith("/第三方声明.txt") } +
         files("native-dependencies").filter { '/' in it }.map { it.split('/')[1] to it }
 }
 

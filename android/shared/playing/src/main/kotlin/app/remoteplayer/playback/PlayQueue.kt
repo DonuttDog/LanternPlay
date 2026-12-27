@@ -7,7 +7,7 @@ import kotlin.random.Random
 @Serializable
 enum class Repeat(val title: String) { OFF("顺序播放"), ALL("列表循环"), ONE("单个循环") }
 
-/** 不是某一个文件夹的队列，界面上叫这个 */
+/** 不是某一个文件夹的队列。原样存进记录，所以是个记号，不能改、不能跟着语言变 */
 const val MIXED_QUEUE = "播放队列"
 
 /**

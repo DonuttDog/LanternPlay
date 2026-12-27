@@ -129,7 +129,7 @@ fun TailnetPanel(app: AppState) {
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Tailnet.expiryText(ts.expiry)?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.contains("过期")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = if (Tailnet.expiring(ts.expiry)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val phones = ts.peers.filter { !it.pc }
                 Text("组网里的其他设备", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = Dimens.xs))
