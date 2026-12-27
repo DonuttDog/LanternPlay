@@ -10,6 +10,7 @@
   ],
   "name": "PC",
   "paired": true,
+  "removed": [],
   "roots": [
     {
       "folders": 2,

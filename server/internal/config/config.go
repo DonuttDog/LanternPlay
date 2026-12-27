@@ -26,6 +26,8 @@ type Config struct {
 
 	Libraries []LibraryConf `json:"libraries"`
 	Devices   []Device      `json:"devices"`
+	// Removed 是移除过的媒体库的 ID，见 RemovedLibraries；0.29 及以前移除的没有记
+	Removed []string `json:"removed,omitempty"`
 	// 远程访问
 	RemotePort  int    `json:"remotePort"`  // HTTPS 端口（局域网外、组网、公网都走它）
 	AllowPublic bool   `json:"allowPublic"` // 允许公网 IP 直连（默认关）
@@ -93,7 +95,7 @@ func (c *Config) fillDefaults(dir string, fresh bool) bool {
 		c.Language = texts.Auto
 		for _, name := range []string{"视频", "音乐", "Videos", "Music"} { // 不翻：文件夹就叫这个名字
 			if p := filepath.Join(parent, name); isDir(p) {
-				c.Libraries = append(c.Libraries, LibraryConf{ID: "lib-" + randomHex(6), Name: name, Path: p})
+				c.Libraries = append(c.Libraries, LibraryConf{ID: newLibraryID + randomHex(6), Name: name, Path: p})
 			}
 		}
 	}

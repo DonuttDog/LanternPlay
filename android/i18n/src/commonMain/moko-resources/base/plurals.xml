@@ -240,4 +240,8 @@
         <item quantity="one">Sign-in expires on %1$s (%2$s day left). Just sign in again then.</item>
         <item quantity="other">Sign-in expires on %1$s (%2$s days left). Just sign in again then.</item>
     </plurals>
+    <plurals name="missing_libraries">
+        <item quantity="one">%1$s private library can't be found</item>
+        <item quantity="other">%1$s private libraries can't be found</item>
+    </plurals>
 </resources>

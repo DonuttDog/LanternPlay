@@ -129,6 +129,8 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 	}
 	if paired {
 		out["roots"] = s.visibleLibraries(c)
+		// 只是没共享给它的库不在 roots 里，也不在这里：手机靠这个分清「移除了」和「暂时看不到」
+		out["removed"] = s.Cfg.RemovedLibraries()
 		// 0.7 的手机读 libraries：给它看一条提示，它仍能从这台电脑下载新版
 		out["libraries"] = []map[string]string{{"id": "update-needed", "name": "请更新手机上的 App", "kind": "video"}} // 不翻：0.7 的手机只有中文
 	}

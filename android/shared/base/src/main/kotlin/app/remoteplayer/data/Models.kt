@@ -185,6 +185,8 @@ data class ServerInfo(
     val transcoding: Boolean = false,
     /** 这台设备能看到的媒体库 */
     val roots: List<Library> = emptyList(),
+    /** 电脑上确实移除了的媒体库的 ID。不在 [roots] 里也不在这里的，可能只是没共享给这台手机；旧版电脑端不给，是空的 */
+    val removed: List<String> = emptyList(),
 ) {
     /** 电脑端太旧：接口对不上，要先更新电脑端 */
     val outdated: Boolean get() = api < API_VERSION

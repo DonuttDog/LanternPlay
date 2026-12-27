@@ -180,4 +180,7 @@
     <plurals name="sign_in_expires_on_days_left_just_sign">
         <item quantity="other">登录将在 %1$s 过期（还剩 %2$s 天），到时重新登录即可</item>
     </plurals>
+    <plurals name="missing_libraries">
+        <item quantity="other">有 %1$s 个私密库找不到了</item>
+    </plurals>
 </resources>

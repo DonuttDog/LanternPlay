@@ -20,6 +20,8 @@ interface PrivateHost {
     fun saveQueue(private: Boolean)
     /** 要移除这个库了：停下还在用它的，免得删完记录又写回来 */
     fun leave(id: String)
+    /** 马上把记录写进文件，写完才返回 */
+    fun saveRecords() {}
 }
 
 /**
@@ -72,6 +74,22 @@ class PrivateActions(private val settings: PrivateSettings, private val records:
     fun removeLibrary(id: String) {
         host.leave(id)
         records.forget(id)
-        if (settings.now.isPrivateLibrary(id)) setNormal(id)
+        if (!settings.now.isPrivateLibrary(id)) return
+        // 记录是隔一会儿才写盘的：先写完再取消私密，不然中间 App 被关掉，下次打开时没删成的记录会出现在首页
+        host.saveRecords()
+        setNormal(id)
+    }
+
+    /**
+     * 清掉已经不在了的私密库：电脑明确说移除了的，标记和记录一起删。返回剩下那些找不到的，由用户自己决定。
+     * 只在刚从电脑拿到 [info] 时调用。电脑没列出来不等于移除了：可能只是没共享给这台手机，清错了会露出来。
+     * [here] 是手机上的库；[keeps]：手机上还有它下载的文件，取消私密会让它们出现在「已下载」里，不自动清
+     */
+    fun clearRemoved(info: ServerInfo, here: Set<String>, keeps: (id: String) -> Boolean): List<String> {
+        if (!info.paired || info.outdated) return emptyList()
+        val found = here + info.roots.map { it.id }
+        val (gone, unsure) = settings.now.eachLibrary { it }.filter { it !in found }.partition { it in info.removed && !keeps(it) }
+        gone.forEach(::removeLibrary)
+        return unsure
     }
 }
