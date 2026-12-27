@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"remoteplayer/server/internal/config"
+	"remoteplayer/server/internal/tailnet"
 	"remoteplayer/server/internal/texts"
 )
 
@@ -91,5 +92,24 @@ func TestSetLanguage(t *testing.T) {
 	}
 	if c := post("zh-CN", "127.0.0.1:1", "k"); c != 200 || texts.UI() != "zh" {
 		t.Error(c, texts.UI())
+	}
+}
+
+// 管理页的报错跟界面语言走，不跟浏览器；组网没打开时登录要说人话
+func TestAdminErrorsFollowUI(t *testing.T) {
+	s, _ := secServer(t)
+	post := func() string {
+		r := httptest.NewRequest("POST", "http://127.0.0.1:8686/admin/remote", nil)
+		r.RemoteAddr = "127.0.0.1:1"
+		r.Header.Set("Accept-Language", "en-US")
+		w := httptest.NewRecorder()
+		s.AdminHandler().ServeHTTP(w, r)
+		return w.Body.String()
+	}
+	if got := post(); !han.MatchString(got) {
+		t.Errorf("界面是中文，报错却是：%s", got)
+	}
+	if got := texts.In(tailnetSay(tailnet.ErrOff), texts.Chinese); got != "组网没有打开" {
+		t.Error(got)
 	}
 }

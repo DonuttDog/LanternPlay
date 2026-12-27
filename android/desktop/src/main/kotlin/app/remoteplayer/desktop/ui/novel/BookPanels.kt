@@ -477,7 +477,7 @@ internal fun PassagePanel(app: AppState, reader: NovelReader, spot: TextSpot, on
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         )
         Text(
-            if (picked.isEmpty()) tr(MR.strings.select_words_above_with_the_mouse_to) else tr(MR.strings.selected, picked), Modifier.padding(top = Dimens.md, bottom = Dimens.sm),
+            if (picked.isEmpty()) tr(MR.strings.select_words_above_with_the_mouse_to) else tr(MR.strings.selected_text, picked), Modifier.padding(top = Dimens.md, bottom = Dimens.sm),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         // 按钮不抢焦点：上面的文字框一失去焦点就会丢掉选中的字，正要点的按钮也跟着消失

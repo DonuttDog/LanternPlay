@@ -183,7 +183,7 @@ private fun PresetCard(p: DeskPreset, selected: Boolean, base: DeskStyle, onClic
 @Composable
 private fun SwatchRow(label: String, colors: List<Int>, selected: Int?, extra: List<Pair<String, () -> Unit>> = emptyList(), onPick: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Dimens.lg, vertical = Dimens.xs), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.width(44.dp), style = MaterialTheme.typography.bodyLarge)
+        Text(label, Modifier.width(if (Lang.wide) 72.dp else 44.dp), style = MaterialTheme.typography.bodyLarge)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
             extra.forEach { (t, f) ->
                 Box(

@@ -195,3 +195,8 @@ func Code(v any) string {
 func Fail(w http.ResponseWriter, r *http.Request, status int, msg any) {
 	http.Error(w, In(msg, Of(r)), status)
 }
+
+// FailUI 和 [Fail] 一样，用网页的语言：管理页跟设置里选的语言走，不管浏览器是什么语言。
+func FailUI(w http.ResponseWriter, status int, msg any) {
+	http.Error(w, In(msg, UI()), status)
+}

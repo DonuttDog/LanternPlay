@@ -370,7 +370,7 @@ private fun FolderCard(app: AppState, root: Root, f: FolderEntry, shape: Float?)
 private fun favoriteItem(app: AppState, root: Root, path: String, name: String, folder: Boolean = false): ContextMenuItem? {
     if (root.isExternal) return null
     val on = app.store.records.isFavorite(root, path)
-    return ContextMenuItem(if (on) tr(MR.strings.remove_from_favorites) else tr(MR.strings.favorites)) {
+    return ContextMenuItem(if (on) tr(MR.strings.remove_from_favorites) else tr(MR.strings.add_to_favorites)) {
         app.store.records.toggleFavorite(root, path, name, folder)
         app.toast(if (on) tr(MR.strings.removed_from_favorites) else if (app.privacy.isPrivate(root.key)) tr(MR.strings.added_to_favorites_on_the_private_page) else tr(MR.strings.added_to_favorites_on_home))
     }

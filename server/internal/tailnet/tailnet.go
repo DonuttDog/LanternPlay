@@ -144,8 +144,8 @@ func (n *Node) Status(ctx context.Context) Status {
 	return convert(ps)
 }
 
-// 这个包手机也用，不带译文；开关都由各自的界面管着，走不到这里
-var errOff = errors.New("tailnet is off")
+// ErrOff 是组网没打开时的错误。这个包手机也用，不带译文：要给人看的地方自己换成一句话
+var ErrOff = errors.New("tailnet is off")
 
 func convert(ps *ipnstate.Status) Status {
 	st := Status{AuthURL: ps.AuthURL, Health: ps.Health}
@@ -208,7 +208,7 @@ func convert(ps *ipnstate.Status) Status {
 func (n *Node) Login(ctx context.Context) error {
 	s := n.server()
 	if s == nil {
-		return errOff
+		return ErrOff
 	}
 	lc, err := s.LocalClient()
 	if err != nil {
@@ -245,7 +245,7 @@ func (n *Node) Logout(ctx context.Context) error {
 func (n *Node) Listen(addr string) (net.Listener, error) {
 	s := n.server()
 	if s == nil {
-		return nil, errOff
+		return nil, ErrOff
 	}
 	return s.Listen("tcp", addr)
 }
@@ -254,7 +254,7 @@ func (n *Node) Listen(addr string) (net.Listener, error) {
 func (n *Node) Dial(ctx context.Context, addr string) (net.Conn, error) {
 	s := n.server()
 	if s == nil {
-		return nil, errOff
+		return nil, ErrOff
 	}
 	return s.Dial(ctx, "tcp", addr)
 }

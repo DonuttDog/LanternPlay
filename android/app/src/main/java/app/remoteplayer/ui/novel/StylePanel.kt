@@ -287,7 +287,7 @@ private fun InfoRow(label: String, left: PageInfo, right: PageInfo, set: (PageIn
         Choice(now.title, false, Modifier.fillMaxWidth()) { open = true }
         DropdownMenu(open, { open = false }) { PageInfo.entries.forEach { i -> DropdownMenuItem({ Text(i.title) }, { open = false; onPick(i) }) } }
     }
-    LabeledRow(label) {
+    LabeledRow(label, above = true) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
             pick(tr(MR.strings.left_2), left, Modifier.weight(1f)) { set(it, right) }
             pick(tr(MR.strings.right), right, Modifier.weight(1f)) { set(left, it) }

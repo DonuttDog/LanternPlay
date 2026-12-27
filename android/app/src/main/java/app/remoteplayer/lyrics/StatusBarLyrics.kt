@@ -49,7 +49,12 @@ class StatusBarLyrics(private val app: Context) {
         runCatching { nm.notify(ID, n) } // 没有通知权限时会抛异常，吞掉
     }
 
+    /** 通知类别已经是哪种语言的：每句歌词都会来一次，没换语言就不用再建 */
+    private var channelLang = ""
+
     private fun ensureChannel() {
+        if (channelLang == Lang.tag) return
+        channelLang = Lang.tag
         val sys = app.getSystemService(NotificationManager::class.java)
         sys.createNotificationChannel(
             NotificationChannel(CHANNEL, tr(MR.strings.status_bar_lyrics), NotificationManager.IMPORTANCE_DEFAULT).apply {

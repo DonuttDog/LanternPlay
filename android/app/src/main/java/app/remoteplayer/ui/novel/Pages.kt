@@ -286,7 +286,7 @@ internal fun PassageContent(
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface), cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         )
         Text(
-            if (picked.isEmpty()) tr(MR.strings.double_tap_a_word_above_to_select_it) else tr(MR.strings.selected, picked), Modifier.padding(top = Dimens.sm, bottom = Dimens.xs),
+            if (picked.isEmpty()) tr(MR.strings.double_tap_a_word_above_to_select_it) else tr(MR.strings.selected_text, picked), Modifier.padding(top = Dimens.sm, bottom = Dimens.xs),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {

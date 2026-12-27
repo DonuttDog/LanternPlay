@@ -236,4 +236,8 @@
         <item quantity="one">%1$s private library (name shows once unlocked)</item>
         <item quantity="other">%1$s private libraries (names show once unlocked)</item>
     </plurals>
+    <plurals name="sign_in_expires_on_days_left_just_sign">
+        <item quantity="one">Sign-in expires on %1$s (%2$s day left). Just sign in again then.</item>
+        <item quantity="other">Sign-in expires on %1$s (%2$s days left). Just sign in again then.</item>
+    </plurals>
 </resources>

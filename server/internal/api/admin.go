@@ -36,7 +36,7 @@ func (s *Server) AdminHandler() http.Handler {
 	mux.HandleFunc("POST /admin/tailnet", s.adminTailnet)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if guard.Classify(guard.ClientIP(r)) != guard.Local || !localHost(r.Host) {
-			texts.Fail(w, r, http.StatusForbidden, texts.T("admin_local_only"))
+			texts.FailUI(w, http.StatusForbidden, texts.T("admin_local_only"))
 			return
 		}
 		w.Header().Set("X-Frame-Options", "DENY")
@@ -44,7 +44,7 @@ func (s *Server) AdminHandler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		if r.Method == http.MethodPost {
 			if err := r.ParseForm(); err != nil || subtle.ConstantTimeCompare([]byte(r.PostForm.Get("csrf")), []byte(adminSecret)) != 1 {
-				texts.Fail(w, r, http.StatusForbidden, texts.T("page_expired"))
+				texts.FailUI(w, http.StatusForbidden, texts.T("page_expired"))
 				return
 			}
 		}
@@ -182,7 +182,7 @@ input[type=checkbox]{width:16px;height:16px;vertical-align:-3px;accent-color:var
 <button class="primary">{{t "save"}}</button></form>
 <form method="post" action="/admin/library" style="display:block;margin:8px 0">
 <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="action" value="move">
-<div class="row">{{t "admin_moved"}} <input type="text" name="path" placeholder="{{t "admin_new_path"}}" style="width:280px"><label><input type="checkbox" name="force" value="1"> {{t "admin_force"}}</label><button>{{t "admin_change_place"}}</button></div>
+<div class="row">{{t "admin_moved"}}<input type="text" name="path" placeholder="{{t "admin_new_path"}}" style="width:280px"><label><input type="checkbox" name="force" value="1"> {{t "admin_force"}}</label><button>{{t "admin_change_place"}}</button></div>
 <div class="dim">{{t "admin_move_keeps"}}</div></form>
 <form method="post" action="/admin/library" onsubmit="return confirm('{{t "admin_lib_remove_ask"}}')">
 <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="action" value="remove"><button class="danger">{{t "remove"}}</button></form>
@@ -252,7 +252,7 @@ document.getElementById('pick').onclick=async function(){
 <h2 id="devices">{{t "admin_phones"}}</h2>
 <section>
 <table>
-<tr><th>{{t "name"}}</th><th>{{t "admin_last_seen"}}</th><th>{{t "admin_public"}}</th><th>{{t "admin_edit_lyrics"}}</th><th></th></tr>
+<tr><th>{{t "name"}}</th><th>{{t "admin_last_seen"}}</th><th>{{t "admin_from_public"}}</th><th>{{t "admin_edit_lyrics"}}</th><th></th></tr>
 {{range .Devices}}
 <tr>
 <td><form method="post" action="/admin/device" class="row"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="action" value="rename">

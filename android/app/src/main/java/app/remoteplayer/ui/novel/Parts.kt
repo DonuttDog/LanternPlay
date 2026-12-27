@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.remoteplayer.i18n.Lang
 import app.remoteplayer.novel.snap
 import app.remoteplayer.ui.theme.Dimens
 import app.remoteplayer.ui.Style
@@ -97,11 +98,11 @@ fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifier, styl
     Box(
         modifier.heightIn(min = 44.dp).clip(MaterialTheme.shapes.small)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
-            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 14.dp),
+            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = if (Lang.wide) 8.dp else 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label, style = style, maxLines = 1, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            label, style = style, maxLines = if (Lang.wide) 2 else 1, textAlign = TextAlign.Center, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         )
     }
@@ -110,20 +111,28 @@ fun Choice(label: String, selected: Boolean, modifier: Modifier = Modifier, styl
 /** 一行：左边名字，右边几个选项 */
 @Composable
 fun <T> ChoiceRow(label: String, options: List<T>, selected: T, title: (T) -> String, onSelect: (T) -> Unit) {
-    LabeledRow(label) {
+    LabeledRow(label, above = true) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
             options.forEach { o -> Choice(title(o), o == selected, Modifier.weight(1f)) { onSelect(o) } }
         }
     }
 }
 
+/** 左边名字，右边内容。英文放不下：左边放宽，[above] 的（几个选项挤一行）名字改放上面 */
 @Composable
-fun LabeledRow(label: String, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+fun LabeledRow(label: String, above: Boolean = false, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    if (above && Lang.wide) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = Dimens.sm)) {
+            Text(label, Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, content = content)
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 20.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.width(52.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, Modifier.width(if (Lang.wide) 88.dp else 52.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         content()
     }
 }

@@ -18,7 +18,7 @@ body:
     attributes:
       label: 版本 / Version
       description: 设置 → 关于。手机和电脑不一样时都写 / Settings → About. List both if the phone and the PC differ
-      placeholder: 手机 phone 0.28.1，电脑 PC 0.28.1
+      placeholder: 手机 phone 0.29.0，电脑 PC 0.29.0
     validations:
       required: true
   - type: dropdown
@@ -39,7 +39,7 @@ body:
     attributes:
       label: 当时怎么连的 / How the phone was connected
       description: 首页电脑名旁边写着 / Shown next to the PC's name on Home
-      options: [局域网 / Local network, 内置组网 / Built-in network, 外网直连 / Internet access, 没连电脑 / Not connected, 和连接无关 / Not related]
+      options: [局域网 / Local network, 组网 / Built-in network, 远程 / Remote, 没连电脑 / Not connected, 和连接无关 / Not related]
   - type: textarea
     id: logs
     attributes:

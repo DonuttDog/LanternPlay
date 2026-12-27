@@ -42,7 +42,7 @@ Download the latest version from [Releases](https://github.com/DonuttDog/Lantern
 2. **Phone**: install `RemotePlayer-<version>.apk`.
 3. Connect the phone and the PC to the same Wi-Fi, open the app, tap the name of your PC and enter the 6-digit pairing code from the tray menu.
 
-The interface follows the system language: Chinese on Chinese systems, English everywhere else. English is available in versions after 0.28.1. You can change it in “Settings → Appearance → Language”.
+The interface follows the system language: Chinese on Chinese systems, English everywhere else. English is available since version 0.29.0. You can change it in “Settings → Appearance → Language”.
 
 The programs aren't code-signed, so Windows may show a SmartScreen warning the first time.
 
@@ -51,7 +51,7 @@ The programs aren't code-signed, so Windows may show a SmartScreen warning the f
 There are no accounts and no analytics, and your media is never uploaded. The phone and the PC talk to each other directly, and the phone checks the PC's certificate, which it saved when you paired. Other services are contacted only in these cases:
 
 - You turn on the built-in network: signing in and coordination go through Tailscale. When a direct connection isn't possible, Tailscale relays the encrypted data.
-- You turn on internet access: the PC may ask your router to forward a port. If you entered an update address for dynamic DNS, it's contacted too.
+- You allow access from the internet: the PC may ask your router to forward a port. If you entered an update address for dynamic DNS, it's contacted too.
 - The phone checks for updates while it can't reach the PC: it contacts GitHub.
 - You choose a voice marked “online” for read aloud: the text is sent to the company that provides the voice.
 

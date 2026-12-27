@@ -140,7 +140,7 @@ object Shelf {
 fun ShelfItem.showTitle() = if (type == MediaType.VIDEO) app.remoteplayer.util.Format.videoTitle(title) else title
 
 /** 首页大图按钮上写什么：按看的是什么来 */
-fun goOn(t: MediaType) = when (t) { MediaType.AUDIO -> say(Say.KEEP_LISTENING); MediaType.BOOK -> say(Say.KEEP_READING); else -> say(Say.KEEP_WATCHING) }
+fun goOn(t: MediaType) = when (t) { MediaType.AUDIO -> say(Say.KEEP_LISTENING); MediaType.BOOK -> say(Say.KEEP_READING); MediaType.IMAGE -> say(Say.KEEP_VIEWING); else -> say(Say.KEEP_WATCHING) }
 
 /** 卡片下面那行小字：视频写还剩多久，小说写看到哪一章，漫画写第几张，音乐写在哪个库 */
 fun ShelfItem.noteIn(h: History): String = when (type) {

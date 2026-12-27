@@ -4,6 +4,7 @@ import app.remoteplayer.download.DlWait
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -148,7 +149,7 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
                         Text(tr(MR.strings.follow_only_keep_the_next_few_episodes))
                     }
                     if (follow) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) { // 英文一行放不下四个
                             FollowRules.COUNTS.forEach { n -> FilterChip(count == n, { count = n }, { Text(trn(MR.plurals.episodes, n, n)) }) }
                         }
                         Text(
