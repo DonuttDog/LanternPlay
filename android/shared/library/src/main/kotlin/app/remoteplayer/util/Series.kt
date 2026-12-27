@@ -1,5 +1,7 @@
 package app.remoteplayer.util
 
+import app.remoteplayer.text.*
+
 /**
  * 从文件名认出一个文件夹里放的是不是连续剧，下一集是哪个。认不准就当不是：
  * 放着几部电影的文件夹不能乱说「下一集」。
@@ -61,7 +63,7 @@ object Series {
         }
 
         /** 「第 3 集」；文件夹里不止一季时带上第几季 */
-        fun label(path: String): String? = marks[path]?.let { if (seasons) "第 ${it.season} 季第 ${it.number} 集" else "第 ${it.number} 集" }
+        fun label(path: String): String? = marks[path]?.let { if (seasons) say(Say.SEASON_EPISODE, it.season, it.number) else say(Say.EPISODE, it.number) }
 
         /** 里面有几部剧，每部的各集按先后排好 */
         fun shows(): Map<String, List<String>> = marks.entries.groupBy { it.value.show }.mapValues { (_, g) -> g.sortedBy { order(it.value) }.map { it.key } }

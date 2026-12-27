@@ -14,6 +14,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayRulesTest {
+    init { ChineseTexts.use() }
+
     private val items = listOf("1.mp3", "2.mp4", "3.mp3").map { QueueItem(Root.of("lib-a"), FileEntry(it, it, 1, 1)) }
     private fun q(pos: Int) = PlayQueue(items, pos = pos)
     private fun back(pos: Int, at: Long, keeps: Boolean, restart: Boolean = true, ok: (QueueItem) -> Boolean = { true }) =

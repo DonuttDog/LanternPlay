@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.text.*
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CharsetDecoder
@@ -12,13 +13,14 @@ import kotlin.math.ln
  * GB18030 和 Big5 的打分方法与常用字表来自 ICU4J 的 CharsetRecog_mbcs（Unicode 许可证）。没有直接用整个
  * CharsetDetector：它还会答出日文、俄文等编码，只看开头 8000 字节，而且同分时排在后面的 Big5 会赢过 GB18030。
  */
-enum class TextEncoding(val label: String, val charsetName: String) {
-    UTF8("UTF-8", "UTF-8"),
-    GB18030("GBK / GB18030（简体）", "GB18030"),
-    BIG5("Big5（繁体）", "Big5"),
-    UTF16LE("UTF-16 LE", "UTF-16LE"),
-    UTF16BE("UTF-16 BE", "UTF-16BE");
+enum class TextEncoding(private val say: Say?, val charsetName: String) {
+    UTF8(null, "UTF-8"),
+    GB18030(Say.GBK_GB18030_SIMPLIFIED_CHINESE, "GB18030"),
+    BIG5(Say.BIG5_TRADITIONAL_CHINESE, "Big5"),
+    UTF16LE(null, "UTF-16LE"),
+    UTF16BE(null, "UTF-16BE");
 
+    val label: String get() = say?.let { say(it) } ?: name.replace("UTF", "UTF-").replace("16", "16 ")
     val charset: Charset get() = Charset.forName(charsetName)
     val wide: Boolean get() = this == UTF16LE || this == UTF16BE
 

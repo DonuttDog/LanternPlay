@@ -8,9 +8,15 @@ subprojects {
         }
         extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
             compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+            sourceSets.named("test") { kotlin.srcDir(rootDir.resolve("test-texts")) } // 核对文字时用的中文
         }
         dependencies.add("testImplementation", rootProject.extensions.getByType<VersionCatalogsExtension>().named("libs").findLibrary("junit").get())
     }
+}
+
+// 测试里会读语言文件：它改了也要重新跑
+subprojects {
+    tasks.withType<Test>().configureEach { inputs.dir(rootDir.resolve("i18n/src/commonMain/moko-resources/zh")).withPathSensitivity(PathSensitivity.RELATIVE) }
 }
 
 /** 一次跑完所有共用模块的测试 */

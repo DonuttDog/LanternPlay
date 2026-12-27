@@ -64,6 +64,7 @@ android {
     }
 
     sourceSets["main"].kotlin.directories += "../shared-ui" // 和电脑播放器共用的几个界面文件
+    sourceSets["test"].kotlin.directories += "../test-texts"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

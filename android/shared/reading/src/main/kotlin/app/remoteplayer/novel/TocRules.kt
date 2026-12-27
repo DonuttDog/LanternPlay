@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.text.*
 import app.remoteplayer.util.Said
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -7,11 +8,44 @@ import java.util.regex.PatternSyntaxException
 
 /** 章节规则。默认规则来自 Legado with MD3 的 txtTocRule.json（提交 b63553c，GPL-3.0）。 */
 @Serializable
-data class TocRule(val id: Int, val name: String, val rule: String, val enable: Boolean = true)
+data class TocRule(val id: Int, val name: String, val rule: String, val enable: Boolean = true) {
+    /** 显示的名字；[name] 是上游写的 */
+    val title: String get() = titles.getOrNull(id)?.let { say(it) } ?: name
+}
 
 data class Chapter(val paragraph: Int, val title: String)
 
-class RegexTimeout : RuntimeException("规则太复杂，匹配超时"), Said
+class RegexTimeout : RuntimeException(say(Say.THE_RULE_IS_TOO_COMPLEX_AND_TIMED_OUT)), Said
+
+/** 自带规则的名字，按 toc-rules.json 的顺序。那个文件照搬上游，里面的名字只有中文 */
+private val titles = listOf(
+    Say.TABLE_OF_CONTENTS_LEADING_SPACES,
+    Say.TABLE_OF_CONTENTS,
+    Say.TABLE_OF_CONTENTS_WITH_SYNOPSIS,
+    Say.TABLE_OF_CONTENTS_CLASSICS_AND_LIGHT,
+    Say.NUMBERS_ONLY,
+    Say.CHINESE_NUMERALS_ONLY,
+    Say.MIXED_NUMBERS_ONLY,
+    Say.NUMBER_OPTIONAL_SEPARATOR_TITLE,
+    Say.CHINESE_NUMERAL_SEPARATOR_TITLE,
+    Say.MIXED_NUMBER_SEPARATOR_TITLE,
+    Say.MAIN_TEXT_HEADING_THEN_TITLE_OR_NUMBER,
+    Say.CHAPTER_SECTION_PART_EPISODE_NUMBER,
+    Say.CHAPTER_WITHOUT_SYNOPSIS,
+    Say.SYMBOL_NUMBER_TITLE,
+    Say.TITLE_IN_PAIRED_SYMBOLS,
+    Say.TITLE_AFTER_A_SYMBOL,
+    Say.CHAPTER_OR_VOLUME_MARK_NUMBER_TITLE,
+    Say.TITLE_WITH_NO_INDENT,
+    Say.CHINESE_TITLE_WITH_NO_INDENT,
+    Say.REPEATED_TITLE_KEEP_FIRST,
+    Say.REPEATED_TITLE_KEEP_LAST,
+    Say.BOOK_TITLE_NUMBER_IN_BRACKETS,
+    Say.BOOK_TITLE_NUMBER,
+    Say.TITLE_BETWEEN_SPECIAL_CHARACTERS,
+    Say.SPLIT_BY_LENGTH,
+    Say.GENERAL_RULE,
+)
 
 object TocRules {
     /** 比上游多启用一条带「回、话」的；`\d` 换成了包含全角数字的写法，电脑和安卓的正则对它解释不同。 */

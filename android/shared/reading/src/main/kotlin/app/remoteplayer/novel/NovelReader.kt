@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import app.remoteplayer.data.Root
+import app.remoteplayer.text.*
 import app.remoteplayer.util.MediaExts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -41,7 +42,7 @@ class ReaderPage internal constructor(
 ) {
     val start: TextSpot get() = lines.first().start
     /** 念给读屏软件听的 */
-    val text: String get() = lines.joinToString("") { if (it.image != null) "插图" else it.clusters.joinToString("") }
+    val text: String get() = lines.joinToString("") { if (it.image != null) say(Say.PICTURE) else it.clusters.joinToString("") }
 }
 
 /** 版心里的坐标落在哪个字上；点在行间时取最近的一行，整页是空的才返回 null */
@@ -228,7 +229,7 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
             } catch (e: CancellationException) {
                 throw e
             } catch (e: OutOfMemoryError) {
-                phase = Phase.Failed("文件太大，内存不够")
+                phase = Phase.Failed(say(Say.THE_FILE_IS_TOO_LARGE_AND_THERE_ISNT))
             } catch (e: BookException) {
                 phase = Phase.Failed(e.message.orEmpty())
             } catch (e: Exception) {
@@ -426,7 +427,7 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
             val center = nearest(text, newType, gen, at)
             if (center == null) {
                 busy = false
-                phase = Phase.Failed("这个文件是空的")
+                phase = Phase.Failed(say(Say.THIS_FILE_IS_EMPTY))
                 return@launch
             }
             val list = window(text, newType, gen, center)
@@ -575,14 +576,14 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
 
     /** null 为看自动的结果 */
     suspend fun previewRule(regex: String?): RulePreview {
-        val text = raw ?: return RulePreview(emptyList(), "书还没打开")
-        if (regex != null && regex.isBlank()) return RulePreview(emptyList(), "规则是空的")
+        val text = raw ?: return RulePreview(emptyList(), say(Say.THE_BOOK_ISNT_OPEN_YET))
+        if (regex != null && regex.isBlank()) return RulePreview(emptyList(), say(Say.THE_RULE_IS_EMPTY))
         return withContext(Dispatchers.Default) {
             try {
                 val auto = if (regex == null) TocRules.auto(text) else null
                 val list = auto?.chapters ?: TocRules.chapters(text, regex!!)
                 val own = auto != null && auto.rule == null && list.isNotEmpty()
-                RulePreview(shown(list.map { ReaderChapter(it.paragraph, it.title, text.fraction(it.paragraph)) }, replacer), name = if (own) OWN_CONTENTS else auto?.rule?.name)
+                RulePreview(shown(list.map { ReaderChapter(it.paragraph, it.title, text.fraction(it.paragraph)) }, replacer), name = if (own) OWN_CONTENTS else auto?.rule?.title)
             } catch (e: PatternSyntaxException) {
                 RulePreview(emptyList(), TextRules.explain(e))
             } catch (e: RegexTimeout) {
@@ -639,7 +640,7 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
         if (slow !in bookRules && slow !in allRules) return
         fun off(list: List<TextRule>) = list.map { if (it == slow) it.copy(enabled = false) else it }
         saveRules(off(bookRules), off(allRules))
-        ruleNotice = "替换规则「${slow.from.take(20)}」太慢，已经关掉"
+        ruleNotice = say(Say.THE_REPLACEMENT_RULE_IS_TOO_SLOW_AND, slow.from.take(20))
     }
 
     fun ruleNoticeShown() { ruleNotice = null }
@@ -653,7 +654,7 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
 
     /** 在原文里单独试一条规则（不管它有没有启用）；可以取消 */
     suspend fun previewReplace(rule: TextRule): ReplacePreview {
-        val text = book ?: return ReplacePreview(0, emptyList(), "书还没打开")
+        val text = book ?: return ReplacePreview(0, emptyList(), say(Say.THE_BOOK_ISNT_OPEN_YET))
         TextRules.check(rule)?.let { return ReplacePreview(0, emptyList(), it) }
         return withContext(Dispatchers.Default) {
             val on = rule.copy(enabled = true)
@@ -665,7 +666,7 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
                 ensureActive()
                 val before = (at until minOf(at + BATCH, text.size)).map { text[it] }
                 val after = all.apply(before)
-                if (slow) return@withContext ReplacePreview(0, emptyList(), "这条规则太复杂，匹配超时")
+                if (slow) return@withContext ReplacePreview(0, emptyList(), say(Say.THIS_RULE_IS_TOO_COMPLEX_AND_TIMED_OUT))
                 after.forEachIndexed { i, r ->
                     n += r.hits
                     if (r.hits > 0 && samples.size < 20) samples += sample(before[i], r.text)
@@ -743,7 +744,7 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
         setMarks(
             if (here.isNotEmpty()) bookmarks - here.toSet()
             else bookmarks + NovelMark(
-                p.start.paragraph, p.start.offset, p.lines.take(3).joinToString("") { it.clusters.joinToString("") }.take(60).ifEmpty { "插图" },
+                p.start.paragraph, p.start.offset, p.lines.take(3).joinToString("") { it.clusters.joinToString("") }.take(60).ifEmpty { say(Say.PICTURE) },
                 p.chapterTitle, p.progress, System.currentTimeMillis(),
             ),
         )
@@ -775,7 +776,7 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
     }
 
     companion object {
-        const val OWN_CONTENTS = "书自带的目录"
+        val OWN_CONTENTS get() = say(Say.THE_BOOKS_OWN_CONTENTS)
         /** 一节最多这么多字节，免得没有章节的书一次排几百万字 */
         private const val MAX_SECTION = 120_000
         /** 标题里连着的几个空格只留一个，古登堡的书有五六个全角空格 */

@@ -1,5 +1,8 @@
 package app.remoteplayer.data
 
+import app.remoteplayer.text.*
+import java.time.format.TextStyle
+import java.time.format.DateTimeFormatter
 import app.remoteplayer.util.Format
 import app.remoteplayer.util.ReadMode
 import app.remoteplayer.util.Reader
@@ -24,25 +27,25 @@ object Fresh {
     }
 
     /** 媒体库卡片上的「新加 4 个」；没有新加的为 null */
-    fun label(groups: List<FreshGroup>): String? = groups.takeIf { it.isNotEmpty() }?.let { "新加 ${count(it)}" }
+    fun label(groups: List<FreshGroup>): String? = groups.takeIf { it.isNotEmpty() }?.let { say(Say.NEW_, count(it)) }
 
     private fun count(groups: List<FreshGroup>): String {
         val videos = groups.sumOf { it.videos }
         val songs = groups.sumOf { it.songs }
         val read = groups.sumOf { it.images.size + it.books }
         val n = videos + songs + read
-        return when (n) { songs -> "$n 首"; read -> "$n 本"; else -> "$n 个" }
+        return when (n) { songs -> sayN(SayN.SONGS_2, n, n); read -> sayN(SayN.BOOKS_2, n, n); else -> sayN(SayN.ITEMS, n, n) }
     }
 
     /** 卡片下面的小字：「今天 · 3 集」 */
     fun note(g: FreshGroup, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String = "${day(g.added, now, zone)} · ${what(g)}"
 
     private fun what(g: FreshGroup): String = when (g.videos + g.songs + g.books + g.images.size) {
-        1 -> when (g.type) { MediaType.VIDEO -> "视频"; MediaType.AUDIO -> "1 首"; MediaType.BOOK -> "小说"; MediaType.IMAGE -> "${g.images.first().count} 页" }
-        g.videos -> if (g.episodes) "${g.videos} 集" else "${g.videos} 个视频"
-        g.songs -> "${g.songs} 首"
-        g.images.size -> "${g.images.size} 本漫画"
-        g.books -> "${g.books} 本小说"
+        1 -> when (g.type) { MediaType.VIDEO -> say(Say.VIDEO); MediaType.AUDIO -> say(Say.N1_SONG); MediaType.BOOK -> say(Say.BOOK); MediaType.IMAGE -> sayN(SayN.PAGES, g.images.first().count, g.images.first().count) }
+        g.videos -> if (g.episodes) sayN(SayN.EPISODES, g.videos, g.videos) else sayN(SayN.VIDEOS, g.videos, g.videos)
+        g.songs -> sayN(SayN.SONGS_2, g.songs, g.songs)
+        g.images.size -> sayN(SayN.COMICS, g.images.size, g.images.size)
+        g.books -> sayN(SayN.BOOKS, g.books, g.books)
         else -> count(listOf(g))
     }
 
@@ -50,10 +53,10 @@ object Fresh {
         val d = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
         val today: LocalDate = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         return when (ChronoUnit.DAYS.between(d, today)) {
-            in Long.MIN_VALUE..0L -> "今天"
-            1L -> "昨天"
-            in 2L..6L -> "周" + "一二三四五六日"[d.dayOfWeek.value - 1]
-            else -> "${d.monthValue} 月 ${d.dayOfMonth} 日"
+            in Long.MIN_VALUE..0L -> say(Say.TODAY)
+            1L -> say(Say.YESTERDAY)
+            in 2L..6L -> d.dayOfWeek.getDisplayName(TextStyle.SHORT, wordsLocale())
+            else -> d.format(DateTimeFormatter.ofPattern(say(Say.DATE_MONTH_DAY), wordsLocale()))
         }
     }
 
@@ -84,7 +87,7 @@ object Fresh {
 
     /** 「继续」里的 [i] 后面注明的「新加 3 集」；没有新的一集为 null */
     fun addedTo(i: ShelfItem, groups: List<FreshGroup>, going: List<ShelfItem>): String? =
-        groups.filter { chasing(i.root, it, going) == i }.sumOf { it.videos }.takeIf { it > 0 }?.let { "新加 $it 集" }
+        groups.filter { chasing(i.root, it, going) == i }.sumOf { it.videos }.takeIf { it > 0 }?.let { sayN(SayN.NEW_EPISODES, it, it) }
 
     /** 媒体库卡片的画面：新加的放在前面，不够的用原来挑的 [usual] 补 */
     fun picks(groups: List<FreshGroup>, usual: List<LibraryPreview.Pick>): List<LibraryPreview.Pick> {

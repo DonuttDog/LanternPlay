@@ -13,6 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LibraryPreviewTest {
+    init { ChineseTexts.use() }
+
     private fun listing(path: String, folders: List<String> = emptyList(), files: List<String> = emptyList()) = Listing(
         "r", path, path, folders = folders.map { FolderEntry(it, it) }, items = files.map { FileEntry(it.substringAfterLast('/'), it) },
     )

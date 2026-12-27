@@ -23,6 +23,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 class FreshTest {
+    init { ChineseTexts.use() }
+
     private val root = Root("a", "影视")
     private val zone = ZoneId.of("Asia/Shanghai")
     private fun at(day: Int, hour: Int = 12) = LocalDateTime.of(2026, 12, day, hour, 0).atZone(zone).toInstant().toEpochMilli()

@@ -6,4 +6,52 @@
     <plurals name="private_libraries_clear_history">
         <item quantity="other">%1$s 个私密库 · 清除记录</item>
     </plurals>
+    <plurals name="books_hidden">
+        <item quantity="other">%1$s 本小说（没有显示）</item>
+    </plurals>
+    <plurals name="read_me_files">
+        <item quantity="other">%1$s 个说明类文本</item>
+    </plurals>
+    <plurals name="videos">
+        <item quantity="other">%1$s 个视频</item>
+    </plurals>
+    <plurals name="songs">
+        <item quantity="other">%1$s 首歌</item>
+    </plurals>
+    <plurals name="pictures">
+        <item quantity="other">%1$s 张图片</item>
+    </plurals>
+    <plurals name="books">
+        <item quantity="other">%1$s 本小说</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="other">%1$s 个文件夹</item>
+    </plurals>
+    <plurals name="items_play_next">
+        <item quantity="other">接下来播放 %1$s 个</item>
+    </plurals>
+    <plurals name="added_items_to_the_queue">
+        <item quantity="other">已加入队列 %1$s 个</item>
+    </plurals>
+    <plurals name="songs_2">
+        <item quantity="other">%1$s 首</item>
+    </plurals>
+    <plurals name="books_2">
+        <item quantity="other">%1$s 本</item>
+    </plurals>
+    <plurals name="items">
+        <item quantity="other">%1$s 个</item>
+    </plurals>
+    <plurals name="pages">
+        <item quantity="other">%1$s 页</item>
+    </plurals>
+    <plurals name="episodes">
+        <item quantity="other">%1$s 集</item>
+    </plurals>
+    <plurals name="comics">
+        <item quantity="other">%1$s 本漫画</item>
+    </plurals>
+    <plurals name="new_episodes">
+        <item quantity="other">新加 %1$s 集</item>
+    </plurals>
 </resources>

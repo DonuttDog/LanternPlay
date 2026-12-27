@@ -108,7 +108,7 @@ internal fun TocPanel(app: AppState, reader: NovelReader, onRules: () -> Unit, o
     if (tab == 0) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (reader.rule != null) "按自己选的规则" else if (reader.ownContents) NovelReader.OWN_CONTENTS else reader.autoRule?.let { "自动识别：${it.name}" } ?: "没有认出章节",
+                if (reader.rule != null) "按自己选的规则" else if (reader.ownContents) NovelReader.OWN_CONTENTS else reader.autoRule?.let { "自动识别：${it.title}" } ?: "没有认出章节",
                 Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             QuietText(onRules) { Text(if (shown.isEmpty()) "写规则" else "章节认错了？") }

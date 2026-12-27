@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.text.*
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -24,7 +25,7 @@ internal class EpubReader(private val zip: BookZip, private val sizer: ImageSize
 
     fun read(): ParsedBook {
         val opf = zip.read("META-INF/container.xml")?.let { xml(it).named("rootfile").firstOrNull()?.attr("full-path") }
-            ?.takeIf { it in zip } ?: zip.names.firstOrNull { it.endsWith(".opf", true) } ?: throw BookException("这本书缺少目录文件，打不开")
+            ?.takeIf { it in zip } ?: zip.names.firstOrNull { it.endsWith(".opf", true) } ?: throw BookException(say(Say.THIS_BOOK_HAS_NO_PACKAGE_FILE_AND_CANT))
         val doc = xml(zip.read(opf)!!)
         val items = doc.named("item").associate { it.attr("id") to Item(BookZip.resolve(opf, it.attr("href")), it.attr("media-type"), it.attr("properties")) }
         val nav = items.values.firstOrNull { "nav" in it.properties.split(' ') }
@@ -44,7 +45,7 @@ internal class EpubReader(private val zip: BookZip, private val sizer: ImageSize
         val locked = xml(list).named("EncryptedData")
             .filter { data -> data.named("EncryptionMethod").none { it.attr("Algorithm") in FONT_ONLY } }
             .flatMapTo(HashSet()) { data -> data.named("CipherReference").map { BookZip.resolve("", it.attr("URI")) } }
-        if (spine.any { it.path in locked }) throw BookException("这本书有版权加密，打不开")
+        if (spine.any { it.path in locked }) throw BookException(say(Say.THIS_BOOK_IS_COPY_PROTECTED_AND_CANT_BE))
     }
 
     private fun navToc(item: Item): List<Chapter> {

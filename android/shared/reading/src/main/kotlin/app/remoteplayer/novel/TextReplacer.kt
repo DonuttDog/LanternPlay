@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.text.*
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNames
@@ -114,7 +115,7 @@ class TextReplacer(rules: List<TextRule>, private val timeoutMillis: Long = 3_00
 object TextRules {
     /** 规则能不能用；能用返回 null，否则是给人看的原因 */
     fun check(rule: TextRule): String? {
-        if (rule.from.isEmpty()) return "要替换的文字是空的"
+        if (rule.from.isEmpty()) return say(Say.THE_TEXT_TO_REPLACE_IS_EMPTY)
         if (!rule.regex) return null
         try {
             Pattern.compile(rule.from)
@@ -128,7 +129,7 @@ object TextRules {
             m.appendReplacement(StringBuffer(), rule.to)
             null
         } catch (_: RuntimeException) {
-            "替换成的内容写错了：\$ 后面要跟括号的序号，要显示 \$ 本身请写成 \\\$"
+            say(Say.THE_REPLACEMENT_IS_WRONG_MUST_BE, "\\$")
         }
     }
 
@@ -137,17 +138,16 @@ object TextRules {
         val d = e.description.orEmpty().lowercase()
         fun has(vararg words: String) = words.any { it in d }
         val why = when {
-            has("look-behind", "look behind") -> "(?<= ) 里不能用 *、+ 这种不限长度的写法"
-            has("back-ref", "back ref", "named capturing group <", "non-existent") -> "引用了不存在的括号"
-            has("escape", "backslash") -> "反斜杠 \\ 后面的写法不认识"
-            has("interval", "repetition", "counted closure") -> "花括号 { } 里的次数写错了"
-            has("character range", "character class", "bracket", "[x-y]") -> "方括号 [ ] 没有配对，或里面写错了"
-            has("parenthes", "group", "')'") -> "圆括号 ( ) 没有配对，或里面写错了"
-            has("dangling") -> "*、+、? 前面没有可以重复的字"
-            else -> "写法不对"
+            has("look-behind", "look behind") -> say(Say.CANT_CONTAIN_OR_OTHER_UNLIMITED_REPEATS)
+            has("back-ref", "back ref", "named capturing group <", "non-existent") -> say(Say.IT_REFERS_TO_A_GROUP_THAT_DOESNT_EXIST)
+            has("escape", "backslash") -> say(Say.UNKNOWN_SEQUENCE_AFTER_THE_BACKSLASH, "\\")
+            has("interval", "repetition", "counted closure") -> say(Say.THE_COUNT_IN_THE_BRACES_IS_WRONG)
+            has("character range", "character class", "bracket", "[x-y]") -> say(Say.THE_SQUARE_BRACKETS_DONT_MATCH_OR_WHATS)
+            has("parenthes", "group", "')'") -> say(Say.THE_PARENTHESES_DONT_MATCH_OR_WHATS)
+            has("dangling") -> say(Say.THERE_IS_NOTHING_TO_REPEAT_BEFORE_OR)
+            else -> say(Say.IT_ISNT_WRITTEN_CORRECTLY)
         }
-        val at = if (e.index in 0..e.pattern.length) "第 ${minOf(e.index + 1, maxOf(e.pattern.length, 1))} 个字附近，" else ""
-        return "正则写错了：$at$why"
+        return if (e.index in 0..e.pattern.length) say(Say.PROBLEM_IN_THE_REGULAR_EXPRESSION_NEAR, minOf(e.index + 1, maxOf(e.pattern.length, 1)), why) else say(Say.PROBLEM_IN_THE_REGULAR_EXPRESSION, why)
     }
 
     /** 按 [incoming] 更新 [old]：要替换的文字一样的换成新的，其余加在后面 */
@@ -187,7 +187,7 @@ object TextRules {
                 TextRule(from.removePrefix("re:").trim(), line.substringAfter(mark).trim(), regex = from.startsWith("re:"))
             }
         }.filter { it.from.isNotEmpty() }
-        require(rules.isNotEmpty()) { "这个文件里没有认得出来的替换规则" }
+        require(rules.isNotEmpty()) { say(Say.NO_REPLACEMENT_RULES_FOUND_IN_THIS_FILE) }
         return merge(emptyList(), rules)
     }
 }

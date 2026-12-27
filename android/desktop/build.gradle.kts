@@ -15,6 +15,7 @@ java {
 kotlin {
     compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     sourceSets["main"].kotlin.srcDir("../shared-ui") // 和手机共用的几个界面文件
+    sourceSets["test"].kotlin.srcDir("../test-texts")
 }
 
 dependencies {
@@ -32,7 +33,7 @@ dependencies {
 
 // TextsTest 查两端的源码和语言文件：它们改了也要重新跑
 tasks.test {
-    inputs.files(listOf("app/src/main", "shared-ui", "i18n/src").map { dir -> fileTree(rootDir.resolve(dir)) { include("**/*.kt", "**/*.xml") } })
+    inputs.files(listOf("app/src/main", "shared-ui", "shared", "i18n/src").map { dir -> fileTree(rootDir.resolve(dir)) { include("**/*.kt", "**/*.xml"); exclude("**/build/**") } })
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 

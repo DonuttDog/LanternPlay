@@ -1,3 +1,4 @@
+import app.remoteplayer.ChineseTexts
 import app.remoteplayer.data.SortOrder
 import app.remoteplayer.data.Folders
 import app.remoteplayer.data.FileEntry
@@ -72,6 +73,8 @@ class OneThread : CoroutineDispatcher() {
 }
 
 class DesktopPlaybackTest {
+    init { ChineseTexts.use() }
+
     private val scope = CoroutineScope(SupervisorJob() + OneThread())
     private val dir = kotlin.io.path.createTempDirectory("deskplay").toFile()
     private var clock = 1_000_000L

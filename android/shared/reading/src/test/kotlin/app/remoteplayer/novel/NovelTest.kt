@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.ChineseTexts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -11,6 +12,8 @@ import kotlin.random.Random
 
 /** 移植 Legado 代码前的审计：上游的毛病用测试固定下来，再确认我们这边没有。文字都是自己造的。 */
 class NovelTest {
+    init { ChineseTexts.use() }
+
     /** 汉字和全角标点 10，其余 5。 */
     private object Mono : GlyphMeasurer {
         override fun width(cluster: String) = when {

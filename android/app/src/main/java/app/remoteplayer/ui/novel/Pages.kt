@@ -158,7 +158,7 @@ internal fun ColumnScope.TocPage(reader: NovelReader, onBack: () -> Unit, onRule
     if (tab == 0) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (reader.rule != null) "按自己选的规则" else if (reader.ownContents) NovelReader.OWN_CONTENTS else reader.autoRule?.let { "自动识别：${it.name}" } ?: "没有认出章节",
+                if (reader.rule != null) "按自己选的规则" else if (reader.ownContents) NovelReader.OWN_CONTENTS else reader.autoRule?.let { "自动识别：${it.title}" } ?: "没有认出章节",
                 Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             TextButton(onRules) { Text(if (shown.isEmpty()) "写规则" else "章节认错了？", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -210,7 +210,7 @@ internal fun RulesPage(reader: NovelReader, seed: String?, onBack: () -> Unit, o
         }, Modifier.padding(end = Dimens.sm), enabled = result is RuleResult.Hits) { Text("使用") }
     }
     RulesContent(
-        remember { reader.presetRules.map { RuleOption(it.name, it.rule) } }, regex, preview?.name, result,
+        remember { reader.presetRules.map { RuleOption(it.title, it.rule) } }, regex, preview?.name, result,
         onRegex = { regex = it }, onHidden = { h, off -> hidden = if (off) hidden + h.paragraph else hidden - h.paragraph },
     )
 }

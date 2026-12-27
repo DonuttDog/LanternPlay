@@ -3,6 +3,7 @@ package app.remoteplayer.data
 import app.remoteplayer.novel.NovelRecord
 import app.remoteplayer.novel.NovelStore
 import app.remoteplayer.novel.percent
+import app.remoteplayer.text.*
 import app.remoteplayer.util.Format
 import app.remoteplayer.util.ReadMode
 import app.remoteplayer.util.Reader
@@ -30,7 +31,7 @@ object Shelf {
     /** 「继续」里最多放几项听歌的：歌没有进度，多了会把没看完的挤走 */
     private const val MUSIC = 3
     /** 看完一集后列出来的下一集，下面写这个 */
-    const val NEXT = "下一集"
+    val NEXT get() = say(Say.NEXT_EPISODE)
 
     private fun split(key: String, shown: (String) -> Boolean): Pair<Root, String>? {
         val at = key.indexOf(':')
@@ -42,7 +43,7 @@ object Shelf {
         reading.mapNotNull { (k, s) ->
             val (root, path) = split(k, shown) ?: return@mapNotNull null
             ShelfItem(
-                root, path, Format.nameOf(path).ifEmpty { root.title }, MediaType.IMAGE, "看到 ${s.index + 1}/${s.count}",
+                root, path, Format.nameOf(path).ifEmpty { root.title }, MediaType.IMAGE, say(Say.OF, s.index + 1, s.count),
                 if (s.count > 0) (s.index + 1f) / s.count else 0f, s.path, s.updated, finished = s.index >= s.count - 1,
             )
         } + novels.mapNotNull { (k, r) ->
@@ -59,7 +60,7 @@ object Shelf {
             val pick = picks[i.key]
             if (pick == null && i.time <= (d.offShelf[i.key] ?: 0)) null else i.copy(time = maxOf(i.time, pick?.added ?: 0))
         } + picks.values.filter { it.key !in seen }.map { p ->
-            ShelfItem(Root.of(p.root), p.path, if (p.type == MediaType.BOOK) NovelStore.titleOf(p.path) else p.name, p.type, "还没看", null, time = p.added)
+            ShelfItem(Root.of(p.root), p.path, if (p.type == MediaType.BOOK) NovelStore.titleOf(p.path) else p.name, p.type, say(Say.NOT_STARTED), null, time = p.added)
         }).sortedByDescending { it.time }
     }
 
@@ -139,11 +140,11 @@ object Shelf {
 fun ShelfItem.showTitle() = if (type == MediaType.VIDEO) app.remoteplayer.util.Format.videoTitle(title) else title
 
 /** 首页大图按钮上写什么：按看的是什么来 */
-fun goOn(t: MediaType) = when (t) { MediaType.AUDIO -> "接着听"; MediaType.BOOK -> "接着读"; else -> "接着看" }
+fun goOn(t: MediaType) = when (t) { MediaType.AUDIO -> say(Say.KEEP_LISTENING); MediaType.BOOK -> say(Say.KEEP_READING); else -> say(Say.KEEP_WATCHING) }
 
 /** 卡片下面那行小字：视频写还剩多久，小说写看到哪一章，漫画写第几张，音乐写在哪个库 */
 fun ShelfItem.noteIn(h: History): String = when (type) {
     MediaType.VIDEO -> h.positions[key]?.let { Format.remaining(it.positionMs, it.durationMs) } ?: note
-    MediaType.AUDIO -> if (path.isEmpty()) "整个库" else root.title
-    else -> note.ifEmpty { progress?.let { "看到 ${percent(it)}" }.orEmpty() }
+    MediaType.AUDIO -> if (path.isEmpty()) say(Say.WHOLE_LIBRARY) else root.title
+    else -> note.ifEmpty { progress?.let { say(Say.READ, percent(it)) }.orEmpty() }
 }

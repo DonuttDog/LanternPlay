@@ -65,6 +65,7 @@ fun main(args: Array<String>) {
     // 打包版没有控制台：没接住的异常写进 desktop.log，出了问题才有据可查
     Thread.setDefaultUncaughtExceptionHandler { t, e -> Log.i("未处理的异常（${t.name}）：${e.stackTraceToString().take(4000)}") }
     app.remoteplayer.data.Records.log = Log::i
+    app.remoteplayer.text.Words.current = app.remoteplayer.text.AppWords
     // 弹层（菜单、进度预览）用独立窗口，才能盖在 mpv 的原生画面上
     System.setProperty("compose.layers.type", "WINDOW")
     val fileArgs = if (args.any { it.startsWith("--") }) emptyList() else args.map { File(it).absolutePath }

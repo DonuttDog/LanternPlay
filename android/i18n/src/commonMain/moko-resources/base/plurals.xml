@@ -8,4 +8,68 @@
         <item quantity="one">%1$s private library · Clear history</item>
         <item quantity="other">%1$s private libraries · Clear history</item>
     </plurals>
+    <plurals name="books_hidden">
+        <item quantity="one">%1$s book (hidden)</item>
+        <item quantity="other">%1$s books (hidden)</item>
+    </plurals>
+    <plurals name="read_me_files">
+        <item quantity="one">%1$s read-me file</item>
+        <item quantity="other">%1$s read-me files</item>
+    </plurals>
+    <plurals name="videos">
+        <item quantity="one">%1$s video</item>
+        <item quantity="other">%1$s videos</item>
+    </plurals>
+    <plurals name="songs">
+        <item quantity="one">%1$s song</item>
+        <item quantity="other">%1$s songs</item>
+    </plurals>
+    <plurals name="pictures">
+        <item quantity="one">%1$s picture</item>
+        <item quantity="other">%1$s pictures</item>
+    </plurals>
+    <plurals name="books">
+        <item quantity="one">%1$s book</item>
+        <item quantity="other">%1$s books</item>
+    </plurals>
+    <plurals name="folders">
+        <item quantity="one">%1$s folder</item>
+        <item quantity="other">%1$s folders</item>
+    </plurals>
+    <plurals name="items_play_next">
+        <item quantity="one">%1$s item plays next</item>
+        <item quantity="other">%1$s items play next</item>
+    </plurals>
+    <plurals name="added_items_to_the_queue">
+        <item quantity="one">Added %1$s item to the queue</item>
+        <item quantity="other">Added %1$s items to the queue</item>
+    </plurals>
+    <plurals name="songs_2">
+        <item quantity="one">%1$s song</item>
+        <item quantity="other">%1$s songs</item>
+    </plurals>
+    <plurals name="books_2">
+        <item quantity="one">%1$s book</item>
+        <item quantity="other">%1$s books</item>
+    </plurals>
+    <plurals name="items">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="pages">
+        <item quantity="one">%1$s page</item>
+        <item quantity="other">%1$s pages</item>
+    </plurals>
+    <plurals name="episodes">
+        <item quantity="one">%1$s episode</item>
+        <item quantity="other">%1$s episodes</item>
+    </plurals>
+    <plurals name="comics">
+        <item quantity="one">%1$s comic</item>
+        <item quantity="other">%1$s comics</item>
+    </plurals>
+    <plurals name="new_episodes">
+        <item quantity="one">%1$s new episode</item>
+        <item quantity="other">%1$s new episodes</item>
+    </plurals>
 </resources>

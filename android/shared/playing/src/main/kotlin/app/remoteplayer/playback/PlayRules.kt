@@ -1,5 +1,7 @@
 package app.remoteplayer.playback
 
+import app.remoteplayer.text.*
+
 /** 队列、正在放的和放到哪里，「撤销」用 */
 data class QueueSnapshot(val queue: PlayQueue<QueueItem>, val folderName: String, val posMs: Long, val durMs: Long, val playing: Boolean) {
     /**
@@ -48,7 +50,10 @@ object PlayRules {
 
     /** 加进队列后的提示 */
     fun added(titles: List<String>, next: Boolean): String {
-        val what = titles.singleOrNull()?.let { "「$it」" } ?: " ${titles.size} 个"
-        return if (next) "接下来播放$what" else "已加入队列$what"
+        val one = titles.singleOrNull()
+        return when {
+            one != null -> if (next) say(Say.PLAYS_NEXT, one) else say(Say.ADDED_TO_THE_QUEUE, one)
+            else -> if (next) sayN(SayN.ITEMS_PLAY_NEXT, titles.size, titles.size) else sayN(SayN.ADDED_ITEMS_TO_THE_QUEUE, titles.size, titles.size)
+        }
     }
 }

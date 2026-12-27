@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.text.*
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -40,7 +41,7 @@ internal class DocxReader(private val zip: BookZip, private val sizer: ImageSize
             parse(path, Body({ text, _ -> text.replace('\n', ' ') }) { id, text -> found["$type:$id"] = text })
         }
         notes = found
-        if (!parse(main, Body(::paragraph))) throw BookException("这个 DOCX 里没有正文")
+        if (!parse(main, Body(::paragraph))) throw BookException(say(Say.THIS_DOCX_HAS_NO_MAIN_TEXT))
         return out.build()
     }
 

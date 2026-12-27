@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.ChineseTexts
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +20,8 @@ import javax.imageio.ImageIO
 
 /** EPUB 和 DOCX。书都在测试里现做，文字是自己造的。 */
 class BookFileTest {
+    init { ChineseTexts.use() }
+
     @get:Rule val folder = TemporaryFolder()
 
     private val sizer: ImageSizer = { input: InputStream -> ImageIO.read(input)?.let { it.width to it.height } }

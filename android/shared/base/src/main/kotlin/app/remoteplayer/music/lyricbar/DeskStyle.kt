@@ -1,5 +1,6 @@
 package app.remoteplayer.music.lyricbar
 
+import app.remoteplayer.text.*
 import kotlin.math.pow
 
 /** 桌面歌词的完整样式（颜色为 ARGB Int） */
@@ -17,18 +18,20 @@ data class DeskStyle(
 )
 
 /** 预设：每一套的文字与轮廓（或底板）对比度都 ≥ 4.5，保证在亮、暗背景上都看得清 */
-data class DeskPreset(val id: String, val title: String, val fill: Int, val stroke: Int, val strokeDp: Int, val bgAlpha: Int)
+data class DeskPreset(val id: String, private val name: Say, val fill: Int, val stroke: Int, val strokeDp: Int, val bgAlpha: Int) {
+    val title get() = say(name)
+}
 
 object Presets {
-    val CLASSIC = DeskPreset("classic", "经典白", 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 2, 0)
+    val CLASSIC = DeskPreset("classic", Say.CLASSIC_WHITE, 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 2, 0)
     val all = listOf(
         CLASSIC,
-        DeskPreset("amber", "暖黄", 0xFFFFE066.toInt(), 0xFF3A2A00.toInt(), 2, 0),
-        DeskPreset("indigo", "靛蓝", 0xFFC9D1FF.toInt(), 0xFF1A1F4D.toInt(), 2, 0),
-        DeskPreset("mint", "薄荷", 0xFF8CF5CB.toInt(), 0xFF0B3D2E.toInt(), 2, 0),
-        DeskPreset("coral", "珊瑚", 0xFFFF8A80.toInt(), 0xFF3B0A0A.toInt(), 2, 0),
-        DeskPreset("ink", "黑字白边", 0xFF111111.toInt(), 0xFFFFFFFF.toInt(), 2, 0),
-        DeskPreset("panel", "底板", 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 0, 50),
+        DeskPreset("amber", Say.WARM_YELLOW, 0xFFFFE066.toInt(), 0xFF3A2A00.toInt(), 2, 0),
+        DeskPreset("indigo", Say.INDIGO, 0xFFC9D1FF.toInt(), 0xFF1A1F4D.toInt(), 2, 0),
+        DeskPreset("mint", Say.MINT, 0xFF8CF5CB.toInt(), 0xFF0B3D2E.toInt(), 2, 0),
+        DeskPreset("coral", Say.CORAL, 0xFFFF8A80.toInt(), 0xFF3B0A0A.toInt(), 2, 0),
+        DeskPreset("ink", Say.BLACK_ON_WHITE, 0xFF111111.toInt(), 0xFFFFFFFF.toInt(), 2, 0),
+        DeskPreset("panel", Say.BACKDROP, 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 0, 50),
     )
     const val CUSTOM = "custom"
 

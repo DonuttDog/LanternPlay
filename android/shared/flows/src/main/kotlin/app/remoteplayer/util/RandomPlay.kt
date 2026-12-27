@@ -1,5 +1,6 @@
 package app.remoteplayer.util
 
+import app.remoteplayer.text.*
 import app.remoteplayer.util.SaidException
 import app.remoteplayer.data.FileEntry
 import app.remoteplayer.data.History
@@ -39,8 +40,8 @@ object RandomPlay {
     class Result(val type: MediaType, val folder: String, val files: List<FileEntry>, val start: FileEntry?, val title: String, val again: Boolean, val total: Int) {
         /** 给用户的提示，没什么要说的为 null */
         val note: String? get() = when {
-            start != null -> "随机到「$title」" + if (again) "，接着上次的${if (type == MediaType.AUDIO) "放" else "看"}" else ""
-            total > files.size -> "一共 $total 个，这次随机取了 ${files.size} 个"
+            start != null -> if (!again) say(Say.PICKED, title) else if (type == MediaType.AUDIO) say(Say.PICKED_PLAYING_FROM_WHERE_YOU_LEFT_OFF, title) else say(Say.PICKED_OPENING_WHERE_YOU_LEFT_OFF, title)
+            total > files.size -> say(Say.PICKED_OF_AT_RANDOM, total, files.size)
             else -> null
         }
     }
@@ -60,7 +61,7 @@ object RandomPlay {
         val works = RandomPick.works(from.under(type), base, baseTitle, type, whole = way == RandomWay.ALL)
         val used = synchronized(drawn) { drawn.getOrPut("${root.itemKey(base)}|$type|$way") { linkedSetOf() } }
         val c = RandomPick.choose(works, seen(root, type, records), used) ?: return null
-        val gone = SaidException("「${c.work.title}」刚刚被移走或删掉了，再试一次")
+        val gone = SaidException(say(Say.WAS_JUST_MOVED_OR_DELETED_TRY_AGAIN, c.work.title))
         if (type == MediaType.IMAGE) {
             val images = from.files(c.part).only(type)
             val spot = records.reading[root.itemKey(c.part)]?.takeIf { c.again }

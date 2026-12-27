@@ -1,16 +1,19 @@
 package app.remoteplayer.data
 
+import app.remoteplayer.text.*
 import app.remoteplayer.util.MediaExts
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** 文件类型。类型属于文件，不属于媒体库：一个文件夹里可以什么都有。 */
 @Serializable
-enum class MediaType(val title: String) {
-    @SerialName("video") VIDEO("视频"),
-    @SerialName("audio") AUDIO("音乐"),
-    @SerialName("image") IMAGE("图片"),
-    @SerialName("book") BOOK("小说"),
+enum class MediaType(private val say: Say) {
+    @SerialName("video") VIDEO(Say.VIDEO),
+    @SerialName("audio") AUDIO(Say.MUSIC),
+    @SerialName("image") IMAGE(Say.PICTURES),
+    @SerialName("book") BOOK(Say.BOOKS);
+
+    val title get() = say(say)
 }
 
 /** 一个库或文件夹里各类内容的数量 */

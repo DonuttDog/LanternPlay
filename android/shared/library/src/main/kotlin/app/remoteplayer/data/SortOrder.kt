@@ -1,20 +1,23 @@
 package app.remoteplayer.data
 
+import app.remoteplayer.text.*
 import app.remoteplayer.util.NaturalOrder
 import app.remoteplayer.util.Pinyin
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class SortBy(val key: String, val title: String) {
-    NAME("name", "文件名"), PINYIN("pinyin", "拼音"), ADDED("added", "添加时间"), MTIME("mtime", "修改时间"), SIZE("size", "大小");
+enum class SortBy(val key: String, private val say: Say) {
+    NAME("name", Say.NAME), PINYIN("pinyin", Say.PINYIN), ADDED("added", Say.DATE_ADDED), MTIME("mtime", Say.DATE_MODIFIED), SIZE("size", Say.SIZE);
+
+    val title get() = say(say)
 
     /** 选中时先用哪个方向：名字从 A 开始，时间先看新的，大小先看大的 */
     val descFirst: Boolean get() = this == ADDED || this == MTIME || this == SIZE
 
     fun direction(desc: Boolean): String = when (this) {
-        NAME, PINYIN -> if (desc) "Z 到 A" else "A 到 Z"
-        ADDED, MTIME -> if (desc) "新的在前" else "旧的在前"
-        SIZE -> if (desc) "大的在前" else "小的在前"
+        NAME, PINYIN -> if (desc) say(Say.Z_TO_A) else say(Say.A_TO_Z)
+        ADDED, MTIME -> if (desc) say(Say.NEWEST_FIRST) else say(Say.OLDEST_FIRST)
+        SIZE -> if (desc) say(Say.LARGEST_FIRST) else say(Say.SMALLEST_FIRST)
     }
 }
 
