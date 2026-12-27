@@ -12,6 +12,7 @@ import app.remoteplayer.data.PrivateHost
 import app.remoteplayer.data.ProgressSync
 import app.remoteplayer.data.Records
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.startTexts
 import app.remoteplayer.download.DownloadKeeper
 import app.remoteplayer.download.Downloads
 import app.remoteplayer.download.FollowRules
@@ -73,6 +74,7 @@ class App : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        startTexts(this)
         Records.log = { android.util.Log.w("RemotePlayer", it) }
         settings = Settings(this)
         privacy = Privacy(this)

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="files">
+        <item quantity="other">%1$s 个文件 · %2$s</item>
+    </plurals>
+    <plurals name="private_libraries_clear_history">
+        <item quantity="other">%1$s 个私密库 · 清除记录</item>
+    </plurals>
+</resources>

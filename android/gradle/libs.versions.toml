@@ -13,6 +13,7 @@ serialization = "1.13.0"
 okhttp = "5.5.1"
 coil = "3.7.0"
 junit = "4.13.2"
+moko = "0.27.1"
 
 [libraries]
 # 共用
@@ -26,6 +27,8 @@ tinypinyin = { module = "io.github.biezhi:TinyPinyin", version = "2.0.3.RELEASE"
 # core 只用它的状态对象（mutableStateOf），不画界面；手机和电脑各自解析到自己平台的那份
 compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose-runtime" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+# 界面文字的多语言（Apache-2.0）
+moko-resources = { module = "dev.icerock.moko:resources", version.ref = "moko" }
 # 手机
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
@@ -63,6 +66,9 @@ jna-platform = { module = "net.java.dev.jna:jna-platform", version = "5.19.1" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+moko-resources = { id = "dev.icerock.mobile.multiplatform-resources", version.ref = "moko" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

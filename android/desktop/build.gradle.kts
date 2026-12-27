@@ -19,6 +19,7 @@ kotlin {
 
 dependencies {
     implementation(project(":shared:flows"))
+    implementation(project(":i18n"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(libs.desktop.material.icons)
@@ -27,6 +28,12 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.jna.platform)
     testImplementation(libs.junit)
+}
+
+// TextsTest 查两端的源码和语言文件：它们改了也要重新跑
+tasks.test {
+    inputs.files(listOf("app/src/main", "shared-ui", "i18n/src").map { dir -> fileTree(rootDir.resolve(dir)) { include("**/*.kt", "**/*.xml") } })
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 /** 播放器版本：安装包版本号，也会写进程序里显示在「设置 → 关于」。只在仓库根目录的 VERSION 里改 */
