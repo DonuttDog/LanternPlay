@@ -39,7 +39,7 @@ import app.remoteplayer.storage.PrivateCacheKeep
 import app.remoteplayer.storage.Settings
 import app.remoteplayer.update.UpdateHost
 import app.remoteplayer.update.Updater
-import app.remoteplayer.util.AppLanguage
+import app.remoteplayer.storage.AppLanguage
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader

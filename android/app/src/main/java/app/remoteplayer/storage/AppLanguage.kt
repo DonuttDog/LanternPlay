@@ -1,4 +1,4 @@
-package app.remoteplayer.util
+package app.remoteplayer.storage
 
 import android.app.Activity
 import android.app.LocaleManager
@@ -8,7 +8,6 @@ import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import app.remoteplayer.i18n.Lang
-import app.remoteplayer.storage.Settings
 import java.util.Locale
 
 /**

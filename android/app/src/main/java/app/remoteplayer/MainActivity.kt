@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(newBase)
         App.get().language.sync()
-        app.remoteplayer.util.AppLanguage.applyTo(this)
+        app.remoteplayer.storage.AppLanguage.applyTo(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
