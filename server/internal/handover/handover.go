@@ -5,10 +5,11 @@
 package handover
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 const (
@@ -17,7 +18,7 @@ const (
 )
 
 // ErrRunning：已经有一个后台服务在跑。
-var ErrRunning = errors.New("后台服务已经在运行")
+var ErrRunning = texts.T("already_running")
 
 var pollEvery = 500 * time.Millisecond
 
@@ -59,5 +60,5 @@ func TakeOver(dir string, wait time.Duration) (bool, error) {
 			}
 		}
 	}
-	return false, errors.New("后台服务没有退出")
+	return false, texts.T("background_stuck")
 }

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"html/template"
 	"io"
 	"log"
 	"net"
@@ -34,6 +33,7 @@ import (
 	"remoteplayer/server/internal/progress"
 	"remoteplayer/server/internal/remote"
 	"remoteplayer/server/internal/tailnet"
+	"remoteplayer/server/internal/texts"
 	"remoteplayer/server/internal/tlscert"
 	"remoteplayer/server/internal/tray"
 )
@@ -42,11 +42,11 @@ import (
 var version = "dev"
 
 func main() {
-	dirFlag := flag.String("dir", "", "配置与缓存目录（默认：安装版在 %LOCALAPPDATA%\\RemotePlayer\\server，解压版在 exe 所在目录）")
-	setupFlag := flag.String("setup", "", "安装程序用：做完一件事就退出，见 setup.go（running、stop、autostart-on、autostart-off、firewall-on、remove）")
-	noTray := flag.Bool("notray", false, "不显示托盘图标（调试用）")
-	fromPlayer := flag.Bool("player", false, "由电脑播放器启动（不再打开播放器或网页）")
-	flag.BoolVar(&background, strings.TrimPrefix(bootstart.Flag, "-"), false, "开机后还没登录时在后台运行（由计划任务启动）：没有托盘图标，不弹窗，登录后让位")
+	dirFlag := flag.String("dir", "", "配置与缓存目录（默认：安装版在 %LOCALAPPDATA%\\RemotePlayer\\server，解压版在 exe 所在目录）")                       // 不翻：命令行说明
+	setupFlag := flag.String("setup", "", "安装程序用：做完一件事就退出，见 setup.go（running、stop、autostart-on、autostart-off、firewall-on、remove）") // 不翻：命令行说明
+	noTray := flag.Bool("notray", false, "不显示托盘图标（调试用）")                                                                           // 不翻：命令行说明
+	fromPlayer := flag.Bool("player", false, "由电脑播放器启动（不再打开播放器或网页）")                                                               // 不翻：命令行说明
+	flag.BoolVar(&background, strings.TrimPrefix(bootstart.Flag, "-"), false, "开机后还没登录时在后台运行（由计划任务启动）：没有托盘图标，不弹窗，登录后让位")           // 不翻：命令行说明
 	flag.Parse()
 
 	exe, _ := os.Executable()
@@ -78,7 +78,7 @@ func main() {
 	var asked <-chan struct{} // 登录后启动的服务要来接手；不是后台运行时一直是 nil
 	if background {
 		if asked, err = handover.Hold(dir); err != nil {
-			fail("没有在后台启动", err)
+			fail("fail_background", err)
 		}
 		go func() {
 			<-asked
@@ -94,8 +94,10 @@ func main() {
 	firstRun := os.IsNotExist(statErr)
 	cfg, err := config.Load(dir)
 	if err != nil {
-		fail("读取配置失败", err)
+		fail("fail_config", err)
 	}
+	texts.SetUI(cfg.Language)
+
 	ln, err := net.Listen("tcp", ":"+strconv.Itoa(cfg.Port))
 	if err != nil && !background && takeOver(dir) { // 刚才还没有、这会儿后台那个正好启动了
 		ln, err = net.Listen("tcp", ":"+strconv.Itoa(cfg.Port))
@@ -112,13 +114,13 @@ func main() {
 			}
 			os.Exit(0)
 		}
-		fail("启动失败", fmt.Errorf("端口 %d 被其他程序占用了。\n\n可以关掉占用它的程序后再启动，或者用记事本打开 %s，把 \"port\" 改成别的数字（例如 8696），手机上用新端口重新连接。\n\n%v", cfg.Port, filepath.Join(dir, "config.json"), err))
+		fail("fail_start", texts.T("port_busy", "Port", strconv.Itoa(cfg.Port), "File", filepath.Join(dir, "config.json"), "Err", err))
 	}
 
 	host, _ := os.Hostname()
 	cert, err := tlscert.LoadOrCreate(dir, host)
 	if err != nil {
-		fail("生成 HTTPS 证书失败", err)
+		fail("fail_cert", err)
 	}
 	rc := cfg.Remote()
 	tlsLn, err := net.Listen("tcp", ":"+strconv.Itoa(rc.RemotePort))
@@ -195,14 +197,14 @@ func main() {
 		}
 	}()
 	if tlsLn == nil {
-		srv.Event(fmt.Sprintf("HTTPS 端口 %d 被其他程序占用，手机可能连不上；空出来后会自动恢复", rc.RemotePort))
+		srv.Event(texts.T("ev_https_busy", "Port", strconv.Itoa(rc.RemotePort)))
 	}
 	go func() {
 		if tlsLn == nil {
 			if tlsLn = listenWhenFree(":"+strconv.Itoa(rc.RemotePort), 15*time.Second, stop); tlsLn == nil {
 				return
 			}
-			srv.Event(fmt.Sprintf("HTTPS 端口 %d 已经可以用了", rc.RemotePort))
+			srv.Event(texts.T("ev_https_ok", "Port", strconv.Itoa(rc.RemotePort)))
 		}
 		if err := tlsSrv.ServeTLS(tlsLn, "", ""); err != nil && err != http.ErrServerClosed {
 			log.Printf("HTTPS 服务异常: %v", err)
@@ -245,7 +247,6 @@ func main() {
 		_ = exec.Command("explorer.exe", fmt.Sprintf("http://127.0.0.1:%d/admin", cfg.Port)).Start()
 	}
 	tray.Run(tray.Options{
-		Title:     "留灯",
 		StatusURL: fmt.Sprintf("http://127.0.0.1:%d/", cfg.Port),
 		AdminURL:  fmt.Sprintf("http://127.0.0.1:%d/admin", cfg.Port),
 		Public:    func() bool { return cfg.Remote().AllowPublic },
@@ -258,7 +259,7 @@ func main() {
 		BootStart: bootstart.Enabled, SetBootStart: bootstart.Set,
 		OpenPlayer: func() {
 			if err := startPlayer(exe); err != nil {
-				tray.Alert("留灯", "没有找到电脑播放器。\n\n请把下载包里的 desktop 文件夹放在 RemotePlayerServer.exe 旁边：\n"+playerPath(exe))
+				tray.Alert(texts.Now("app"), texts.Now("no_player", "Path", playerPath(exe)))
 			}
 		},
 		// 媒体库、手机、配对码都在播放器的设置里看：那里会藏起锁着的私密库（网页会列出所有库的名字）
@@ -368,31 +369,32 @@ func takeOver(dir string) bool {
 	return took
 }
 
+// fail 弹窗说明为什么启动不了，然后退出。title 是 texts 里的代号
 func fail(title string, err error) {
-	log.Printf("%s: %v", title, err)
+	log.Printf("%s: %v", texts.T(title), err)
 	if background { // 没有人登录，弹出来的窗口看不到，也没人能关
 		os.Exit(1)
 	}
-	tray.Alert("留灯 - "+title, err.Error())
+	tray.Alert(texts.Now("app")+" - "+texts.Now(title), texts.In(err, texts.UI()))
 	os.Exit(1)
 }
 
-var statusTpl = template.Must(template.New("s").Parse(`<!doctype html><html lang="zh"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="application-name" content="RemotePlayer"><title>留灯</title>
+var statusTpl = texts.NewPage(`<!doctype html><html lang="{{lang}}"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="application-name" content="RemotePlayer"><title>{{t "app"}}</title>
 <style>:root{color-scheme:light dark;--bg:#fafafa;--fg:#18191b;--dim:#5e6166;--accent:#835400}
 @media(prefers-color-scheme:dark){:root{--bg:#111214;--fg:#edeef0;--dim:#a3a6ab;--accent:#ffc04d}}
 body{font-family:system-ui,"Microsoft YaHei",sans-serif;max-width:560px;margin:40px auto;padding:0 16px;color:var(--fg);background:var(--bg)}
 .code{font-size:44px;letter-spacing:8px;font-weight:700;color:var(--accent)}td{padding:4px 12px 4px 0}small{color:var(--dim)}</style>
-<h2>留灯运行中</h2>
-{{if .Local}}<p>配对码</p><div class="code">{{.Code}}</div>{{else}}<p>配对码只在电脑本机上显示。</p>{{end}}
-<table><tr><td>手机地址</td><td>{{range .Addrs}}<div>http://{{.}}:{{$.Port}}</div>{{end}}</td></tr>
-{{range .Libs}}<tr><td>{{.Name}}</td><td>{{if $.Local}}{{.Path}}<br>{{end}}<small>{{.Folders}} 个文件夹{{if .Videos}} · {{.Videos}} 个视频{{end}}{{if .Songs}} · {{.Songs}} 首歌{{end}}{{if .Images}} · {{.Images}} 张图片{{end}}</small></td></tr>{{end}}</table>
-<p><small>手机 App 会自动发现这台电脑；找不到时手动输入上面的地址。</small></p></html>`))
+<h2>{{t "status_running"}}</h2>
+{{if .Local}}<p>{{t "pairing_code"}}</p><div class="code">{{.Code}}</div>{{else}}<p>{{t "status_code_hidden"}}</p>{{end}}
+<table><tr><td>{{t "status_address"}}</td><td>{{range .Addrs}}<div>http://{{.}}:{{$.Port}}</div>{{end}}</td></tr>
+{{range .Libs}}<tr><td>{{.Name}}</td><td>{{if $.Local}}{{.Path}}<br>{{end}}<small>{{counts .Folders .Videos .Songs .Images}}</small></td></tr>{{end}}</table>
+<p><small>{{t "status_hint"}}</small></p></html>`, nil)
 
 func statusPage(cfg *config.Config, srv *api.Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !srv.TrustedHost(r.Host) { // 防 DNS 重绑定：恶意网页不能借自己的域名读到配对码
-			http.Error(w, "请用 IP 地址打开", http.StatusForbidden)
+			texts.Fail(w, r, http.StatusForbidden, texts.T("open_by_ip"))
 			return
 		}
 		w.Header().Set("X-Frame-Options", "DENY")

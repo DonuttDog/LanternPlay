@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"remoteplayer/server/internal/index"
+	"remoteplayer/server/internal/texts"
 )
 
 // 专辑封面：同目录 cover/folder/front 图片 → 歌曲内嵌封面 → 文件夹里第一首有封面的歌。
@@ -20,7 +21,7 @@ import (
 
 const coverMax = 512
 
-var ErrNoCover = errors.New("没有封面")
+var ErrNoCover = texts.T("no_cover")
 
 type Covers struct {
 	lib    *index.Library

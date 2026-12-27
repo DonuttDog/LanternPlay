@@ -414,7 +414,7 @@ class Connection(private val settings: Settings) {
 
     private fun checkOnce(l: Link): Trouble? =
         runCatching {
-            val req = Request.Builder().url(l.base + "/api/info").header("Authorization", "Bearer ${settings.token.value}").build()
+            val req = Request.Builder().url(l.base + "/api/info").header("Authorization", "Bearer ${settings.token.value}").header("Accept-Language", Lang.tag).build()
             probeClient.newCall(req).execute().use { r ->
                 val body = r.body.string()
                 val o = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()

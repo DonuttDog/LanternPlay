@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 const (
@@ -45,7 +47,7 @@ func lock(base string) (unlock func(), ok bool) {
 }
 
 // ErrBusy：播放器正开着，等它关掉再换。
-var ErrBusy = errors.New("播放器正在运行")
+var ErrBusy = texts.T("player_running")
 
 // Pending 返回放在旁边、等着换上的新版本号；没有时为空。
 func Pending(base string) string {

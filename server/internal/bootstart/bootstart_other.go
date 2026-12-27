@@ -2,7 +2,7 @@
 
 package bootstart
 
-import "errors"
+import "remoteplayer/server/internal/texts"
 
 func Enabled() bool  { return false }
-func Set(bool) error { return errors.New("只支持 Windows") }
+func Set(bool) error { return texts.T("windows_only") }

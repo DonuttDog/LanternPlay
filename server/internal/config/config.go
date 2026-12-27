@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"remoteplayer/server/internal/texts"
 )
 
 type Config struct {
@@ -20,6 +22,7 @@ type Config struct {
 	FFmpeg    string `json:"ffmpeg"`   // 留空则自动查找
 	CacheDir  string `json:"cacheDir"` // 缩略图等缓存
 	ThumbJobs int    `json:"thumbJobs"`
+	Language  string `json:"language,omitempty"` // 托盘和网页的语言，见 internal/texts；没有时是中文
 
 	Libraries []LibraryConf `json:"libraries"`
 	Devices   []Device      `json:"devices"`
@@ -55,9 +58,9 @@ func Load(dir string) (*Config, error) {
 			if os.IsNotExist(err) && os.IsNotExist(berr) {
 				b = nil // 全新安装
 			} else if os.IsNotExist(err) {
-				return nil, fmt.Errorf("config.json 不在，备份也读不出来: %w", berr)
+				return nil, texts.T("config_gone", "Err", berr)
 			} else {
-				return nil, fmt.Errorf("config.json 读不出来（%v），备份也读不出来: %w", err, berr)
+				return nil, texts.T("config_unreadable", "Err", err, "BackupErr", berr)
 			}
 		} else {
 			log.Printf("config.json 读不出来（%v），已改用备份 config.json.bak", err)
@@ -84,10 +87,10 @@ func Load(dir string) (*Config, error) {
 func (c *Config) fillDefaults(dir string, fresh bool) bool {
 	changed := false
 	parent := filepath.Dir(dir)
-	// 全新安装：旁边正好有「视频」「音乐」文件夹就直接加进来，但和手动添加的库一样默认不共享、不开外网，
+	// 全新安装：旁边正好有「视频」「音乐」（或 Videos、Music）文件夹就直接加进来，但和手动添加的库一样默认不共享、不开外网，
 	// 由用户在播放器里决定共享给谁（里面可能有私人文件夹）
 	if fresh {
-		for _, name := range []string{"视频", "音乐"} {
+		for _, name := range []string{"视频", "音乐", "Videos", "Music"} { // 不翻：文件夹就叫这个名字
 			if p := filepath.Join(parent, name); isDir(p) {
 				c.Libraries = append(c.Libraries, LibraryConf{ID: "lib-" + randomHex(6), Name: name, Path: p})
 			}
@@ -120,7 +123,7 @@ func readConfig(p string, c *Config) ([]byte, error) {
 		return nil, err
 	}
 	if err := json.Unmarshal(b, c); err != nil {
-		return nil, fmt.Errorf("%s 格式错误: %w", filepath.Base(p), err)
+		return nil, texts.T("config_bad", "File", filepath.Base(p), "Err", err)
 	}
 	return b, nil
 }

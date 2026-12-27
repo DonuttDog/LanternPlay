@@ -14,6 +14,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 var (
@@ -56,7 +58,7 @@ func TypeOf(name string) string {
 	return ""
 }
 
-var noteWords = []string{"说明", "必读", "须知", "更新日志", "解压密码", "下载地址", "网址", "免责声明", "使用方法", "安装方法", "readme", "read me", "changelog", "license"}
+var noteWords = []string{"说明", "必读", "须知", "更新日志", "解压密码", "下载地址", "网址", "免责声明", "使用方法", "安装方法", "readme", "read me", "changelog", "license"} // 不翻：文件名里会有的词
 
 // IsNote 判断一个文本是不是说明、网址、解压密码之类的小文件：不到 3 KB 的，或名字像说明、又不到 50 KB 的。
 // 只看 TXT，以后别的电子书格式不受影响。它们照样列给手机（手机折叠起来），只是不算进小说本数。与手机端 MediaExts.isNote 一致。
@@ -184,7 +186,7 @@ func (l *Library) Scan() error {
 	s := newSnapshot()
 	st, err := os.Stat(l.Root)
 	if err == nil && !st.IsDir() {
-		err = errors.New("不是文件夹")
+		err = texts.T("not_a_folder")
 	}
 	if err == nil {
 		_, err = os.ReadDir(l.Root)
@@ -200,7 +202,7 @@ func (l *Library) Scan() error {
 	l.snap.Store(s)
 	note := ""
 	if s.partial {
-		note = "（有文件夹没读出来，这次不清理缓存）"
+		note = "（有文件夹没读出来，这次不清理缓存）" // 不翻：只进日志
 	}
 	log.Printf("[%s] 扫描完成：%d 个文件夹，%d 个文件，用时 %v%s", l.Name, len(s.folders), len(s.files), time.Since(start).Round(time.Millisecond), note)
 	if l.OnChange != nil {
@@ -325,7 +327,7 @@ func (l *Library) scanDir(abs, rel, name string, info os.FileInfo, s *snapshot) 
 
 // FolderCoverNames、CoverExts：文件夹封面图片的名字和格式，越靠前越优先（文件名不区分大小写）。
 var (
-	FolderCoverNames = []string{"cover", "folder", "front", "封面", "album", "albumart", "albumartsmall"}
+	FolderCoverNames = []string{"cover", "folder", "front", "封面", "album", "albumart", "albumartsmall"} // 不翻：文件名
 	CoverExts        = []string{".jpg", ".jpeg", ".png", ".webp"}
 )
 
@@ -374,7 +376,7 @@ func stem(name string) string {
 	return strings.ToLower(strings.TrimSuffix(name, filepath.Ext(name)))
 }
 
-var coverStems = set("cover", "folder", "front", "back", "album", "albumart", "albumartsmall", "封面")
+var coverStems = set("cover", "folder", "front", "back", "album", "albumart", "albumartsmall", "封面") // 不翻：文件名
 
 // isCoverName 判断有歌曲的文件夹里，一张图片是不是专辑封面（固定名字，或与某首歌同名）。它们不当成图片列出来。
 func isCoverName(base string, songs map[string]bool) bool {
@@ -412,7 +414,7 @@ func CleanRel(p string) (string, error) {
 	}
 	for _, part := range strings.Split(p, "/") {
 		if part == ".." {
-			return "", errors.New("非法路径")
+			return "", texts.T("bad_path")
 		}
 	}
 	return p, nil

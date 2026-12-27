@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"remoteplayer/server/internal/index"
+	"remoteplayer/server/internal/texts"
 )
 
 // Images 生成并缓存图片的缩略图，以及给各设备看的转码版本（HEIC、AVIF、TIFF 等不是哪里都能直接显示）。
@@ -156,10 +157,10 @@ func (m *Images) get(req context.Context, f *index.File, suffix, vf, quality str
 	}
 	bad := out + badExt
 	if _, err := os.Stat(bad); err == nil {
-		return "", errors.New("无法读取这张图片")
+		return "", texts.T("image_unreadable")
 	}
 	if m.ffmpeg == "" {
-		return "", errors.New("未找到 ffmpeg")
+		return "", texts.T("no_ffmpeg")
 	}
 	err := m.flight.do(req, out, func() error {
 		if _, err := os.Stat(out); err == nil { // 刚好有别的请求生成完
@@ -192,7 +193,7 @@ func (m *Images) generate(req context.Context, f *index.File, out, bad, vf, qual
 		_ = os.WriteFile(bad, nil, 0o644)
 	}
 	log.Printf("[图片] %s 转换失败: %v %s", logID(f), err, logText(string(outb), src))
-	return errors.New("无法读取这张图片")
+	return texts.T("image_unreadable")
 }
 
 // Sync 在每次扫描后调用：删除不再对应任何图片的缓存，和放久了的压小的图。

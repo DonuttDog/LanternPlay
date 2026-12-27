@@ -8,6 +8,8 @@ import (
 	"log"
 	"strings"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // Device 是一台已配对的手机。令牌只存 SHA-256，配置文件泄露也拿不到可用的令牌。
@@ -63,7 +65,7 @@ func (c *Config) HasToken(t string) bool {
 func (c *Config) AddDevice(name string) (string, Device, error) {
 	t := randomHex(24)
 	if name == "" {
-		name = "手机"
+		name = texts.T("phone").In(texts.UI())
 	}
 	if r := []rune(name); len(r) > 40 {
 		name = string(r[:40])

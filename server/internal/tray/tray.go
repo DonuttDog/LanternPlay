@@ -1,15 +1,15 @@
 package tray
 
 import (
-	"fmt"
 	"os/exec"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 
 	"fyne.io/systray"
 )
 
 type Options struct {
-	Title      string
 	StatusURL  string // 本机状态页（显示地址和配对码）
 	AdminURL   string // 设备与远程访问管理页
 	Public     func() bool
@@ -50,38 +50,71 @@ func openSettings(o Options, page, fallback string, openURL func(string)) {
 
 func onReady(o Options) {
 	systray.SetIcon(IconICO())
-	systray.SetTitle(o.Title)
-	systray.SetTooltip(fmt.Sprintf("%s\n%s", o.Title, o.Addr()))
+	// 菜单文字换语言时要重写一遍，所以建的时候先空着，由 label 统一写
+	add := func() *systray.MenuItem { return systray.AddMenuItem("", "") }
+	mPlayer := add()
+	systray.AddSeparator()
+	mAddr, mCode := add(), add()
+	systray.AddSeparator()
+	mLibs, mScan := add(), add()
+	systray.AddSeparator()
+	mPublic := systray.AddMenuItemCheckbox("", "", o.Public())
+	mAdmin := add()
+	systray.AddSeparator()
+	mAuto := systray.AddMenuItemCheckbox("", "", AutoStartEnabled())
+	mBoot := systray.AddMenuItemCheckbox("", "", o.BootStart())
+	mReset := add()
+	systray.AddSeparator()
+	mQuit := add()
 
-	mPlayer := systray.AddMenuItem("打开播放器", "在电脑上播放视频和音乐")
-	systray.AddSeparator()
-	mAddr := systray.AddMenuItem("手机连接地址："+o.Addr(), "在播放器里查看配对说明")
-	mCode := systray.AddMenuItem("配对码："+o.Code(), "在播放器里查看配对说明")
-	systray.AddSeparator()
-	mLibs := systray.AddMenuItem("媒体库与共享…", "添加文件夹、设置每个库共享给哪些手机")
-	mScan := systray.AddMenuItem("重新扫描媒体库", "")
-	systray.AddSeparator()
-	mPublic := systray.AddMenuItemCheckbox("允许外网访问", "让已授权的手机在外面通过 HTTPS 连回这台电脑", o.Public())
-	mAdmin := systray.AddMenuItem("设备与远程访问…", "管理已配对的手机、外网访问和安全记录")
-	systray.AddSeparator()
-	mAuto := systray.AddMenuItemCheckbox("开机自动启动", "登录 Windows 后自动在后台运行", AutoStartEnabled())
-	mBoot := systray.AddMenuItemCheckbox("重启后不登录也能连", "电脑重启后停在登录界面时，手机也能连上", o.BootStart())
-	mReset := systray.AddMenuItem("移除所有手机并更换配对码…", "所有已配对的手机都需要重新配对")
-	systray.AddSeparator()
-	mQuit := systray.AddMenuItem("退出", "")
+	setCode := func(c string) { mCode.SetTitle(texts.Now("tray_code", "Code", c)) }
+	setAddr := func(a string) {
+		mAddr.SetTitle(texts.Now("tray_address", "Address", a))
+		systray.SetTooltip(texts.Now("app") + "\n" + a)
+	}
+	label := func() {
+		systray.SetTitle(texts.Now("app"))
+		for _, x := range []struct {
+			m         *systray.MenuItem
+			text, tip string
+		}{
+			{mPlayer, "tray_player", "tray_player_tip"},
+			{mLibs, "tray_libraries", "tray_libraries_tip"},
+			{mScan, "tray_rescan", ""},
+			{mPublic, "tray_public", "tray_public_tip"},
+			{mAdmin, "tray_devices", "tray_devices_tip"},
+			{mAuto, "tray_autostart", "tray_autostart_tip"},
+			{mBoot, "tray_bootstart", "tray_bootstart_tip"},
+			{mReset, "tray_reset", "tray_reset_tip"},
+			{mQuit, "tray_quit", ""},
+		} {
+			x.m.SetTitle(texts.Now(x.text))
+			if x.tip != "" {
+				x.m.SetTooltip(texts.Now(x.tip))
+			}
+		}
+		mAddr.SetTooltip(texts.Now("tray_pairing_tip"))
+		mCode.SetTooltip(texts.Now("tray_pairing_tip"))
+		setCode(o.Code())
+		setAddr(o.Addr())
+	}
+	label()
 
-	// 配对码、外网开关可能在播放器或管理页里改掉，电脑的地址会随网络变：定时刷新菜单上的显示
+	// 配对码、外网开关、界面语言可能在播放器或管理页里改掉，电脑的地址会随网络变：定时刷新菜单上的显示
 	go func() {
-		code, addr, public := o.Code(), o.Addr(), o.Public()
+		code, addr, public, lang := o.Code(), o.Addr(), o.Public(), texts.UI()
 		for range time.Tick(2 * time.Second) {
+			if l := texts.UI(); l != lang {
+				lang = l
+				label()
+			}
 			if c := o.Code(); c != code {
 				code = c
-				mCode.SetTitle("配对码：" + c)
+				setCode(c)
 			}
 			if a := o.Addr(); a != addr {
 				addr = a
-				mAddr.SetTitle("手机连接地址：" + a)
-				systray.SetTooltip(fmt.Sprintf("%s\n%s", o.Title, a))
+				setAddr(a)
 			}
 			if p := o.Public(); p != public {
 				public = p
@@ -108,7 +141,7 @@ func onReady(o Options) {
 				openSettings(o, "libraries", o.LibsURL, open)
 			case <-mPublic.ClickedCh:
 				on := !mPublic.Checked()
-				if on && !Confirm("开启外网访问？", "开启后，这台电脑会在公网上开放一个 HTTPS 端口（并尝试用 UPnP 在路由器上自动映射）。\n\n只有已配对、并在管理页里被允许「外网访问」的手机能连进来；其他人只能尝试连接，错误过多会被自动封禁。\n\n确定开启？") {
+				if on && !Confirm(texts.Now("tray_public_ask"), texts.Now("tray_public_ask_body")) {
 					continue
 				}
 				o.SetPublic(on)
@@ -124,7 +157,7 @@ func onReady(o Options) {
 			case <-mAuto.ClickedCh:
 				if mAuto.Checked() {
 					if mBoot.Checked() { // 否则登录后没人接手，后台一直跑着却看不到托盘图标
-						Info("留灯", "请先取消「重启后不登录也能连」，再关掉开机自动启动。")
+						Info(texts.Now("app"), texts.Now("tray_boot_first"))
 						continue
 					}
 					if SetAutoStart(false) == nil {
@@ -135,11 +168,11 @@ func onReady(o Options) {
 				}
 			case <-mBoot.ClickedCh:
 				on := !mBoot.Checked()
-				if on && !Confirm("重启后不登录也能连？", "电脑自动更新重启、停电后再开机，会停在登录界面。打开后，留灯在登录之前就在后台运行，手机照样能连上；你登录后换回托盘里的这个。\n\n接下来 Windows 会问一次要不要允许更改，请点「是」。以后随时可以在这里取消。\n\n确定打开？") {
+				if on && !Confirm(texts.Now("tray_boot_ask"), texts.Now("tray_boot_ask_body")) {
 					continue
 				}
 				if err := o.SetBootStart(on); err != nil {
-					Alert("留灯", "没有改成："+err.Error()+"\n\n其他功能不受影响。")
+					Alert(texts.Now("app"), texts.Now("tray_boot_failed", "Err", err))
 					continue
 				}
 				if !on {
@@ -151,12 +184,12 @@ func onReady(o Options) {
 					mAuto.Check()
 				}
 			case <-mReset.ClickedCh:
-				if !Confirm("移除所有手机？", "所有已配对的手机会立即断开，需要用新的配对码重新配对。\n\n只想移除某一台手机，请在「设备与远程访问」里单独移除。\n\n确定继续？") {
+				if !Confirm(texts.Now("tray_reset_ask"), texts.Now("tray_reset_ask_body")) {
 					continue
 				}
 				o.ResetPair()
-				mCode.SetTitle("配对码：" + o.Code())
-				go Info("留灯", "已移除所有手机。新的配对码："+o.Code())
+				setCode(o.Code())
+				go Info(texts.Now("app"), texts.Now("tray_reset_done", "Code", o.Code()))
 			case <-mQuit.ClickedCh:
 				systray.Quit()
 				return

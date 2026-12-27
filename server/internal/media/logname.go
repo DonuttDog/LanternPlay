@@ -16,7 +16,7 @@ func logID(f *index.File) string { return "#" + Key(f)[:8] }
 func logText(s, src string) string {
 	for _, p := range []string{src, filepath.ToSlash(src), filepath.Base(src)} {
 		if p != "" && p != "." {
-			s = strings.ReplaceAll(s, p, "<文件>")
+			s = strings.ReplaceAll(s, p, "<文件>") // 不翻：只进日志
 		}
 	}
 	s = strings.TrimSpace(s)

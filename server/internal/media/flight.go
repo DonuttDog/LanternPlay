@@ -10,7 +10,7 @@ import (
 )
 
 // ErrGone 表示要图的请求已经取消（列表里滑走了），排队时就放弃了，没有生成。不是文件的问题，不能记成失败。
-var ErrGone = errors.New("请求已取消")
+var ErrGone = errors.New("请求已取消") // 不翻：只进日志
 
 // flight 让同一个键同时只跑一次，后来的等前面的结果。
 type flight struct {

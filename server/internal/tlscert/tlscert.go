@@ -12,12 +12,13 @@ import (
 	"crypto/x509/pkix"
 	"encoding/hex"
 	"encoding/pem"
-	"fmt"
 	"log"
 	"math/big"
 	"os"
 	"path/filepath"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // Cert 是加载好的证书及其指纹。
@@ -50,7 +51,7 @@ func LoadOrCreate(dir, name string) (*Cert, error) {
 			time.Sleep(time.Duration(i+1) * 200 * time.Millisecond)
 		}
 		if err != nil && !os.IsNotExist(err) {
-			return nil, fmt.Errorf("读取证书失败（没有重新生成，以免手机需要重新配对）: %w", err)
+			return nil, texts.T("cert_unreadable", "Err", err)
 		}
 		var c tls.Certificate
 		if err == nil {

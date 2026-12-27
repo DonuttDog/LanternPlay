@@ -3,6 +3,8 @@ package awake
 import (
 	"unsafe"
 
+	"remoteplayer/server/internal/texts"
+
 	"golang.org/x/sys/windows"
 )
 
@@ -34,7 +36,7 @@ var handle windows.Handle
 // 管理员运行 powercfg /requests 能看到是谁、为什么不让睡。
 func request(on bool) error {
 	if handle == 0 {
-		reason, err := windows.UTF16PtrFromString("留灯：手机正在看、听或下载")
+		reason, err := windows.UTF16PtrFromString(texts.T("awake_reason").In(texts.UI()))
 		if err != nil {
 			return err
 		}

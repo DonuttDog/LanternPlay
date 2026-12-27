@@ -12,6 +12,7 @@ import (
 	"remoteplayer/server/internal/guard"
 	"remoteplayer/server/internal/index"
 	"remoteplayer/server/internal/library"
+	"remoteplayer/server/internal/texts"
 )
 
 // canSee：本机播放器看得到所有库；其他设备要在共享名单里，外网访问还要求这个库允许外网。
@@ -39,7 +40,7 @@ func (s *Server) libOf(w http.ResponseWriter, r *http.Request) (*library.Lib, co
 func (s *Server) libByID(w http.ResponseWriter, r *http.Request, id string) (*library.Lib, config.LibraryConf, bool) {
 	l, conf, ok := s.Libs.Get(id)
 	if !ok || !canSee(clientOf(r), conf) {
-		jsonErr(w, http.StatusNotFound, "媒体库不存在或没有访问权限")
+		jsonErr(w, r, http.StatusNotFound, texts.T("library_not_visible"))
 		return nil, conf, false
 	}
 	return l, conf, true
@@ -49,11 +50,11 @@ func (s *Server) libByID(w http.ResponseWriter, r *http.Request, id string) (*li
 func (s *Server) fileOf(w http.ResponseWriter, r *http.Request, l *library.Lib, conf config.LibraryConf, rel string, types ...string) (*index.File, bool) {
 	f, ok := l.Index.File(rel)
 	if !ok || hidden(clientOf(r), conf, f.Path) {
-		jsonErr(w, http.StatusNotFound, "文件不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("file_missing"))
 		return nil, false
 	}
 	if len(types) > 0 && !slices.Contains(types, f.Type) {
-		jsonErr(w, http.StatusBadRequest, "文件类型不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("wrong_file_type"))
 		return nil, false
 	}
 	return f, true
@@ -95,7 +96,7 @@ func (s *Server) libraries(w http.ResponseWriter, r *http.Request) {
 func (s *Server) localOnly(h http.HandlerFunc) http.HandlerFunc {
 	return s.auth(func(w http.ResponseWriter, r *http.Request) {
 		if !clientOf(r).local {
-			jsonErr(w, http.StatusForbidden, "只能在这台电脑上管理")
+			jsonErr(w, r, http.StatusForbidden, texts.T("local_only"))
 			return
 		}
 		h(w, r)
@@ -143,13 +144,13 @@ func (s *Server) adminAddLibrary(w http.ResponseWriter, r *http.Request) {
 		ShareAll *bool  `json:"shareAll"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	share := req.ShareAll != nil && *req.ShareAll // 新库默认不共享，在管理里勾选设备
 	c, err := s.addLibrary(req.Name, req.Path, share)
 	if err != nil {
-		adminFail(w, err)
+		adminFail(w, r, err)
 		return
 	}
 	writeJSON(w, c)
@@ -158,12 +159,12 @@ func (s *Server) adminAddLibrary(w http.ResponseWriter, r *http.Request) {
 func (s *Server) adminUpdateLibrary(w http.ResponseWriter, r *http.Request) {
 	var req libraryChange
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	c, missing, err := s.updateLibrary(r.PathValue("id"), req)
 	if err != nil {
-		adminFail(w, err)
+		adminFail(w, r, err)
 		return
 	}
 	writeJSON(w, adminLibraryResult{LibraryConf: c, Missing: missing})
@@ -176,12 +177,12 @@ func (s *Server) adminMoveLibrary(w http.ResponseWriter, r *http.Request) {
 		Force bool   `json:"force"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	c, err := s.moveLibrary(r.PathValue("id"), req.Path, req.Force)
 	if err != nil {
-		adminFail(w, err)
+		adminFail(w, r, err)
 		return
 	}
 	writeJSON(w, c)
@@ -207,7 +208,7 @@ func cleanPaths(in []string) []string {
 
 func (s *Server) adminRemoveLibrary(w http.ResponseWriter, r *http.Request) {
 	if _, err := s.removeLibrary(r.PathValue("id")); err != nil {
-		adminFail(w, err)
+		adminFail(w, r, err)
 		return
 	}
 	writeJSON(w, map[string]bool{"ok": true})
@@ -216,16 +217,16 @@ func (s *Server) adminRemoveLibrary(w http.ResponseWriter, r *http.Request) {
 func (s *Server) adminUpdateDevice(w http.ResponseWriter, r *http.Request) {
 	var req deviceChange
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	ok, err := s.updateDevice(r.PathValue("id"), req)
 	if err != nil {
-		jsonErr(w, http.StatusInternalServerError, saveFailed(err))
+		jsonErr(w, r, http.StatusInternalServerError, saveFailed(err))
 		return
 	}
 	if !ok {
-		jsonErr(w, http.StatusNotFound, "设备不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("device_not_found"))
 		return
 	}
 	writeJSON(w, map[string]bool{"ok": true})
@@ -234,11 +235,11 @@ func (s *Server) adminUpdateDevice(w http.ResponseWriter, r *http.Request) {
 func (s *Server) adminRemoveDevice(w http.ResponseWriter, r *http.Request) {
 	_, code, ok, err := s.revokeDevice(r.PathValue("id"))
 	if err != nil {
-		jsonErr(w, http.StatusInternalServerError, saveFailed(err))
+		jsonErr(w, r, http.StatusInternalServerError, saveFailed(err))
 		return
 	}
 	if !ok {
-		jsonErr(w, http.StatusNotFound, "设备不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("device_not_found"))
 		return
 	}
 	writeJSON(w, map[string]any{"ok": true, "pairCode": code})
@@ -264,16 +265,16 @@ func (s *Server) revokeDevice(id string) (name, code string, ok bool, err error)
 	}
 	code = s.Cfg.RotateCode()
 	if err != nil { // 写盘失败也要做完上面两步：不然它马上就能用旧配对码连回来
-		s.Event("移除手机「" + name + "」时写入配置失败：" + err.Error())
+		s.Event(texts.T("ev_device_remove_failed", "Name", name, "Err", err))
 		return name, code, true, err
 	}
-	s.Event("移除了手机「" + name + "」，配对码已更换")
+	s.Event(texts.T("ev_device_removed", "Name", name))
 	return name, code, true, nil
 }
 
 // saveFailed 是「改了但没存上」的提示：这次运行里已生效，重启后会丢。
-func saveFailed(err error) string {
-	return "已生效，但写入配置失败（" + err.Error() + "）：重启后这项修改会丢失。请检查程序所在文件夹能否写入。"
+func saveFailed(err error) error {
+	return texts.T("save_failed", "Err", err)
 }
 
 func (s *Server) adminSetPublic(w http.ResponseWriter, r *http.Request) {
@@ -281,11 +282,11 @@ func (s *Server) adminSetPublic(w http.ResponseWriter, r *http.Request) {
 		On bool `json:"on"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req); err != nil {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	if err := s.SetPublic(req.On); err != nil {
-		adminFail(w, err)
+		adminFail(w, r, err)
 		return
 	}
 	writeJSON(w, map[string]bool{"ok": true})
@@ -314,19 +315,19 @@ func (s *Server) LibrarySummary(local bool) []adminLibraryDTO {
 func (s *Server) adminLibraryForm(w http.ResponseWriter, r *http.Request) {
 	f := r.PostForm
 	id := f.Get("id")
-	msg, ok := "", ""
+	var msg, ok error
 	switch f.Get("action") {
 	case "add":
 		path := strings.Trim(strings.TrimSpace(f.Get("path")), `"`)
 		c, err := s.addLibrary(f.Get("name"), path, false)
 		if err != nil && !config.IsSaveError(err) {
-			http.Redirect(w, r, "/admin?msg="+url.QueryEscape(err.Error())+"&path="+url.QueryEscape(path)+"#libs", http.StatusSeeOther)
+			http.Redirect(w, r, "/admin?msg="+url.QueryEscape(texts.In(err, texts.UI()))+"&path="+url.QueryEscape(path)+"#libs", http.StatusSeeOther)
 			return
 		}
 		if err != nil {
 			msg = formMsg(err)
 		}
-		ok = "已添加「" + c.Name + "」，正在后台扫描文件。它还没有共享给任何手机：在下面勾选手机后点「保存」。"
+		ok = texts.T("form_lib_added", "Name", c.Name)
 	case "save":
 		name, shareAll, remote := f.Get("name"), f.Get("shareAll") == "1", f.Get("remote") == "1"
 		dev, private := f["dev"], strings.Split(f.Get("private"), "\n")
@@ -338,25 +339,25 @@ func (s *Server) adminLibraryForm(w http.ResponseWriter, r *http.Request) {
 			msg = formMsg(err)
 			break
 		}
-		ok = "已保存「" + conf.Name + "」。"
+		ok = texts.T("form_lib_saved", "Name", conf.Name)
 		if err != nil {
 			msg = formMsg(err)
 		} else if len(missing) > 0 {
 			// 隐藏路径写错不会报错，却会让人以为已经藏好了
-			msg = "注意：下面这些隐藏的子文件夹在库里找不到，没有生效，请检查拼写：" + strings.Join(missing, "、")
+			msg = texts.T("form_lib_missing", "Names", texts.List(missing))
 		}
 	case "move":
 		conf, err := s.moveLibrary(id, f.Get("path"), f.Get("force") == "1")
 		var ns notSameError
 		if errors.As(err, &ns) {
-			msg = err.Error() + "没有更改。确定没选错的话，勾选「仍然更改」再点一次。"
+			msg = texts.T("form_lib_not_moved", "Why", err)
 			break
 		}
 		if err != nil && !config.IsSaveError(err) {
 			msg = formMsg(err)
 			break
 		}
-		ok = "已更改「" + conf.Name + "」的位置，正在后台扫描。"
+		ok = texts.T("form_lib_moved", "Name", conf.Name)
 		if err != nil {
 			msg = formMsg(err)
 		}
@@ -366,17 +367,17 @@ func (s *Server) adminLibraryForm(w http.ResponseWriter, r *http.Request) {
 			msg = formMsg(err)
 			break
 		}
-		ok = "已移除「" + conf.Name + "」，文件没有被删除。"
+		ok = texts.T("form_lib_removed", "Name", conf.Name)
 		if err != nil {
 			msg = formMsg(err)
 		}
 	}
 	q := url.Values{}
-	if msg != "" {
-		q.Set("msg", msg)
+	if msg != nil {
+		q.Set("msg", texts.In(msg, texts.UI()))
 	}
-	if ok != "" {
-		q.Set("ok", ok)
+	if ok != nil {
+		q.Set("ok", texts.In(ok, texts.UI()))
 	}
 	target := "/admin"
 	if len(q) > 0 {

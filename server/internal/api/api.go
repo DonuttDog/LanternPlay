@@ -5,7 +5,6 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -27,6 +26,7 @@ import (
 	"remoteplayer/server/internal/remote"
 	"remoteplayer/server/internal/subshift"
 	"remoteplayer/server/internal/textenc"
+	"remoteplayer/server/internal/texts"
 )
 
 // APIVersion 是接口版本。2（0.8 起）：文件自带类型，库不分类型。
@@ -111,7 +111,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 	} else if t := tokenOf(r); t != "" {
 		var d config.Device
 		if d, paired = s.Cfg.DeviceByToken(t); !paired {
-			s.authFail(c, "使用错误令牌", t)
+			s.authFail(c, "ev_blocked_token", t)
 		} else {
 			c.device = d
 		}
@@ -129,7 +129,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 	if paired {
 		out["roots"] = s.visibleLibraries(c)
 		// 0.7 的手机读 libraries：给它看一条提示，它仍能从这台电脑下载新版
-		out["libraries"] = []map[string]string{{"id": "update-needed", "name": "请更新手机上的 App", "kind": "video"}}
+		out["libraries"] = []map[string]string{{"id": "update-needed", "name": "请更新手机上的 App", "kind": "video"}} // 不翻：0.7 的手机只有中文
 	}
 	writeJSON(w, out)
 }
@@ -164,12 +164,12 @@ func (s *Server) checkCode(code string) codeResult {
 func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 	c := clientOf(r)
 	if c.origin != guard.Local && c.origin != guard.LAN {
-		jsonErr(w, http.StatusForbidden, "只能在家里的局域网中配对")
+		jsonErr(w, r, http.StatusForbidden, texts.T("pair_lan_only"))
 		return
 	}
 	// 网页不能配对：App 不会带 Origin，浏览器发 POST 一定会带。不算输错次数，免得随便一个网页就能让配对锁住
 	if r.Header.Get("Origin") != "" || !s.TrustedHost(r.Host) {
-		jsonErr(w, http.StatusForbidden, "请在 App 里用电脑的 IP 地址配对")
+		jsonErr(w, r, http.StatusForbidden, texts.T("pair_use_ip"))
 		return
 	}
 	var req struct {
@@ -179,19 +179,19 @@ func (s *Server) pair(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req)
 	switch s.checkCode(strings.TrimSpace(req.Code)) {
 	case codeLocked:
-		jsonErr(w, http.StatusTooManyRequests, "尝试次数过多，请 1 分钟后再试")
+		jsonErr(w, r, http.StatusTooManyRequests, texts.T("pair_locked"))
 		return
 	case codeWrong:
-		s.authFail(c, "输错配对码", "")
-		jsonErr(w, http.StatusForbidden, "配对码不正确")
+		s.authFail(c, "ev_blocked_code", "")
+		jsonErr(w, r, http.StatusForbidden, texts.T("pair_wrong_code"))
 		return
 	}
 	t, d, err := s.Cfg.AddDevice(strings.TrimSpace(req.Name))
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonErr(w, r, 500, err)
 		return
 	}
-	s.Event(fmt.Sprintf("新设备「%s」已配对（%s）", d.Name, c.ip))
+	s.Event(texts.T("ev_paired", "Name", d.Name, "IP", c.ip))
 	// httpsPort：手机在局域网里先用 HTTPS 核对证书再发令牌，得知道端口（改过端口的电脑，刚配对时还没法从 /api/remote/info 拿到）
 	writeJSON(w, map[string]any{"token": t, "name": s.Name, "fingerprint": s.CertFP, "httpsPort": s.Cfg.Remote().RemotePort})
 }
@@ -253,7 +253,7 @@ func outdated(w http.ResponseWriter, r *http.Request) bool {
 	if r.URL.Query().Get("v") == strconv.Itoa(APIVersion) {
 		return false
 	}
-	jsonErr(w, http.StatusUpgradeRequired, "电脑端已经更新，请把手机上的 App 也更新到最新版（设置 → 检查更新）")
+	jsonErr(w, r, http.StatusUpgradeRequired, texts.T("phone_app_outdated"))
 	return true
 }
 
@@ -269,7 +269,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	c := clientOf(r)
 	f, ok := lib.Index.Folder(q.Get("path"))
 	if !ok || hidden(c, conf, f.Path) {
-		jsonErr(w, http.StatusNotFound, "文件夹不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("folder_missing"))
 		return
 	}
 	folders := make([]folderDTO, 0, len(f.Folders))
@@ -367,13 +367,13 @@ var contentTypes = map[string]string{
 func serveFile(w http.ResponseWriter, r *http.Request, abs string) {
 	fh, err := os.Open(abs)
 	if err != nil {
-		jsonErr(w, http.StatusNotFound, "文件不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("file_missing"))
 		return
 	}
 	defer fh.Close()
 	st, err := fh.Stat()
 	if err != nil || st.IsDir() {
-		jsonErr(w, http.StatusNotFound, "文件不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("file_missing"))
 		return
 	}
 	ext := strings.ToLower(filepath.Ext(abs))
@@ -403,7 +403,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 // localPath 只给本机桌面播放器：返回已索引文件的绝对路径，让它直接交给 mpv 播放。
 func (s *Server) localPath(w http.ResponseWriter, r *http.Request) {
 	if !clientOf(r).local {
-		jsonErr(w, http.StatusForbidden, "只允许本机播放器访问")
+		jsonErr(w, r, http.StatusForbidden, texts.T("player_only"))
 		return
 	}
 	lib, conf, ok := s.libOf(w, r)
@@ -416,7 +416,7 @@ func (s *Server) localPath(w http.ResponseWriter, r *http.Request) {
 	}
 	abs, err := lib.Index.Abs(f.Path)
 	if err != nil {
-		jsonErr(w, http.StatusForbidden, err.Error())
+		jsonErr(w, r, http.StatusForbidden, err)
 		return
 	}
 	writeJSON(w, map[string]string{"path": abs})
@@ -430,17 +430,17 @@ func (s *Server) sidecar(w http.ResponseWriter, r *http.Request) {
 	}
 	rel, ok := lib.Index.Sidecar(r.URL.Query().Get("path"))
 	if !ok || hidden(clientOf(r), conf, rel) {
-		jsonErr(w, http.StatusForbidden, "不允许访问该文件")
+		jsonErr(w, r, http.StatusForbidden, texts.T("file_not_allowed"))
 		return
 	}
 	abs, err := lib.Index.Abs(rel)
 	if err != nil {
-		jsonErr(w, http.StatusBadRequest, err.Error())
+		jsonErr(w, r, http.StatusBadRequest, err)
 		return
 	}
 	b, err := os.ReadFile(abs)
 	if err != nil {
-		jsonErr(w, http.StatusNotFound, "文件不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("file_missing"))
 		return
 	}
 	ext := strings.ToLower(filepath.Ext(abs))
@@ -448,7 +448,7 @@ func (s *Server) sidecar(w http.ResponseWriter, r *http.Request) {
 	if o := r.URL.Query().Get("offset"); o != "" && index.SubExts[ext] {
 		off, err := strconv.ParseInt(o, 10, 64)
 		if err != nil {
-			jsonErr(w, http.StatusBadRequest, "offset 必须是整数毫秒")
+			jsonErr(w, r, http.StatusBadRequest, texts.T("bad_offset"))
 			return
 		}
 		text = subshift.Shift(text, ext, off)
@@ -468,13 +468,13 @@ func (s *Server) lyrics(w http.ResponseWriter, r *http.Request) {
 	}
 	f, ok := lib.Index.File(r.URL.Query().Get("path"))
 	if !ok || f.Lyrics == "" || hidden(clientOf(r), conf, f.Path) {
-		jsonErr(w, http.StatusNotFound, "没有歌词")
+		jsonErr(w, r, http.StatusNotFound, texts.T("no_lyrics"))
 		return
 	}
 	abs, _ := lib.Index.Abs(f.Lyrics)
 	b, err := os.ReadFile(abs)
 	if err != nil {
-		jsonErr(w, http.StatusNotFound, "没有歌词")
+		jsonErr(w, r, http.StatusNotFound, texts.T("no_lyrics"))
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -502,7 +502,7 @@ func (s *Server) thumb(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		jsonErr(w, http.StatusNotFound, err.Error())
+		jsonErr(w, r, http.StatusNotFound, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, max-age=604800")
@@ -526,7 +526,7 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request) {
 	if q := r.URL.Query().Get("w"); q != "" {
 		width, _ := strconv.Atoi(q)
 		if !slices.Contains(media.ViewWidths, width) {
-			jsonErr(w, http.StatusBadRequest, "不支持的宽度")
+			jsonErr(w, r, http.StatusBadRequest, texts.T("bad_width"))
 			return
 		}
 		direct := directImage[strings.ToLower(filepath.Ext(f.Path))]
@@ -551,7 +551,7 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		jsonErr(w, http.StatusNotFound, err.Error())
+		jsonErr(w, r, http.StatusNotFound, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, max-age=604800")
@@ -577,7 +577,7 @@ func (s *Server) storyboard(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusAccepted)
 		_ = json.NewEncoder(w).Encode(map[string]string{"status": "pending"})
 	case err != nil:
-		jsonErr(w, http.StatusNotFound, err.Error())
+		jsonErr(w, r, http.StatusNotFound, err)
 	default:
 		writeJSON(w, info)
 	}
@@ -595,12 +595,12 @@ func (s *Server) storyboardImg(w http.ResponseWriter, r *http.Request) {
 	}
 	i, err := strconv.Atoi(q.Get("i"))
 	if err != nil || i < 0 || i >= media.SBMaxFrames {
-		jsonErr(w, http.StatusBadRequest, "i 不正确")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_index"))
 		return
 	}
 	p := lib.Boards.ImagePath(f, i)
 	if _, err := os.Stat(p); err != nil {
-		jsonErr(w, http.StatusNotFound, "预览图不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("no_preview"))
 		return
 	}
 	w.Header().Set("Cache-Control", "private, max-age=604800")
@@ -621,7 +621,7 @@ func (s *Server) cover(w http.ResponseWriter, r *http.Request) {
 		c := clientOf(r)
 		folder, cerr := index.CleanRel(q.Get("folder"))
 		if cerr != nil || hidden(c, conf, folder) {
-			jsonErr(w, http.StatusNotFound, "文件夹不存在")
+			jsonErr(w, r, http.StatusNotFound, texts.T("folder_missing"))
 			return
 		}
 		// 父文件夹的封面也不能取自私密子文件夹
@@ -634,7 +634,7 @@ func (s *Server) cover(w http.ResponseWriter, r *http.Request) {
 		p, err = lib.Covers.ForSong(f)
 	}
 	if err != nil {
-		jsonErr(w, http.StatusNotFound, err.Error())
+		jsonErr(w, r, http.StatusNotFound, err)
 		return
 	}
 	w.Header().Set("Cache-Control", "private, max-age=86400")
@@ -653,7 +653,7 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 	abs, _ := lib.Index.Abs(f.Path)
 	d, err := s.Transcoder.Duration(abs)
 	if err != nil {
-		jsonErr(w, 500, err.Error())
+		jsonErr(w, r, 500, err)
 		return
 	}
 	writeJSON(w, map[string]any{"duration": d})
@@ -661,7 +661,7 @@ func (s *Server) probe(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) transcode(w http.ResponseWriter, r *http.Request) {
 	if s.Transcoder.FFmpeg == "" {
-		jsonErr(w, http.StatusServiceUnavailable, "电脑上没有 ffmpeg，无法转码")
+		jsonErr(w, r, http.StatusServiceUnavailable, texts.T("no_ffmpeg_convert"))
 		return
 	}
 	lib, conf, ok := s.libOf(w, r)
@@ -675,7 +675,7 @@ func (s *Server) transcode(w http.ResponseWriter, r *http.Request) {
 	abs, _ := lib.Index.Abs(f.Path)
 	start, _ := strconv.ParseFloat(r.URL.Query().Get("start"), 64)
 	if !s.acquireTranscode() {
-		jsonErr(w, http.StatusServiceUnavailable, "电脑正在转码的视频太多，请稍后再试")
+		jsonErr(w, r, http.StatusServiceUnavailable, texts.T("too_many_converting"))
 		return
 	}
 	defer s.releaseTranscode()
@@ -707,7 +707,7 @@ var gzips = sync.Pool{New: func() any { z, _ := gzip.NewWriterLevel(io.Discard, 
 func writeList(w http.ResponseWriter, r *http.Request, v any) {
 	b, err := json.Marshal(v)
 	if err != nil {
-		jsonErr(w, http.StatusInternalServerError, err.Error())
+		jsonErr(w, r, http.StatusInternalServerError, err)
 		return
 	}
 	h := w.Header()
@@ -727,10 +727,16 @@ func writeList(w http.ResponseWriter, r *http.Request, v any) {
 	z.Reset(io.Discard) // 放回去之前松开这次的连接
 }
 
-func jsonErr(w http.ResponseWriter, code int, msg string) {
+// jsonErr 回一个错误：error 是对方那种语言的文字；code 是代号，不随语言变，给程序判断用（外来的错误没有）。
+// 0.28 以前的手机只看 error，而且只认带汉字的，见 [texts.Of]。
+func jsonErr(w http.ResponseWriter, r *http.Request, status int, msg any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
+	w.WriteHeader(status)
+	out := map[string]string{"error": texts.In(msg, texts.Of(r))}
+	if c := texts.Code(msg); c != "" {
+		out["code"] = c
+	}
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 // nonNil：空列表编码成 []，不是 null（旧版手机遇到 null 会整条解析失败）

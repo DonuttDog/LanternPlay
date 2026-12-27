@@ -6,6 +6,7 @@ require (
 	fyne.io/systray v1.12.2
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/huin/goupnp v1.3.1
+	github.com/nicksnyder/go-i18n/v2 v2.7.0
 	golang.org/x/mobile v0.0.0-20261210021432-8278c22f72ca
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.45.0

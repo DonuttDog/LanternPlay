@@ -33,7 +33,7 @@ func prio(bg bool) Prio {
 }
 
 // ErrTimeout 表示 ffmpeg 跑超时被结束（不是文件本身有问题，下次可以再试）。
-var ErrTimeout = errors.New("ffmpeg 超时")
+var ErrTimeout = errors.New("ffmpeg 超时") // 不翻：只进日志
 
 type scheduler struct {
 	all     chan struct{}

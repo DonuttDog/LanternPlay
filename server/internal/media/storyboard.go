@@ -3,7 +3,6 @@ package media
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"image"
 	_ "image/jpeg"
@@ -19,6 +18,7 @@ import (
 	"time"
 
 	"remoteplayer/server/internal/index"
+	"remoteplayer/server/internal/texts"
 )
 
 // 进度预览图（storyboard）：每隔 Interval 秒取一帧，缩成 160 宽，拼成 10×10 的雪碧图。
@@ -102,7 +102,7 @@ func (s *Storyboards) ImagePath(f *index.File, i int) string {
 const boardRetry = 5 * time.Minute
 
 // ErrPending 表示已排队生成，稍后再来取。
-var ErrPending = errors.New("预览图生成中")
+var ErrPending = texts.T("preview_pending")
 
 // Get 返回已生成的描述；没有则加入后台队列并返回 ErrPending。
 func (s *Storyboards) Get(f *index.File) (*StoryboardInfo, error) {
@@ -111,17 +111,17 @@ func (s *Storyboards) Get(f *index.File) (*StoryboardInfo, error) {
 		return info, nil
 	}
 	if _, err := os.Stat(s.badOf(f)); err == nil {
-		return nil, errors.New("该视频无法生成预览图")
+		return nil, texts.T("preview_impossible")
 	}
 	if s.ffmpeg == "" {
-		return nil, errors.New("未找到 ffmpeg")
+		return nil, texts.T("no_ffmpeg")
 	}
 	key := Key(f)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if at, ok := s.retryAt[key]; ok { // 客户端每几秒来问一次，不能每次都重新做
 		if time.Now().Before(at) {
-			return nil, errors.New("暂时做不出预览图，请稍后再试")
+			return nil, texts.T("preview_later")
 		}
 		delete(s.retryAt, key)
 	}
@@ -130,7 +130,7 @@ func (s *Storyboards) Get(f *index.File) (*StoryboardInfo, error) {
 		case s.queue <- f:
 			s.pending[key] = true
 		default:
-			return nil, errors.New("预览图队列已满，请稍后再试")
+			return nil, texts.T("preview_queue_full")
 		}
 	}
 	return nil, ErrPending
@@ -272,7 +272,7 @@ func (s *Storyboards) generate(f *index.File) error {
 	}
 	interval, count, images := StoryboardParams(dur)
 	if count == 0 {
-		return fmt.Errorf("无法读取时长: %w", errBadMedia)
+		return fmt.Errorf("无法读取时长: %w", errBadMedia) // 不翻：只进日志
 	}
 	key := Key(f)
 	part := filepath.Join(s.dir, key+".part.%d.jpg")
@@ -303,7 +303,7 @@ func (s *Storyboards) generate(f *index.File) error {
 	}
 	if got == 0 {
 		removeParts()
-		return fmt.Errorf("ffmpeg 没有输出图片: %w", errBadMedia)
+		return fmt.Errorf("ffmpeg 没有输出图片: %w", errBadMedia) // 不翻：只进日志
 	}
 	fh, err := os.Open(fmt.Sprintf(part, 0))
 	if err != nil {
@@ -388,7 +388,7 @@ func probeDuration(ctx context.Context, ffmpeg, ffprobe, src string) (float64, e
 		if ferr == nil {
 			ferr = errBadMedia
 		}
-		return 0, fmt.Errorf("无法读取时长: %w", ferr)
+		return 0, fmt.Errorf("无法读取时长: %w", ferr) // 不翻：只进日志
 	}
 	h, _ := strconv.ParseFloat(string(m[1]), 64)
 	mi, _ := strconv.ParseFloat(string(m[2]), 64)
