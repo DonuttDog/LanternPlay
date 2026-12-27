@@ -41,6 +41,7 @@ import app.remoteplayer.download.DlState
 import app.remoteplayer.download.Follow
 import app.remoteplayer.download.FollowRules
 import app.remoteplayer.download.Offline
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.theme.Dimens
 import app.remoteplayer.util.AppMessages
 import app.remoteplayer.util.Errors
@@ -53,16 +54,16 @@ fun DownloadMark(item: DlItem?, remote: FileEntry? = null) {
     val m = Modifier.padding(start = Dimens.sm).size(Dimens.iconSm)
     when (item.state) {
         DlState.DONE ->
-            if (remote != null && item.outdatedBy(remote)) Icon(Icons.Rounded.Update, "电脑上的文件有更新", m, tint = MaterialTheme.colorScheme.tertiary)
-            else Icon(Icons.Rounded.DownloadDone, "已下载到手机", m.tag("download-done"), tint = MaterialTheme.colorScheme.primary)
+            if (remote != null && item.outdatedBy(remote)) Icon(Icons.Rounded.Update, tr(MR.strings.the_file_on_the_pc_has_changed), m, tint = MaterialTheme.colorScheme.tertiary)
+            else Icon(Icons.Rounded.DownloadDone, tr(MR.strings.downloaded_to_this_phone), m.tag("download-done"), tint = MaterialTheme.colorScheme.primary)
         DlState.QUEUED, DlState.RUNNING -> {
             val live by App.get().downloads.live.collectAsState()
             val done = live[item.key] ?: item.done
             if (item.size > 0 && done > 0) CircularProgressIndicator({ (done.toFloat() / item.size).coerceIn(0f, 1f) }, m, strokeWidth = 2.dp)
             else CircularProgressIndicator(m, strokeWidth = 2.dp)
         }
-        DlState.PAUSED -> Icon(Icons.Rounded.PauseCircle, "下载已暂停", m, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        DlState.FAILED -> Icon(Icons.Rounded.ErrorOutline, "下载失败", m, tint = MaterialTheme.colorScheme.error)
+        DlState.PAUSED -> Icon(Icons.Rounded.PauseCircle, tr(MR.strings.download_paused), m, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        DlState.FAILED -> Icon(Icons.Rounded.ErrorOutline, tr(MR.strings.download_failed), m, tint = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -88,7 +89,7 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
             files = got
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            error = Errors.friendly(e, "列不出文件：${e.message}")
+            error = Errors.friendly(e, tr(MR.strings.couldnt_list_the_files, e.message))
         }
     }
     val items by d.items.collectAsState()
@@ -115,15 +116,15 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
         when {
             followable && follow -> {
                 app.following.follow(root, path, count)
-                AppMessages.show("追剧中：手机上会一直备好接下来的 $count 集")
+                AppMessages.show(trn(MR.plurals.following_the_next_episodes_will_always, count, count))
             }
             following != null && !follow -> {
                 app.following.unfollow(root, path)
-                AppMessages.show("不追了：已下载的留着")
+                AppMessages.show(tr(MR.strings.no_longer_following_your_downloads_are))
             }
             else -> {
                 val n = d.enqueue(root, xs)
-                AppMessages.show(if (n > 0) "已加入下载：$n 个文件" else "都已经下载过了")
+                AppMessages.show(if (n > 0) trn(MR.plurals.downloading_files_2, n, n) else tr(MR.strings.everything_is_already_downloaded))
             }
         }
         onDismiss()
@@ -131,7 +132,7 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("下载到手机") },
+        title = { Text(tr(MR.strings.download_to_this_phone)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                 Text(if (path.isEmpty()) root.title else Format.nameOf(path), style = MaterialTheme.typography.titleSmall)
@@ -139,20 +140,25 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
                     Modifier.fillMaxWidth().clickable { touched = true; recursive = !recursive }, verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(recursive, { touched = true; recursive = it })
-                    Text(if (subCount != null) "连同子文件夹（$subCount 个，含更深的）" else "连同子文件夹")
+                    Text(if (subCount != null) tr(MR.strings.include_subfolders_with_deeper_ones, subCount) else tr(MR.strings.include_subfolders))
                 }
                 if (followable) {
                     Row(Modifier.fillMaxWidth().clickable { follow = !follow }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(follow, { follow = it })
-                        Text("追剧：只备好接下来要看的几集")
+                        Text(tr(MR.strings.follow_only_keep_the_next_few_episodes))
                     }
                     if (follow) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                            FollowRules.COUNTS.forEach { n -> FilterChip(count == n, { count = n }, { Text("$n 集") }) }
+                            FollowRules.COUNTS.forEach { n -> FilterChip(count == n, { count = n }, { Text(trn(MR.plurals.episodes, n, n)) }) }
                         }
                         Text(
-                            (if (!showGuess) "" else guess?.let { (p, done) -> "最近看到「${Format.videoTitle(Format.stripExt(Format.nameOf(p)))}」" + (if (done) "（看完了）" else "") + "。" } ?: "还没看过这里的，从第一集开始。") +
-                                "看过去的自动删（自己点下载的不删），电脑上出了新的一集会自动下。",
+                            sentences(
+                                if (!showGuess) null else guess?.let { (p, done) ->
+                                    val last = Format.videoTitle(Format.stripExt(Format.nameOf(p)))
+                                    if (done) tr(MR.strings.last_watched_finished, last) else tr(MR.strings.last_watched, last)
+                                } ?: tr(MR.strings.you_havent_watched_anything_here_yet_so),
+                                tr(MR.strings.episodes_youve_watched_are_deleted_by),
+                            ),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -160,46 +166,46 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
                 when {
                     error != null -> Text(error!!, color = MaterialTheme.colorScheme.error)
                     files == null -> {
-                        Text("正在统计…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr(MR.strings.calculating), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
-                    followPlan != null && followPlan.isEmpty() -> Text("接下来的几集都已经在手机上了")
-                    todo.isNullOrEmpty() -> Text(if (files!!.isEmpty()) "这一层没有文件" + (if (!recursive && subCount != 0) "，可以勾选「连同子文件夹」" else "") else "都已经下载过了")
+                    followPlan != null && followPlan.isEmpty() -> Text(tr(MR.strings.the_next_episodes_are_already_on_this))
+                    todo.isNullOrEmpty() -> Text(if (files!!.isEmpty()) { if (!recursive && subCount != 0) tr(MR.strings.no_files_at_this_level_you_can_tick) else tr(MR.strings.no_files_at_this_level) } else tr(MR.strings.everything_is_already_downloaded))
                     else -> {
                         Text(
-                            if (followPlan != null) "先下 ${todo.size} 集：${Format.videoTitle(todo.first().title)}" + (if (todo.size > 1) " – ${Format.videoTitle(todo.last().title)}" else "") + " · ${Format.size(need)}"
-                            else "${todo.size} 个文件 · ${Format.size(need)}",
+                            if (followPlan != null) trn(MR.plurals.episodes_first, todo.size, todo.size, listOf(todo.first(), todo.last()).distinct().joinToString(" – ") { Format.videoTitle(it.title) }) + " · ${Format.size(need)}"
+                            else trn(MR.plurals.files, todo.size, todo.size, Format.size(need)),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            "手机剩余 ${Format.size(free)}" + if (!enough) "，空间不够" else "",
+                            if (enough) tr(MR.strings.free_on_this_phone, Format.size(free)) else tr(MR.strings.free_on_this_phone_which_isnt_enough, Format.size(free)),
                             color = if (enough) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                         )
                     }
                 }
                 Text(
-                    "字幕、歌词、缩略图和封面会一起下载。下完后没网、电脑关机也能看。",
+                    tr(MR.strings.subtitles_lyrics_thumbnails_and_covers),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (private) Text("这是私密库：下载的内容锁上时不显示，也不会出现在通知里。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (private) Text(tr(MR.strings.this_is_a_private_library_its_downloads), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (block == DlWait.WIFI || followable && follow && d.meteredByOverride()) Text(
-                    "现在用的不是 Wi-Fi：会等连上 Wi-Fi 再下载。",
+                    tr(MR.strings.youre_not_on_wi_fi_the_download_will),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary,
                 )
             }
         },
         confirmButton = {
             when {
-                followable && follow -> TextButton(onClick = { start(false) }, enabled = files != null && enough) { Text(if (following == null) "开始追剧" else "保存") }
-                following != null && !follow -> TextButton(onClick = { start(false) }) { Text("不追了") }
-                else -> TextButton(modifier = Modifier.tag("download-go"), onClick = { start(false) }, enabled = !todo.isNullOrEmpty() && enough) { Text("下载") }
+                followable && follow -> TextButton(onClick = { start(false) }, enabled = files != null && enough) { Text(if (following == null) tr(MR.strings.follow) else tr(MR.strings.save)) }
+                following != null && !follow -> TextButton(onClick = { start(false) }) { Text(tr(MR.strings.stop_following)) }
+                else -> TextButton(modifier = Modifier.tag("download-go"), onClick = { start(false) }, enabled = !todo.isNullOrEmpty() && enough) { Text(tr(MR.strings.download)) }
             }
         },
         dismissButton = {
             Row {
                 // 追剧自动下的总是等 Wi-Fi，不提供「用流量下载」
-                if (block == DlWait.WIFI && !(followable && follow)) TextButton(onClick = { start(true) }, enabled = !todo.isNullOrEmpty() && enough) { Text("用流量下载") }
-                TextButton(onClick = onDismiss) { Text("取消") }
+                if (block == DlWait.WIFI && !(followable && follow)) TextButton(onClick = { start(true) }, enabled = !todo.isNullOrEmpty() && enough) { Text(tr(MR.strings.use_mobile_data)) }
+                TextButton(onClick = onDismiss) { Text(tr(MR.strings.cancel)) }
             }
         },
     )
@@ -208,9 +214,9 @@ fun DownloadDialog(root: Root, path: String, here: Listing?, onDismiss: () -> Un
 /** 删一整个文件夹的下载前问一下：要重新下很久 */
 @Composable
 fun RemoveDownloadsDialog(folder: String, items: Collection<DlItem>, followed: Boolean, onDismiss: () -> Unit, onRemove: () -> Unit) = ConfirmDialog(
-    "删除「$folder」的下载？",
-    "手机上的 ${items.size} 个文件会删掉（${Format.size(items.sumOf { if (it.complete) it.stored.takeIf { s -> s > 0 } ?: it.size else it.done })}），电脑上的不受影响。" + if (followed) "这部剧也不再追。" else "",
-    "删除", onConfirm = { onRemove(); onDismiss() }, onDismiss = onDismiss, destructive = true,
+    tr(MR.strings.delete_downloads_of, folder),
+    sentences(trn(MR.plurals.files_on_this_phone_will_be_deleted_the, items.size, items.size, Format.size(items.sumOf { if (it.complete) it.stored.takeIf { s -> s > 0 } ?: it.size else it.done })), tr(MR.strings.this_show_will_no_longer_be_followed).takeIf { followed }),
+    tr(MR.strings.delete), onConfirm = { onRemove(); onDismiss() }, onDismiss = onDismiss, destructive = true,
 )
 
 /** 下载前给手机留的空间 */

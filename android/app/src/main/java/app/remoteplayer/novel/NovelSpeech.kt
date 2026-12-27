@@ -1,6 +1,7 @@
 package app.remoteplayer.novel
 
 import android.content.Context
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.Settings
 import android.content.ComponentName
 import android.content.Intent
@@ -121,7 +122,7 @@ class NovelSpeech(private val context: Context, private val settings: Settings, 
             if (!play) { save(); gap.release() }
             publish()
         }
-        override fun onPlayerError(error: PlaybackException) { broken = "放不出来（${error.errorCodeName}）"; fail() }
+        override fun onPlayerError(error: PlaybackException) { broken = tr(MR.strings.cant_play_the_speech, error.errorCodeName); fail() }
     }
 
     val position: TextSpot get() = current?.sentence?.start ?: pending?.start ?: from
@@ -278,7 +279,7 @@ class NovelSpeech(private val context: Context, private val settings: Settings, 
                     add(Clip(here, file, next == null || book.feed.chapterAt(next.paragraph) != book.feed.chapterAt(here.paragraph)))
                 } else {
                     file.delete()
-                    if (++silent >= MAX_SILENT) throw SpeechProblem("语音引擎没有念出声音，换一个声音或引擎试试")
+                    if (++silent >= MAX_SILENT) throw SpeechProblem(tr(MR.strings.the_speech_engine_made_no_sound_try))
                 }
                 s = next
             }
@@ -327,7 +328,7 @@ class NovelSpeech(private val context: Context, private val settings: Settings, 
         if (source == null) return
         if (broken != null) fail()
         else if (allMade) {
-            AppMessages.show(if (current == null) "这后面没有可以念的文字" else "这本书听完了")
+            AppMessages.show(if (current == null) tr(MR.strings.theres_nothing_to_read_after_this) else tr(MR.strings.finished_this_book))
             stop()
         } else if (player.playWhenReady) gap.acquire(GAP_MS)
     }
@@ -396,7 +397,7 @@ class NovelSpeech(private val context: Context, private val settings: Settings, 
     private fun arm() { if (created) player.pauseAtEndOfMediaItems = sleepDue || _sleep.value.chapter && current?.endsChapter == true }
 
     private fun slept() {
-        AppMessages.show(if (_sleep.value.chapter) "这一章听完了，已停止" else "到时间了，已停止")
+        AppMessages.show(if (_sleep.value.chapter) tr(MR.strings.finished_this_chapter_reading_stopped) else tr(MR.strings.times_up_reading_stopped))
         cancelSleep()
     }
 

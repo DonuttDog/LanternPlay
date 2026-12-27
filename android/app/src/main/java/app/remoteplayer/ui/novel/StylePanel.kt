@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.ThinSlider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -74,7 +75,7 @@ fun ColumnScope.StyleContent(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     var custom by rememberSaveable { mutableStateOf(false) }
-    Segments(listOf("排版", "主题", "翻页"), tab, Modifier.padding(horizontal = Dimens.lg)) { tab = it; custom = false }
+    Segments(listOf(tr(MR.strings.layout), tr(MR.strings.theme), tr(MR.strings.page_turning)), tab, Modifier.padding(horizontal = Dimens.lg)) { tab = it; custom = false }
     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = Dimens.sm, bottom = Dimens.md)) {
         when {
             tab == 0 -> TypeTab(style, onStyle)
@@ -88,7 +89,7 @@ fun ColumnScope.StyleContent(
 @Composable
 private fun TypeTab(s: NovelStyle, set: (NovelStyle) -> Unit) {
     var more by rememberSaveable { mutableStateOf(false) }
-    LabeledRow("字号") {
+    LabeledRow(tr(MR.strings.text_size)) {
         Row(
             Modifier.weight(1f).heightIn(min = 48.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest),
             verticalAlignment = Alignment.CenterVertically,
@@ -97,31 +98,31 @@ private fun TypeTab(s: NovelStyle, set: (NovelStyle) -> Unit) {
                 Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { set(s.copy(fontSp = (s.fontSp + by).coerceIn(12f, 40f))) }.semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
             ) { Text(label, style = if (by < 0) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge) }
-            step("A−", "字小一点", -1)
+            step("A−", tr(MR.strings.smaller_text), -1)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text("${s.fontSp.roundToInt()}", style = MaterialTheme.typography.titleMedium) }
-            step("A+", "字大一点", 1)
+            step("A+", tr(MR.strings.larger_text), 1)
         }
     }
     FontRow(s, set)
-    ValueSlider("行距", s.lineSpacing, 1f..2.5f, 0.05f, ::two) { set(s.copy(lineSpacing = it)) }
-    ValueSlider("段距", s.paragraphSpacing, 0f..2f, 0.1f, ::one) { set(s.copy(paragraphSpacing = it)) }
-    ValueSlider("页边距", s.marginHorizontalDp.toFloat(), 0f..64f, 2f, ::whole) { set(s.copy(marginHorizontalDp = it.roundToInt())) }
+    ValueSlider(tr(MR.strings.line_spacing), s.lineSpacing, 1f..2.5f, 0.05f, ::two) { set(s.copy(lineSpacing = it)) }
+    ValueSlider(tr(MR.strings.paragraphs), s.paragraphSpacing, 0f..2f, 0.1f, ::one) { set(s.copy(paragraphSpacing = it)) }
+    ValueSlider(tr(MR.strings.side_margins), s.marginHorizontalDp.toFloat(), 0f..64f, 2f, ::whole) { set(s.copy(marginHorizontalDp = it.roundToInt())) }
     Row(
         Modifier.fillMaxWidth().clickable { more = !more }.heightIn(min = 48.dp).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(if (more) "收起" else "字距、上下边、缩进、对齐、标题", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (more) tr(MR.strings.collapse) else tr(MR.strings.letter_spacing_top_and_bottom_margins), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Icon(if (more) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (more) {
-        ValueSlider("字距", s.letterSpacing, 0f..0.3f, 0.01f, ::two) { set(s.copy(letterSpacing = it)) }
-        ValueSlider("上下边", s.marginVerticalDp.toFloat(), 0f..64f, 2f, ::whole) { set(s.copy(marginVerticalDp = it.roundToInt())) }
-        ValueSlider("标题", s.titleScale, 1f..2f, 0.1f, ::one) { set(s.copy(titleScale = it)) }
-        ChoiceRow("缩进", listOf(0, 1, 2), s.indent, { if (it == 0) "不缩进" else "$it 字" }) { set(s.copy(indent = it)) }
-        ToggleRow("两端对齐", s.justify) { set(s.copy(justify = it)) }
-        ToggleRow("正文加粗", s.bold) { set(s.copy(bold = it)) }
+        ValueSlider(tr(MR.strings.letter_spacing), s.letterSpacing, 0f..0.3f, 0.01f, ::two) { set(s.copy(letterSpacing = it)) }
+        ValueSlider(tr(MR.strings.top_bottom), s.marginVerticalDp.toFloat(), 0f..64f, 2f, ::whole) { set(s.copy(marginVerticalDp = it.roundToInt())) }
+        ValueSlider(tr(MR.strings.headings), s.titleScale, 1f..2f, 0.1f, ::one) { set(s.copy(titleScale = it)) }
+        ChoiceRow(tr(MR.strings.indent), listOf(0, 1, 2), s.indent, { if (it == 0) tr(MR.strings.none_2) else trn(MR.plurals.characters, it, it) }) { set(s.copy(indent = it)) }
+        ToggleRow(tr(MR.strings.justify), s.justify) { set(s.copy(justify = it)) }
+        ToggleRow(tr(MR.strings.bold_text), s.bold) { set(s.copy(bold = it)) }
         // 字体是用户自己导入的，恢复时留着
-        TextButton({ set(NovelStyle(font = s.font)) }, Modifier.padding(horizontal = Dimens.sm)) { Text("恢复默认排版") }
+        TextButton({ set(NovelStyle(font = s.font)) }, Modifier.padding(horizontal = Dimens.sm)) { Text(tr(MR.strings.restore_default_layout)) }
     }
 }
 
@@ -140,20 +141,20 @@ private fun FontRow(s: NovelStyle, set: (NovelStyle) -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AppMessages.show("导入失败：${e.message}")
+                AppMessages.show(tr(MR.strings.couldnt_import, e.message))
             }
         }
     }
-    LabeledRow("字体") {
+    LabeledRow(tr(MR.strings.font)) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-            Choice("宋体", s.font == NovelStyle.SERIF, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Serif)) { set(s.copy(font = NovelStyle.SERIF)) }
-            Choice("黑体", s.font == NovelStyle.SANS) { set(s.copy(font = NovelStyle.SANS)) }
+            Choice(tr(MR.strings.serif), s.font == NovelStyle.SERIF, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Serif)) { set(s.copy(font = NovelStyle.SERIF)) }
+            Choice(tr(MR.strings.sans_serif), s.font == NovelStyle.SANS) { set(s.copy(font = NovelStyle.SANS)) }
             fonts.forEach { f ->
                 Box {
                     // 正在用的再点一下，可以删掉
                     Choice(f.substringBeforeLast('.'), s.font == f) { if (s.font == f) menuFor = f else set(s.copy(font = f)) }
                     DropdownMenu(menuFor == f, { menuFor = null }) {
-                        DropdownMenuItem({ Text("删除这个字体") }, {
+                        DropdownMenuItem({ Text(tr(MR.strings.delete_this_font)) }, {
                             menuFor = null
                             set(s.copy(font = NovelStyle.SERIF))
                             NovelFonts.delete(ctx, f)
@@ -162,7 +163,7 @@ private fun FontRow(s: NovelStyle, set: (NovelStyle) -> Unit) {
                     }
                 }
             }
-            Choice("导入字体…", false) { picker.launch(arrayOf("*/*")) }
+            Choice(tr(MR.strings.import_font), false) { picker.launch(arrayOf("*/*")) }
         }
     }
 }
@@ -191,21 +192,21 @@ private fun PaperTab(look: NovelLook, night: Boolean, set: (NovelLook) -> Unit, 
                     Modifier.fillMaxWidth().height(60.dp).clip(MaterialTheme.shapes.medium).border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), MaterialTheme.shapes.medium),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                Text("自定义", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(MR.strings.custom), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    row("白天", Papers.day, day, false)
-    row("夜间", Papers.night, dark, true)
+    row(tr(MR.strings.day), Papers.day, day, false)
+    row(tr(MR.strings.night), Papers.night, dark, true)
     Spacer(Modifier.height(Dimens.sm))
-    ToggleRow("跟着 App 的深浅切换", look.followApp) { set(look.copy(followApp = it, night = night)) }
-    LabeledRow("亮度") {
+    ToggleRow(tr(MR.strings.follow_the_apps_light_or_dark_theme), look.followApp) { set(look.copy(followApp = it, night = night)) }
+    LabeledRow(tr(MR.strings.brightness_2)) {
         val auto = look.brightness < 0
         ThinSlider(
             if (auto) 0.5f else look.brightness, { set(look.copy(brightness = it.coerceIn(0.01f, 1f))) },
-            Modifier.weight(1f).semantics { contentDescription = "亮度" }, valueRange = 0.01f..1f,
+            Modifier.weight(1f).semantics { contentDescription = tr(MR.strings.brightness_2) }, valueRange = 0.01f..1f,
         )
-        Choice("自动", auto, Modifier.padding(start = Dimens.md)) { set(look.copy(brightness = if (auto) 0.5f else -1f)) }
+        Choice(tr(MR.strings.auto), auto, Modifier.padding(start = Dimens.md)) { set(look.copy(brightness = if (auto) 0.5f else -1f)) }
     }
 }
 
@@ -219,7 +220,7 @@ private fun Swatch(p: Paper, selected: Boolean, active: Boolean, modifier: Modif
             else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         }
         Box(Modifier.fillMaxWidth().height(60.dp).clip(shape).background(p.background).border(edge, shape), contentAlignment = Alignment.Center) {
-            Text("文", color = p.ink, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif)
+            Text(tr(MR.strings.aa), color = p.ink, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Serif)
         }
         Text(
             p.title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
@@ -245,10 +246,10 @@ private fun CustomPaper(look: NovelLook, set: (NovelLook) -> Unit, onDone: () ->
     val back = look.customBack.argb()
     val text = look.customText.argb()
     Row(Modifier.padding(horizontal = Dimens.lg), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-        Choice("底色", !ink) { ink = false }
-        Choice("字色", ink) { ink = true }
+        Choice(tr(MR.strings.background_2), !ink) { ink = false }
+        Choice(tr(MR.strings.text_5), ink) { ink = true }
         Spacer(Modifier.weight(1f))
-        TextButton(onDone) { Text("好了") }
+        TextButton(onDone) { Text(tr(MR.strings.done_2)) }
     }
     // 灰色没有色相，滑块的位置要自己记着，不然调到灰就跳回红色
     val start = remember(ink) { Palette.hsl(if (ink) text else back) }
@@ -256,11 +257,11 @@ private fun CustomPaper(look: NovelLook, set: (NovelLook) -> Unit, onDone: () ->
     var s by remember(ink) { mutableStateOf(start.second.toFloat()) }
     var l by remember(ink) { mutableStateOf(start.third.toFloat()) }
     fun push() { Palette.fromHsl(h.toDouble(), s.toDouble(), l.toDouble()).let { if (ink) apply(back, it) else apply(it, text) } }
-    ValueSlider("颜色", h * 360, 0f..360f, 2f, ::whole) { h = it / 360; push() }
-    ValueSlider("浓淡", s * 100, 0f..100f, 1f, ::whole) { s = it / 100; push() }
-    ValueSlider("明暗", l * 100, 0f..100f, 1f, ::whole) { l = it / 100; push() }
+    ValueSlider(tr(MR.strings.hue), h * 360, 0f..360f, 2f, ::whole) { h = it / 360; push() }
+    ValueSlider(tr(MR.strings.saturation), s * 100, 0f..100f, 1f, ::whole) { s = it / 100; push() }
+    ValueSlider(tr(MR.strings.lightness), l * 100, 0f..100f, 1f, ::whole) { l = it / 100; push() }
     Text(
-        if (Papers.contrast(back, text) < 4.5) "字和底太接近，看久了会累" else "深的底色算夜间，浅的算白天",
+        if (Papers.contrast(back, text) < 4.5) tr(MR.strings.the_text_and_background_are_too_similar) else tr(MR.strings.dark_backgrounds_are_used_at_night),
         Modifier.padding(horizontal = 20.dp, vertical = Dimens.sm), style = MaterialTheme.typography.bodySmall,
         color = if (Papers.contrast(back, text) < 4.5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -268,15 +269,15 @@ private fun CustomPaper(look: NovelLook, set: (NovelLook) -> Unit, onDone: () ->
 
 @Composable
 private fun TurnTab(look: NovelLook, set: (NovelLook) -> Unit) {
-    ChoiceRow("动画", NovelTurn.entries, look.turn, { when (it) { NovelTurn.CURL -> "仿真"; NovelTurn.SLIDE -> "滑动"; NovelTurn.COVER -> "覆盖"; NovelTurn.NONE -> "无" } }) { set(look.copy(turn = it)) }
-    ChoiceRow("点两侧", NovelTap.entries, look.tap, { if (it == NovelTap.SIDES) "左退右进" else "都往后翻" }) { set(look.copy(tap = it)) }
-    ToggleRow("音量键翻页", look.volumeKeys) { set(look.copy(volumeKeys = it)) }
-    ToggleRow("沿左边上下滑调亮度", look.edgeBrightness) { set(look.copy(edgeBrightness = it)) }
-    ToggleRow("看书时不自动锁屏", look.keepAwake) { set(look.copy(keepAwake = it)) }
+    ChoiceRow(tr(MR.strings.animation), NovelTurn.entries, look.turn, { when (it) { NovelTurn.CURL -> tr(MR.strings.page_curl); NovelTurn.SLIDE -> tr(MR.strings.slide); NovelTurn.COVER -> tr(MR.strings.cover); NovelTurn.NONE -> tr(MR.strings.none) } }) { set(look.copy(turn = it)) }
+    ChoiceRow(tr(MR.strings.tapping_sides), NovelTap.entries, look.tap, { if (it == NovelTap.SIDES) tr(MR.strings.left_back_right_forward) else tr(MR.strings.both_forward) }) { set(look.copy(tap = it)) }
+    ToggleRow(tr(MR.strings.turn_pages_with_the_volume_keys), look.volumeKeys) { set(look.copy(volumeKeys = it)) }
+    ToggleRow(tr(MR.strings.slide_along_the_left_edge_to_change), look.edgeBrightness) { set(look.copy(edgeBrightness = it)) }
+    ToggleRow(tr(MR.strings.keep_the_screen_on_while_reading), look.keepAwake) { set(look.copy(keepAwake = it)) }
     val (hl, hr) = PageInfo.parse(look.header, PageInfo.HEADER)
     val (fl, fr) = PageInfo.parse(look.footer, PageInfo.FOOTER)
-    InfoRow("页眉", hl, hr) { a, b -> set(look.copy(header = "${a.name},${b.name}")) }
-    InfoRow("页脚", fl, fr) { a, b -> set(look.copy(footer = "${a.name},${b.name}")) }
+    InfoRow(tr(MR.strings.header), hl, hr) { a, b -> set(look.copy(header = "${a.name},${b.name}")) }
+    InfoRow(tr(MR.strings.footer), fl, fr) { a, b -> set(look.copy(footer = "${a.name},${b.name}")) }
 }
 
 @Composable
@@ -288,8 +289,8 @@ private fun InfoRow(label: String, left: PageInfo, right: PageInfo, set: (PageIn
     }
     LabeledRow(label) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-            pick("左", left, Modifier.weight(1f)) { set(it, right) }
-            pick("右", right, Modifier.weight(1f)) { set(left, it) }
+            pick(tr(MR.strings.left_2), left, Modifier.weight(1f)) { set(it, right) }
+            pick(tr(MR.strings.right), right, Modifier.weight(1f)) { set(left, it) }
         }
     }
 }

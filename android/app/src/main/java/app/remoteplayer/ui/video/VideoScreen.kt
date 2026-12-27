@@ -1,5 +1,7 @@
 package app.remoteplayer.ui.video
 
+import app.remoteplayer.i18n.*
+import app.remoteplayer.playback.MIXED_QUEUE
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -160,14 +162,17 @@ import app.remoteplayer.ui.theme.Pill
 import app.remoteplayer.util.Format
 import app.remoteplayer.util.Notice
 import app.remoteplayer.util.SpeedGesture
+import dev.icerock.moko.resources.StringResource
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-private enum class Fit(val mode: Int, val title: String) {
-    FIT(AspectRatioFrameLayout.RESIZE_MODE_FIT, "适应屏幕"),
-    FILL(AspectRatioFrameLayout.RESIZE_MODE_FILL, "拉伸铺满"),
-    ZOOM(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, "裁剪铺满"),
+private enum class Fit(val mode: Int, private val titleText: StringResource) {
+    FIT(AspectRatioFrameLayout.RESIZE_MODE_FIT, MR.strings.fit),
+    FILL(AspectRatioFrameLayout.RESIZE_MODE_FILL, MR.strings.stretch),
+    ZOOM(AspectRatioFrameLayout.RESIZE_MODE_ZOOM, MR.strings.crop_to_fill);
+
+    val title get() = tr(titleText)
 }
 
 /** 手势过程中显示在屏幕中间的提示 */
@@ -210,7 +215,7 @@ fun VideoScreen(onBack: () -> Unit) {
 
     // 锁着时队列里还有私密库的：列表名可能就是它们那个文件夹的，不显示
     val priv = privateNow()
-    val queueName = if (ui.queue.items.any { priv.hidden(it.root.key, it.file.path) }) "" else ui.folderName
+    val queueName = if (ui.queue.items.any { priv.hidden(it.root.key, it.file.path) }) "" else if (ui.folderName == MIXED_QUEUE) tr(MR.strings.queue) else ui.folderName
 
     // ---- 画中画小窗（见 Pip.kt）：小窗里只显示画面 ----
     val inPip = rememberInPip()
@@ -273,7 +278,7 @@ fun VideoScreen(onBack: () -> Unit) {
     // 换了一个视频：画面缩放还原，按住锁定的倍速沿用
     LaunchedEffect(item?.uid) { zoom = 1f; pan = Offset.Zero }
     BackHandler(panel != null) { panel = null; touch() }
-    BackHandler(locked) { AppMessages.show("屏幕已锁定，先点锁的图标解锁"); unlockVisible = true; unlockTick++ }
+    BackHandler(locked) { AppMessages.show(tr(MR.strings.the_screen_is_locked_tap_the_lock_icon)); unlockVisible = true; unlockTick++ }
 
     val audio = remember { ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVol = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }
@@ -293,7 +298,7 @@ fun VideoScreen(onBack: () -> Unit) {
             onSought = { from, to ->
                 // 滑错了一下就是好几分钟：几秒内可以回去（换了一集就不回了）
                 val item = s.current
-                if (kotlin.math.abs(to - from) >= 5_000) AppMessages.show(Notice("跳到 ${Format.time(to)}", "回到 ${Format.time(from)}") { if (s.current == item) s.seekTo(from) })
+                if (kotlin.math.abs(to - from) >= 5_000) AppMessages.show(Notice(tr(MR.strings.jumped_to, Format.time(to)), tr(MR.strings.back_to, Format.time(from))) { if (s.current == item) s.seekTo(from) })
             },
         )
     }
@@ -331,7 +336,7 @@ fun VideoScreen(onBack: () -> Unit) {
                 // 小窗里放到了不许开小窗的私密视频：遮住画面并暂停
                 LaunchedEffect(Unit) { s.pause() }
                 Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-                    Text("私密内容", color = Overlay.contentDim, style = MaterialTheme.typography.labelLarge)
+                    Text(tr(MR.strings.private_content), color = Overlay.contentDim, style = MaterialTheme.typography.labelLarge)
                 }
             }
             return@BoxWithConstraints
@@ -351,7 +356,7 @@ fun VideoScreen(onBack: () -> Unit) {
                 onClick = { gesture.reset(); lockedSpeed = 1f; s.setSpeed(1f) },
             ) {
                 Icon(Icons.Rounded.Lock, null, Modifier.size(Dimens.iconSm), tint = Overlay.content)
-                Text("${SpeedGesture.label(lockedSpeed)} 已锁定 · 点此恢复", color = Overlay.content, style = MaterialTheme.typography.labelLarge)
+                Text(tr(MR.strings.locked_tap_to_go_back_to_normal, SpeedGesture.label(lockedSpeed)), color = Overlay.content, style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -364,7 +369,7 @@ fun VideoScreen(onBack: () -> Unit) {
             val back = f.totalMs < 0
             OverlayPill(Modifier.align(if (back) Alignment.CenterStart else Alignment.CenterEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = Dimens.xl).tag("video-skip")) {
                 Icon(if (back) Icons.Rounded.FastRewind else Icons.Rounded.FastForward, null, Modifier.size(Dimens.iconMd), tint = Overlay.content)
-                Text(if (f.atStart) "已到开头" else "${if (back) "退" else "进"} ${abs(f.totalMs) / 1000} 秒", color = Overlay.content, style = MaterialTheme.typography.labelLarge)
+                Text(if (f.atStart) tr(MR.strings.at_the_start) else (abs(f.totalMs) / 1000).let { n -> if (back) tr(MR.strings.s_2, n) else tr(MR.strings.s_3, n) }, color = Overlay.content, style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -375,7 +380,7 @@ fun VideoScreen(onBack: () -> Unit) {
                 onClick = { zoom = 1f; pan = Offset.Zero },
             ) {
                 Icon(Icons.Rounded.ZoomOutMap, null, Modifier.size(Dimens.iconSm), tint = Overlay.content)
-                Text("${"%.1f".format(zoom)}× · 还原", color = Overlay.content, style = MaterialTheme.typography.labelLarge)
+                Text(tr(MR.strings.reset_2, "%.1f".format(zoom)), color = Overlay.content, style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -388,14 +393,14 @@ fun VideoScreen(onBack: () -> Unit) {
                 // 常用的几个带名字，放在进度条下面，拇指够得着；其余的收在「更多」里
                 val actions: @Composable RowScope.() -> Unit = {
                     val m = if (narrow) Modifier.weight(1f) else Modifier
-                    VideoAction(null, if (ui.speed == 1f) "倍速" else "倍速 ${SpeedGesture.label(ui.speed)}", m, narrow, mark = SpeedGesture.label(ui.speed), on = ui.speed != 1f) { panel = VideoPanel.SPEED }
+                    VideoAction(null, if (ui.speed == 1f) tr(MR.strings.speed) else tr(MR.strings.speed_2, SpeedGesture.label(ui.speed)), m, narrow, mark = SpeedGesture.label(ui.speed), on = ui.speed != 1f) { panel = VideoPanel.SPEED }
                     // 有外挂/内封字幕或多条音轨时显示：面板里可换音轨、选字幕、调延迟
                     val hasSubs = file?.subs?.isNotEmpty() == true || ui.textTracks.isNotEmpty()
                     if (hasSubs || ui.audioTracks.size > 1) {
-                        VideoAction(if (ui.subtitlesOn && hasSubs) Icons.Rounded.Subtitles else Icons.Rounded.SubtitlesOff, if (hasSubs) "字幕" else "音轨", m, narrow, desc = "音轨与字幕") { panel = VideoPanel.TRACKS }
+                        VideoAction(if (ui.subtitlesOn && hasSubs) Icons.Rounded.Subtitles else Icons.Rounded.SubtitlesOff, if (hasSubs) tr(MR.strings.subtitles_2) else tr(MR.strings.audio), m, narrow, desc = tr(MR.strings.audio_and_subtitles)) { panel = VideoPanel.TRACKS }
                     }
                     Box(m, contentAlignment = Alignment.Center) {
-                        VideoAction(Icons.Rounded.AspectRatio, "画面", if (narrow) Modifier.fillMaxWidth() else Modifier, narrow, desc = "画面比例", on = fit != Fit.FIT) { fitMenu = true }
+                        VideoAction(Icons.Rounded.AspectRatio, tr(MR.strings.picture_2), if (narrow) Modifier.fillMaxWidth() else Modifier, narrow, desc = tr(MR.strings.picture_size), on = fit != Fit.FIT) { fitMenu = true }
                         DropdownMenu(fitMenu, { fitMenu = false; touch() }) {
                             Fit.entries.forEach { o ->
                                 DropdownMenuItem(
@@ -408,11 +413,11 @@ fun VideoScreen(onBack: () -> Unit) {
                     }
                     Box(m, contentAlignment = Alignment.Center) {
                         val fixed = orientation == VideoOrientation.PORTRAIT || orientation == VideoOrientation.LANDSCAPE
-                        VideoAction(if (fixed) Icons.Rounded.ScreenLockRotation else Icons.Rounded.ScreenRotation, if (landscape) "竖屏" else "横屏", if (narrow) Modifier.fillMaxWidth() else Modifier, narrow, desc = "屏幕方向：${orientation.title}", onLongClick = { orientMenu = true }) {
+                        VideoAction(if (fixed) Icons.Rounded.ScreenLockRotation else Icons.Rounded.ScreenRotation, if (landscape) tr(MR.strings.portrait) else tr(MR.strings.landscape), if (narrow) Modifier.fillMaxWidth() else Modifier, narrow, desc = tr(MR.strings.screen_direction, orientation.title), onLongClick = { orientMenu = true }) {
                             touch()
                             val to = if (landscape) VideoOrientation.PORTRAIT else VideoOrientation.LANDSCAPE
                             app.settings.videoOrientation.set(to)
-                            AppMessages.show("已${to.title}，长按按钮可以改")
+                            AppMessages.show(tr(MR.strings.press_and_hold_the_button_to_change_it, to.title))
                         }
                         DropdownMenu(orientMenu, { orientMenu = false; touch() }) {
                             VideoOrientation.entries.forEach { o ->
@@ -424,7 +429,7 @@ fun VideoScreen(onBack: () -> Unit) {
                             }
                         }
                     }
-                    if (ui.queue.size > 1) VideoAction(Icons.AutoMirrored.Rounded.QueueMusic, "队列", m, narrow, desc = "播放队列") { queueSheet = true }
+                    if (ui.queue.size > 1) VideoAction(Icons.AutoMirrored.Rounded.QueueMusic, tr(MR.strings.queue_2), m, narrow, desc = tr(MR.strings.queue)) { queueSheet = true }
                 }
                 // 顶部
                 Row(
@@ -432,7 +437,7 @@ fun VideoScreen(onBack: () -> Unit) {
                         .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = Dimens.xs, vertical = Dimens.xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OverlayIcon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", onClick = onBack)
+                    OverlayIcon(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back), onClick = onBack)
                     Column(Modifier.weight(1f).padding(horizontal = Dimens.xs)) {
                         Text(file?.let { Format.videoTitle(it.title) } ?: "", color = Overlay.content, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                         val left = sleepLabel(sleep)
@@ -440,20 +445,20 @@ fun VideoScreen(onBack: () -> Unit) {
                             listOfNotNull(
                                 queueName.ifEmpty { item?.folder ?: "" }.ifEmpty { null },
                                 if (ui.queue.size > 1) "${ui.queue.index + 1}/${ui.queue.size}" else null,
-                                when { ui.quality > 0 -> "${if (ui.autoQuality) "自动" else "省流"} ${if (ui.quality == 1) "720p" else "480p"}"; ui.transcoding -> "电脑转码中"; else -> null },
+                                when { ui.quality > 0 -> "${if (ui.autoQuality) tr(MR.strings.auto) else tr(MR.strings.data_saver)} ${if (ui.quality == 1) "720p" else "480p"}"; ui.transcoding -> tr(MR.strings.pc_is_converting); else -> null },
                                 left,
                             ).joinToString(" · "),
                             color = Overlay.contentDim, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (pipOk) OverlayIcon(Icons.Rounded.PictureInPictureAlt, "小窗") { touch(); Pip.enter(activity, pipParams()) }
-                    OverlayIcon(Icons.Rounded.MoreVert, "更多") { panel = VideoPanel.MORE }
+                    if (pipOk) OverlayIcon(Icons.Rounded.PictureInPictureAlt, tr(MR.strings.mini_player)) { touch(); Pip.enter(activity, pipParams()) }
+                    OverlayIcon(Icons.Rounded.MoreVert, tr(MR.strings.more)) { panel = VideoPanel.MORE }
                 }
                 // 锁屏：横屏在左侧中间；竖屏那里会压住中间的按钮，放右下
                 Box(lockAt) {
-                    OverlayIcon(Icons.Rounded.LockOpen, "锁定屏幕") {
+                    OverlayIcon(Icons.Rounded.LockOpen, tr(MR.strings.lock_screen)) {
                         locked = true; panel = null; unlockVisible = true; unlockTick++
-                        AppMessages.show("已锁定，触摸不会误操作")
+                        AppMessages.show(tr(MR.strings.locked_touches_are_ignored))
                     }
                 }
                 // 中间；手势提示出来时让位
@@ -465,12 +470,12 @@ fun VideoScreen(onBack: () -> Unit) {
                     val many = ui.queue.size > 1
                     // 离后退、快进远一点：按偏了会换掉正在看的这一个
                     val apart = if (narrow) ((this@BoxWithConstraints.maxWidth - 360.dp) / 2).coerceIn(0.dp, 24.dp) else Dimens.xl
-                    if (many) Box(Modifier.padding(end = apart)) { CenterButton(Icons.Rounded.SkipPrevious, "上一个", 36.dp) { s.previous(); touch() } }
-                    CenterButton(when (seekSec) { 5 -> Icons.Rounded.Replay5; 10 -> Icons.Rounded.Replay10; 30 -> Icons.Rounded.Replay30; else -> Icons.Rounded.Replay }, "后退 $seekSec 秒", 38.dp) { s.seekBy(-seekSec * 1000L); touch() }
+                    if (many) Box(Modifier.padding(end = apart)) { CenterButton(Icons.Rounded.SkipPrevious, tr(MR.strings.previous), 36.dp) { s.previous(); touch() } }
+                    CenterButton(when (seekSec) { 5 -> Icons.Rounded.Replay5; 10 -> Icons.Rounded.Replay10; 30 -> Icons.Rounded.Replay30; else -> Icons.Rounded.Replay }, trn(MR.plurals.back_seconds, seekSec, seekSec), 38.dp) { s.seekBy(-seekSec * 1000L); touch() }
                     if (ui.buffering) Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) { Buffering() }
-                    else CenterButton(if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (ui.isPlaying) "暂停" else "播放", 64.dp, 80.dp) { s.togglePlay(); touch() }
-                    CenterButton(when (seekSec) { 5 -> Icons.Rounded.Forward5; 10 -> Icons.Rounded.Forward10; 30 -> Icons.Rounded.Forward30; else -> Icons.Rounded.FastForward }, "快进 $seekSec 秒", 38.dp) { s.seekBy(seekSec * 1000L); touch() }
-                    if (many) Box(Modifier.padding(start = apart)) { CenterButton(Icons.Rounded.SkipNext, "下一个", 36.dp) { s.next(); touch() } }
+                    else CenterButton(if (ui.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (ui.isPlaying) tr(MR.strings.pause) else tr(MR.strings.play), 64.dp, 80.dp) { s.togglePlay(); touch() }
+                    CenterButton(when (seekSec) { 5 -> Icons.Rounded.Forward5; 10 -> Icons.Rounded.Forward10; 30 -> Icons.Rounded.Forward30; else -> Icons.Rounded.FastForward }, trn(MR.plurals.forward_seconds_2, seekSec, seekSec), 38.dp) { s.seekBy(seekSec * 1000L); touch() }
+                    if (many) Box(Modifier.padding(start = apart)) { CenterButton(Icons.Rounded.SkipNext, tr(MR.strings.next), 36.dp) { s.next(); touch() } }
                 }
                 // 底部：进度条，下面一排常用功能
                 Column(
@@ -503,7 +508,7 @@ fun VideoScreen(onBack: () -> Unit) {
         // 锁定时的解锁按钮
         AnimatedVisibility(locked && unlockVisible, enter = Motion.overlayIn(LocalTiming.current), exit = Motion.overlayOut(LocalTiming.current), modifier = lockAt) {
             Box(Modifier.clip(CircleShape).background(Overlay.scrimMedium)) {
-                OverlayIcon(Icons.Rounded.Lock, "解锁") {
+                OverlayIcon(Icons.Rounded.Lock, tr(MR.strings.unlock)) {
                     locked = false; unlockVisible = false; controlsVisible = true; lastInteraction = System.currentTimeMillis()
                 }
             }
@@ -531,10 +536,10 @@ fun VideoScreen(onBack: () -> Unit) {
                         onTrack = { type, t -> s.selectTrack(type, t) },
                     )
                     VideoPanel.MORE -> {
-                        PanelRow("睡眠定时", Icons.Rounded.Bedtime, onClick = { showSleep = true }) { PanelValue(sleepLabel(sleep) ?: "关", sleep.active) }
-                        PanelRow("播放顺序", modeIcon(ui.mode), onClick = { s.cycleMode() }) { PanelValue(ui.mode.title, ui.mode != PlayMode.SEQUENTIAL) }
-                        PanelSwitch("放完自动放下一个", ui.autoNext, { s.setAutoNext(!ui.autoNext) }, Icons.AutoMirrored.Rounded.PlaylistPlay)
-                        PanelSwitch("离开后继续放声音", bgAudio, { app.settings.videoBackgroundAudio.set(!bgAudio) }, if (bgAudio) Icons.Rounded.Headphones else Icons.Rounded.HeadsetOff, "回到桌面、锁屏或去别的页面时")
+                        PanelRow(tr(MR.strings.sleep_timer), Icons.Rounded.Bedtime, onClick = { showSleep = true }) { PanelValue(sleepLabel(sleep) ?: tr(MR.strings.off_2), sleep.active) }
+                        PanelRow(tr(MR.strings.play_mode), modeIcon(ui.mode), onClick = { s.cycleMode() }) { PanelValue(ui.mode.title, ui.mode != PlayMode.SEQUENTIAL) }
+                        PanelSwitch(tr(MR.strings.play_the_next_one_automatically), ui.autoNext, { s.setAutoNext(!ui.autoNext) }, Icons.AutoMirrored.Rounded.PlaylistPlay)
+                        PanelSwitch(tr(MR.strings.keep_playing_sound_after_leaving), bgAudio, { app.settings.videoBackgroundAudio.set(!bgAudio) }, if (bgAudio) Icons.Rounded.Headphones else Icons.Rounded.HeadsetOff, tr(MR.strings.when_you_go_to_the_home_screen_lock_the))
                     }
                 }
             }
@@ -548,11 +553,11 @@ fun VideoScreen(onBack: () -> Unit) {
                 scrim = Overlay.scrimStrong,
             ) {
                 Text(
-                    if (r.ask) "上次看到 ${Format.time(r.positionMs)}" else "已从 ${Format.time(r.positionMs)} 继续播放",
+                    if (r.ask) tr(MR.strings.you_stopped_at, Format.time(r.positionMs)) else tr(MR.strings.playing_from_2, Format.time(r.positionMs)),
                     color = Overlay.content, style = MaterialTheme.typography.bodyMedium,
                 )
-                if (r.ask) OverlayTextButton("继续播放") { s.continueFromSaved() }
-                OverlayTextButton("从头播放") { s.restartFromBeginning() }
+                if (r.ask) OverlayTextButton(tr(MR.strings.continue__3)) { s.continueFromSaved() }
+                OverlayTextButton(tr(MR.strings.from_the_start)) { s.restartFromBeginning() }
             }
         }
 
@@ -572,12 +577,12 @@ fun VideoScreen(onBack: () -> Unit) {
                 Modifier.align(Alignment.Center).tag("video-error").padding(horizontal = Dimens.xxl), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(Icons.Rounded.ErrorOutline, null, Modifier.size(Dimens.iconLg), tint = Overlay.contentDim)
-                Text("放不出来", Modifier.padding(top = Dimens.md), color = Overlay.content, style = MaterialTheme.typography.titleMedium)
+                Text(tr(MR.strings.cant_play_this), Modifier.padding(top = Dimens.md), color = Overlay.content, style = MaterialTheme.typography.titleMedium)
                 Text(e, Modifier.padding(top = Dimens.xs).widthIn(max = 420.dp), color = Overlay.contentDim, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                 Row(Modifier.padding(top = Dimens.lg), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    Button(onClick = { s.retry() }) { Text("重试") }
-                    if (ui.queue.size > 1) FilledTonalButton(onClick = { s.next() }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Overlay.chip, contentColor = Overlay.content)) { Text("下一个") }
-                    FilledTonalButton(onClick = onBack, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Overlay.chip, contentColor = Overlay.content)) { Text("退出") }
+                    Button(onClick = { s.retry() }) { Text(tr(MR.strings.retry)) }
+                    if (ui.queue.size > 1) FilledTonalButton(onClick = { s.next() }, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Overlay.chip, contentColor = Overlay.content)) { Text(tr(MR.strings.next)) }
+                    FilledTonalButton(onClick = onBack, colors = ButtonDefaults.filledTonalButtonColors(containerColor = Overlay.chip, contentColor = Overlay.content)) { Text(tr(MR.strings.exit)) }
                 }
             }
         }
@@ -608,7 +613,7 @@ private fun VideoAction(
             if (icon != null) Icon(icon, desc, Modifier.size(22.dp), tint = tint)
             else Text(mark.orEmpty(), color = tint, style = MaterialTheme.typography.titleSmall, maxLines = 1)
         }
-        Text(if (icon == null) "倍速" else label, Modifier.padding(top = 2.dp), color = Overlay.contentDim, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(if (icon == null) tr(MR.strings.speed) else label, Modifier.padding(top = 2.dp), color = Overlay.contentDim, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     } else Row(base.heightIn(min = 44.dp).padding(horizontal = Dimens.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (icon != null) Icon(icon, desc, Modifier.size(Dimens.iconMd), tint = tint)
         Text(label, color = tint, style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -628,10 +633,10 @@ private fun Buffering(modifier: Modifier = Modifier) = CircularProgressIndicator
 @Composable
 internal fun sleepLabel(sleep: SleepTimer): String? {
     if (!sleep.active) return null
-    val end = sleep.endAt ?: return "播完这个停止"
+    val end = sleep.endAt ?: return tr(MR.strings.stops_after_this_one)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(end) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-    return "${Format.time((end - now).coerceAtLeast(0))} 后停止"
+    return tr(MR.strings.stops_in, Format.time((end - now).coerceAtLeast(0)))
 }
 
 /** 放视频时的窗口：藏起系统栏、按设置转屏幕；离开时都恢复 */
@@ -693,7 +698,7 @@ private fun SpeedIndicator(st: SpeedGesture.State, hint: Boolean, modifier: Modi
         }
         AnimatedVisibility(hint || st.lockArmed, enter = fadeIn(), exit = fadeOut()) {
             Text(
-                if (st.lockArmed) "松手保持这个倍速" else "左右滑换档 · 上滑锁定",
+                if (st.lockArmed) tr(MR.strings.release_to_keep_this_speed) else tr(MR.strings.slide_sideways_to_change_slide_up_to),
                 Modifier.padding(top = 4.dp), color = Overlay.contentDim,
                 style = MaterialTheme.typography.labelSmall.copy(shadow = Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 4f)),
             )

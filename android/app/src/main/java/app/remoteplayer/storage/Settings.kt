@@ -2,40 +2,51 @@ package app.remoteplayer.storage
 
 import app.remoteplayer.data.Library
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import app.remoteplayer.playback.PlayQueue
 import app.remoteplayer.playback.Repeat
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** 断点续播的默认行为 */
-enum class ResumeMode(val title: String) {
-    RESUME_WITH_TOAST("自动继续，并提示可从头播放"),
-    ASK("每次询问"),
-    ALWAYS_START("总是从头播放"),
+enum class ResumeMode(private val titleText: StringResource) {
+    RESUME_WITH_TOAST(MR.strings.resume_and_offer_to_start_over),
+    ASK(MR.strings.ask_every_time),
+    ALWAYS_START(MR.strings.always_start_from_the_beginning);
+
+    val title get() = tr(titleText)
 }
 
 /** 不在局域网时的视频画质 */
-enum class RemoteQuality(val title: String, val summary: String) {
-    AUTO("自动", "先放原画，卡顿时自动改由电脑转码成 720p，还卡再降到 480p"),
-    ORIGINAL("总是原画", "不转码；家里上传带宽够大时画质最好"),
-    SAVER("总是省流 720p", "由电脑转码为 720p（约 2.5 Mbps），适合用流量时"),
+enum class RemoteQuality(private val titleText: StringResource, private val summaryText: StringResource) {
+    AUTO(MR.strings.auto, MR.strings.starts_in_original_quality_if_it),
+    ORIGINAL(MR.strings.always_original, MR.strings.no_conversion_best_quality_if_your_home),
+    SAVER(MR.strings.always_720p_to_save_data, MR.strings.the_pc_converts_to_720p_about_2_5_mbps);
+
+    val title get() = tr(titleText)
+    val summary get() = tr(summaryText)
 }
 
 /** 外观 */
-enum class ThemeMode(val title: String) {
-    DARK("深色"), LIGHT("浅色"), SYSTEM("跟随系统")
+enum class ThemeMode(private val titleText: StringResource) {
+    DARK(MR.strings.dark), LIGHT(MR.strings.light), SYSTEM(MR.strings.follow_system);
+
+    val title get() = tr(titleText)
 }
 
 /** 播放方式：界面上是一个按钮轮着切换。名字会存盘，不要改 */
-enum class PlayMode(val title: String, val shuffle: Boolean, val repeat: Repeat) {
-    SEQUENTIAL("顺序播放", false, Repeat.OFF),
-    LOOP_ALL("列表循环", false, Repeat.ALL),
-    LOOP_ONE("单个循环", false, Repeat.ONE),
-    SHUFFLE("随机播放", true, Repeat.ALL);
+enum class PlayMode(private val titleText: StringResource, val shuffle: Boolean, val repeat: Repeat) {
+    SEQUENTIAL(MR.strings.play_in_order, false, Repeat.OFF),
+    LOOP_ALL(MR.strings.repeat_all, false, Repeat.ALL),
+    LOOP_ONE(MR.strings.repeat_one, false, Repeat.ONE),
+    SHUFFLE(MR.strings.shuffle, true, Repeat.ALL);
+
+    val title get() = tr(titleText)
 
     companion object {
         fun of(q: PlayQueue<*>) = if (q.shuffle) SHUFFLE else entries.first { !it.shuffle && it.repeat == q.repeat }
@@ -43,8 +54,10 @@ enum class PlayMode(val title: String, val shuffle: Boolean, val repeat: Repeat)
 }
 
 /** 放视频时屏幕的方向 */
-enum class VideoOrientation(val title: String) {
-    FOLLOW("跟随手机"), AUTO("按视频自动"), PORTRAIT("固定竖屏"), LANDSCAPE("固定横屏")
+enum class VideoOrientation(private val titleText: StringResource) {
+    FOLLOW(MR.strings.follow_the_phone), AUTO(MR.strings.match_the_video), PORTRAIT(MR.strings.always_portrait), LANDSCAPE(MR.strings.always_landscape);
+
+    val title get() = tr(titleText)
 }
 
 /** 用 SharedPreferences 保存的设置，每项都暴露为 StateFlow 供界面观察。 */

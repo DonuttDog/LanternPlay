@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.ThinSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,15 +67,15 @@ fun MenuTop(title: String, subtitle: String, marked: Boolean, onBack: () -> Unit
             .statusBarsPadding().padding(horizontal = Dimens.xs, vertical = Dimens.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = MaterialTheme.colorScheme.onSurface) }
+        IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back), tint = MaterialTheme.colorScheme.onSurface) }
         Column(Modifier.weight(1f).padding(horizontal = Dimens.xs)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        IconButton(onSearch) { Icon(Icons.Rounded.Search, "在书里搜索", tint = MaterialTheme.colorScheme.onSurface) }
+        IconButton(onSearch) { Icon(Icons.Rounded.Search, tr(MR.strings.search_in_this_book), tint = MaterialTheme.colorScheme.onSurface) }
         IconButton(onMark) {
             Icon(
-                if (marked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, if (marked) "去掉这页的书签" else "给这页加书签",
+                if (marked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, if (marked) tr(MR.strings.remove_the_bookmark_on_this_page) else tr(MR.strings.bookmark_this_page),
                 tint = if (marked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -100,25 +101,25 @@ fun MenuBottom(
             .navigationBarsPadding().padding(start = Dimens.sm, end = Dimens.sm, top = Dimens.lg, bottom = Dimens.sm),
     ) {
         Row(Modifier.padding(horizontal = Dimens.md)) {
-            Text("${shown + 1} / $pages 页", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("全书 ${percent(fraction)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(MR.strings.page_of, shown + 1, pages), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(MR.strings.of_the_book, percent(fraction)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ onChapter(-1) }, enabled = hasPrev) { Icon(Icons.Rounded.SkipPrevious, "上一章") }
+            IconButton({ onChapter(-1) }, enabled = hasPrev) { Icon(Icons.Rounded.SkipPrevious, tr(MR.strings.previous_chapter)) }
             ThinSlider(
-                dragging ?: page.toFloat(), { dragging = it }, Modifier.weight(1f).semantics { contentDescription = "本章进度" },
+                dragging ?: page.toFloat(), { dragging = it }, Modifier.weight(1f).semantics { contentDescription = tr(MR.strings.position_in_this_chapter) },
                 enabled = pages > 1, valueRange = 0f..(pages - 1).coerceAtLeast(1).toFloat(),
                 onValueChangeFinished = { dragging?.let { onPage(it.roundToInt()) }; dragging = null },
             )
-            IconButton({ onChapter(1) }, enabled = hasNext) { Icon(Icons.Rounded.SkipNext, "下一章") }
+            IconButton({ onChapter(1) }, enabled = hasNext) { Icon(Icons.Rounded.SkipNext, tr(MR.strings.next_chapter)) }
         }
         Row(Modifier.fillMaxWidth().padding(top = Dimens.xs)) {
-            MenuButton(Icons.AutoMirrored.Rounded.FormatListBulleted, "目录", Modifier.weight(1f).tag("novel-toc"), onClick = onToc)
-            MenuButton(Icons.Rounded.TextFields, "排版", Modifier.weight(1f), onClick = onStyle)
-            MenuButton(Icons.Rounded.Headphones, "听书", Modifier.weight(1f).tag("novel-listen"), on = listening, onClick = onListen)
-            MenuButton(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, if (dark) "白天" else "夜间", Modifier.weight(1f), onClick = onNight)
-            if (onEncoding != null) MenuButton(Icons.Rounded.Translate, "编码", Modifier.weight(1f), onClick = onEncoding)
-            MenuButton(Icons.Rounded.MoreHoriz, "更多", Modifier.weight(1f).tag("novel-more"), onClick = onMore)
+            MenuButton(Icons.AutoMirrored.Rounded.FormatListBulleted, tr(MR.strings.contents), Modifier.weight(1f).tag("novel-toc"), onClick = onToc)
+            MenuButton(Icons.Rounded.TextFields, tr(MR.strings.layout), Modifier.weight(1f), onClick = onStyle)
+            MenuButton(Icons.Rounded.Headphones, tr(MR.strings.read_aloud), Modifier.weight(1f).tag("novel-listen"), on = listening, onClick = onListen)
+            MenuButton(if (dark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, if (dark) tr(MR.strings.day) else tr(MR.strings.night), Modifier.weight(1f), onClick = onNight)
+            if (onEncoding != null) MenuButton(Icons.Rounded.Translate, tr(MR.strings.encoding), Modifier.weight(1f), onClick = onEncoding)
+            MenuButton(Icons.Rounded.MoreHoriz, tr(MR.strings.more), Modifier.weight(1f).tag("novel-more"), onClick = onMore)
         }
     }
 }

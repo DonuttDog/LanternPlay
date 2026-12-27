@@ -1,5 +1,6 @@
 package app.remoteplayer.update
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.SaidException
 import app.remoteplayer.util.Said
 import android.content.Context
@@ -95,7 +96,7 @@ object Updater {
                 if (!silent) api.connection.reconnect()
                 withContext(Dispatchers.IO) {
                     api.client.newCall(Request.Builder().url(api.appLatestUrl(current.substringBefore('-'))).build()).execute().use { r ->
-                        if (!r.isSuccessful) throw SaidException("电脑端服务版本太旧，不支持更新（HTTP ${r.code}）")
+                        if (!r.isSuccessful) throw SaidException(tr(MR.strings.app_on_the_pc_is_too_old_for_updates, r.code))
                         api.json.decodeFromString<AppRelease>(r.body.string())
                     }
                 }
@@ -119,7 +120,7 @@ object Updater {
                 else -> UpdateState.UpToDate(current)
             }
         } catch (e: Exception) {
-            _state.value = if (silent) UpdateState.Idle else UpdateState.Failed(e.message ?: "检查更新失败")
+            _state.value = if (silent) UpdateState.Idle else UpdateState.Failed(e.message ?: tr(MR.strings.couldnt_check_for_updates))
         }
     }
 
@@ -147,12 +148,12 @@ object Updater {
             val (client, url) = if (rel.url.isNotEmpty()) github to rel.url else api.client to api.appDownloadUrl()
             withContext(Dispatchers.IO) {
                 fetch(client, url, out, rel, rel.size, note)
-                if (!cancelDownload && rel.sha256.isNotEmpty() && ApkPatch.sha256(out) != rel.sha256) error("下载的安装包校验不对，请重新检查更新")
+                if (!cancelDownload && rel.sha256.isNotEmpty() && ApkPatch.sha256(out) != rel.sha256) error(tr(MR.strings.the_downloaded_package_failed))
             }
             if (cancelDownload) { out.delete(); _state.value = UpdateState.Idle; return }
             ready(context, rel, out)
         } catch (e: Exception) {
-            _state.value = UpdateState.Failed(e.message ?: "下载失败")
+            _state.value = UpdateState.Failed(e.message ?: tr(MR.strings.download_failed))
         }
     }
 
@@ -182,7 +183,7 @@ object Updater {
     /** 下载到 [out]，边下边报进度；被取消时提前返回，由调用方看 [cancelDownload] */
     private fun fetch(client: okhttp3.OkHttpClient, url: String, out: File, rel: AppRelease, size: Long, note: String) {
         client.newCall(Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
-            if (!r.isSuccessful) error("下载失败（HTTP ${r.code}）")
+            if (!r.isSuccessful) error(tr(MR.strings.download_failed_http, r.code))
             val total = r.body.contentLength().takeIf { it > 0 } ?: size
             var done = 0L
             var lastReport = 0L
@@ -202,11 +203,11 @@ object Updater {
                     }
                 }
             }
-            if (size > 0 && done != size) error("下载不完整，请重试")
+            if (size > 0 && done != size) error(tr(MR.strings.the_download_is_incomplete_please_try))
         }
     }
 
-    private const val PATCH_FAILED = "增量更新没成功，改为下载完整安装包"
+    private val PATCH_FAILED get() = tr(MR.strings.the_small_update_didnt_work_so_the_full)
 
     /** Android 8+ 需要用户在系统设置里允许本 App「安装未知应用」 */
     fun canInstall(context: Context): Boolean =
@@ -264,7 +265,7 @@ object Updater {
         delay(SAVE_MS)
         if (!r.file.exists()) { // 刚清过缓存
             pending = null
-            _state.value = if (inForeground()) UpdateState.Failed("下载好的安装包已被清掉，请重新检查更新") else UpdateState.Idle
+            _state.value = if (inForeground()) UpdateState.Failed(tr(MR.strings.the_downloaded_package_was_removed)) else UpdateState.Idle
             return
         }
         // 用户正看着：换好后重新打开。已经离开了就不跳出来
@@ -320,9 +321,9 @@ object Updater {
     /** GitHub 上最新 Release 里的 .apk */
     private suspend fun githubLatest(): AppRelease = withContext(Dispatchers.IO) {
         github.newCall(Request.Builder().url(GITHUB_LATEST).header("User-Agent", UA).header("Accept", "application/vnd.github+json").build()).execute().use { r ->
-            if (r.code == 404) error("GitHub 上没找到可下载的版本")
-            if (!r.isSuccessful) error("查询 GitHub 失败（HTTP ${r.code}）")
-            parseGithubRelease(r.body.string()) ?: error("GitHub 上最新的版本里没有安装包")
+            if (r.code == 404) error(tr(MR.strings.no_downloadable_version_found_on_github))
+            if (!r.isSuccessful) error(tr(MR.strings.couldnt_check_github_http, r.code))
+            parseGithubRelease(r.body.string()) ?: error(tr(MR.strings.the_latest_version_on_github_has_no))
         }
     }
 
@@ -339,8 +340,8 @@ object Updater {
 
     /** 问电脑失败时给用户看的话（纯函数，便于测试） */
     fun pcFailure(e: Throwable): String = when (e) {
-        is app.remoteplayer.net.OfflineException -> "连不上电脑，没法检查更新：${e.message}"
-        else -> (e as? Said)?.takeIf { it.said }?.message ?: "连不上电脑，没法检查更新（${e.message ?: e.javaClass.simpleName}）"
+        is app.remoteplayer.net.OfflineException -> tr(MR.strings.cant_check_for_updates_because_the_pc, e.message)
+        else -> (e as? Said)?.takeIf { it.said }?.message ?: tr(MR.strings.cant_check_for_updates_because_the_pc_2, e.message ?: e.javaClass.simpleName)
     }
 
     /** "0.10.0" > "0.9.2"：逐段按数字比较 */

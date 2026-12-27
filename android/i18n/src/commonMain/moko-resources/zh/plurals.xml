@@ -54,4 +54,97 @@
     <plurals name="new_episodes">
         <item quantity="other">新加 %1$s 集</item>
     </plurals>
+    <plurals name="downloading_files">
+        <item quantity="other">正在下载 %1$s 个文件</item>
+    </plurals>
+    <plurals name="channels">
+        <item quantity="other">%1$s 声道</item>
+    </plurals>
+    <plurals name="playback_stops_in_minutes">
+        <item quantity="other">%1$s 分钟后停止播放</item>
+    </plurals>
+    <plurals name="files_free_on_this_phone">
+        <item quantity="other">%1$s 个文件 · %2$s · 手机还剩 %3$s</item>
+    </plurals>
+    <plurals name="deleted_downloads">
+        <item quantity="other">已删除 %1$s 个下载</item>
+    </plurals>
+    <plurals name="all_downloaded_files_on_this_phone_will">
+        <item quantity="other">手机上下载的 %1$s 个文件都会删掉（%2$s），电脑上的不受影响。</item>
+    </plurals>
+    <plurals name="following_episodes_ready">
+        <item quantity="other">追剧中（备好 %1$s 集）</item>
+    </plurals>
+    <plurals name="files_2">
+        <item quantity="other">%1$s 个文件</item>
+    </plurals>
+    <plurals name="following_the_next_episodes_will_always">
+        <item quantity="other">追剧中：手机上会一直备好接下来的 %1$s 集</item>
+    </plurals>
+    <plurals name="downloading_files_2">
+        <item quantity="other">已加入下载：%1$s 个文件</item>
+    </plurals>
+    <plurals name="episodes_first">
+        <item quantity="other">先下 %1$s 集：%2$s</item>
+    </plurals>
+    <plurals name="files_on_this_phone_will_be_deleted_the">
+        <item quantity="other">手机上的 %1$s 个文件会删掉（%2$s），电脑上的不受影响。</item>
+    </plurals>
+    <plurals name="wrong_pin_tries_left">
+        <item quantity="other">密码不对，还可以再试 %1$s 次</item>
+    </plurals>
+    <plurals name="too_many_wrong_tries_try_again_in">
+        <item quantity="other">输错太多次，请 %1$s 秒后再试</item>
+    </plurals>
+    <plurals name="back_seconds">
+        <item quantity="other">后退 %1$s 秒</item>
+    </plurals>
+    <plurals name="forward_seconds">
+        <item quantity="other">前进 %1$s 秒</item>
+    </plurals>
+    <plurals name="forward_seconds_2">
+        <item quantity="other">快进 %1$s 秒</item>
+    </plurals>
+    <plurals name="pictures_2">
+        <item quantity="other">%1$s 张</item>
+    </plurals>
+    <plurals name="more_info_text_files">
+        <item quantity="other">另有 %1$s 个说明类文本</item>
+    </plurals>
+    <plurals name="books_here_arent_shown">
+        <item quantity="other">这里有 %1$s 本小说没有显示</item>
+    </plurals>
+    <plurals name="finished_pictures">
+        <item quantity="other">看完了，共 %1$s 张</item>
+    </plurals>
+    <plurals name="following_episodes_ready_settings">
+        <item quantity="other">追剧中（备好 %1$s 集）· 设置…</item>
+    </plurals>
+    <plurals name="hidden_libraries_tap_to_unlock">
+        <item quantity="other">%1$s 个库已隐藏，点此解锁</item>
+    </plurals>
+    <plurals name="public_addresses_known">
+        <item quantity="other">已知公网地址 %1$s 个</item>
+    </plurals>
+    <plurals name="imported_rules">
+        <item quantity="other">导入了 %1$s 条</item>
+    </plurals>
+    <plurals name="exported_rules">
+        <item quantity="other">导出了 %1$s 条</item>
+    </plurals>
+    <plurals name="found_times_in_this_book_they_will_be">
+        <item quantity="other">这本书里有 %1$s 处，会删掉</item>
+    </plurals>
+    <plurals name="found_times_in_this_book">
+        <item quantity="other">这本书里有 %1$s 处</item>
+    </plurals>
+    <plurals name="all_rules_will_be_deleted_you_can">
+        <item quantity="other">%1$s 条都会删掉，可以先导出留一份。</item>
+    </plurals>
+    <plurals name="rules">
+        <item quantity="other">%1$s 条</item>
+    </plurals>
+    <plurals name="characters">
+        <item quantity="other">%1$s 字</item>
+    </plurals>
 </resources>

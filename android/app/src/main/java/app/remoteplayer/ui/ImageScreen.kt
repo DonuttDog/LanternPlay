@@ -126,6 +126,7 @@ import app.remoteplayer.data.FileEntry
 import app.remoteplayer.data.MediaType
 import app.remoteplayer.data.Root
 import app.remoteplayer.data.only
+import app.remoteplayer.i18n.*
 import app.remoteplayer.net.Route
 import app.remoteplayer.net.SmallImages
 import app.remoteplayer.storage.External
@@ -200,9 +201,9 @@ fun ImageScreen(root: Root, path: String, onBack: () -> Unit) {
         value = try {
             if (External.isExternal(root.key)) listOf(External.describe(ctx, android.net.Uri.parse(path)))
             else app.repo.list(root, folder).items.only(MediaType.IMAGE)
-                .also { l -> if (l.none { it.path == path }) error = "图片已不存在" }
+                .also { l -> if (l.none { it.path == path }) error = tr(MR.strings.this_picture_no_longer_exists) }
         } catch (e: Exception) {
-            error = Errors.friendly(e, "加载失败"); emptyList()
+            error = Errors.friendly(e, tr(MR.strings.couldnt_load)); emptyList()
         }
     }
     DarkBars()
@@ -214,7 +215,7 @@ fun ImageScreen(root: Root, path: String, onBack: () -> Unit) {
                     if (!root.isLocal) app.api.connection.invalidate()
                     attempt++
                 }
-                IconButton(onBack, Modifier.statusBarsPadding()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = Overlay.content) }
+                IconButton(onBack, Modifier.statusBarsPadding()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back), tint = Overlay.content) }
             }
             images.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Overlay.content, strokeWidth = 3.dp)
             else -> Viewer(root, folder, images, images.indexOfFirst { it.path == path }.coerceAtLeast(0), onBack)
@@ -226,9 +227,9 @@ fun ImageScreen(root: Root, path: String, onBack: () -> Unit) {
 private fun Failed(reason: String, modifier: Modifier = Modifier, onRetry: () -> Unit) {
     Column(modifier.padding(Dimens.xxl), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Rounded.BrokenImage, null, Modifier.size(Dimens.iconLg), tint = Overlay.contentDim)
-        Text("打不开这张图片", Modifier.padding(top = Dimens.md), color = Overlay.content, style = MaterialTheme.typography.titleMedium)
+        Text(tr(MR.strings.cant_open_this_picture), Modifier.padding(top = Dimens.md), color = Overlay.content, style = MaterialTheme.typography.titleMedium)
         Text(reason, Modifier.padding(top = Dimens.xs), color = Overlay.contentDim, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-        FilledTonalButton(onRetry, Modifier.padding(top = Dimens.lg), colors = ButtonDefaults.filledTonalButtonColors(containerColor = Overlay.chip, contentColor = Overlay.content)) { Text("重试") }
+        FilledTonalButton(onRetry, Modifier.padding(top = Dimens.lg), colors = ButtonDefaults.filledTonalButtonColors(containerColor = Overlay.chip, contentColor = Overlay.content)) { Text(tr(MR.strings.retry)) }
     }
 }
 
@@ -333,7 +334,7 @@ private fun Viewer(root: Root, folder: String, images: List<FileEntry>, start: I
     /** 左右翻一张；翻到头了说一声，免得以为没点到 */
     fun turnTo(target: Int, now: Boolean) {
         if (target in images.indices) scope.launch { if (now || t.nav == 0) pager.scrollToPage(target) else pager.animateScrollToPage(target) }
-        else if (!now) AppMessages.show(if (target < 0) "已经是第一张" else "已经是最后一张")
+        else if (!now) AppMessages.show(if (target < 0) tr(MR.strings.this_is_the_first_picture) else tr(MR.strings.this_is_the_last_picture))
     }
     val keysTurn = volumeKeys && many && !(chrome && called) && !menu
     DisposableEffect(keysTurn, vertical) {
@@ -399,7 +400,7 @@ private fun Viewer(root: Root, folder: String, images: List<FileEntry>, start: I
                     .statusBarsPadding().padding(Dimens.xs).padding(bottom = Dimens.lg),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = Overlay.content) }
+                IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back), tint = Overlay.content) }
                 val f = images[at.coerceIn(images.indices)]
                 Column(Modifier.weight(1f).padding(horizontal = Dimens.xs)) {
                     // 一叠图时说是哪一叠，漫画的「002.jpg」没人看；单张时才拿文件名当标题
@@ -409,7 +410,7 @@ private fun Viewer(root: Root, folder: String, images: List<FileEntry>, start: I
                         color = Overlay.contentDim, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (!many) IconButton({ turns[0] = ((turns[0] ?: 0) + 1) % 4; zooms.remove(0) }) { Icon(Icons.AutoMirrored.Rounded.RotateRight, "旋转", tint = Overlay.content) }
+                if (!many) IconButton({ turns[0] = ((turns[0] ?: 0) + 1) % 4; zooms.remove(0) }) { Icon(Icons.AutoMirrored.Rounded.RotateRight, tr(MR.strings.rotate), tint = Overlay.content) }
             }
         }
         if (many) AnimatedVisibility(chrome, Modifier.align(Alignment.BottomCenter), enter = Motion.overlayIn(t), exit = Motion.overlayOut(t)) {
@@ -424,15 +425,15 @@ private fun Viewer(root: Root, folder: String, images: List<FileEntry>, start: I
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = Overlay.chip, contentColor = Overlay.content),
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Undo, null, Modifier.padding(end = Dimens.sm).size(Dimens.iconMd))
-                    Text("回到第 ${before + 1} 张")
+                    Text(tr(MR.strings.back_to_picture, before + 1))
                 }
                 PageSlider(at, images.size, rtl = mode == ReadMode.RTL) { jump(it) }
                 Row(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
                     val m = Modifier.weight(1f)
-                    ViewerAction(Icons.AutoMirrored.Rounded.MenuBook, "阅读方式", m) { menu = true }
+                    ViewerAction(Icons.AutoMirrored.Rounded.MenuBook, tr(MR.strings.reading_mode), m) { menu = true }
                     if (!vertical) {
-                        ViewerAction(Icons.AutoMirrored.Rounded.RotateRight, "旋转", m) { val p = pager.currentPage; turns[p] = ((turns[p] ?: 0) + 1) % 4; zooms.remove(p) }
-                        ViewerAction(if (slide) Icons.Rounded.Pause else Icons.Rounded.Slideshow, if (slide) "停止幻灯片" else "幻灯片", m) { slide = !slide; if (slide) chrome = false }
+                        ViewerAction(Icons.AutoMirrored.Rounded.RotateRight, tr(MR.strings.rotate), m) { val p = pager.currentPage; turns[p] = ((turns[p] ?: 0) + 1) % 4; zooms.remove(p) }
+                        ViewerAction(if (slide) Icons.Rounded.Pause else Icons.Rounded.Slideshow, if (slide) tr(MR.strings.stop_slideshow) else tr(MR.strings.slideshow), m) { slide = !slide; if (slide) chrome = false }
                     }
                 }
             }
@@ -458,7 +459,7 @@ private fun PageSlider(at: Int, count: Int, rtl: Boolean, onJump: (Int) -> Unit)
         label(if (rtl) count else shown + 1, TextAlign.Start, if (rtl) Modifier else Modifier.tag("image-page"))
         ThinSlider(
             dragging ?: at.toFloat(), { dragging = it },
-            Modifier.weight(1f).systemGestureExclusion().graphicsLayer { if (rtl) scaleX = -1f }.semantics { contentDescription = "第几张" },
+            Modifier.weight(1f).systemGestureExclusion().graphicsLayer { if (rtl) scaleX = -1f }.semantics { contentDescription = tr(MR.strings.picture_position) },
             valueRange = 0f..(count - 1).coerceAtLeast(1).toFloat(), onValueChangeFinished = { dragging?.let { onJump(it.roundToInt()) }; dragging = null },
             color = Overlay.accent, rest = Overlay.contentFaint, thumb = Overlay.content,
         )
@@ -481,8 +482,8 @@ private fun ReadModeSheet(mode: ReadMode, tapTurn: Boolean, volumeKeys: Boolean,
     val cs = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Dimens.lg)) {
-            Text("阅读方式", Modifier.padding(horizontal = Dimens.xl), style = MaterialTheme.typography.titleLarge)
-            Text("只对这个文件夹生效", Modifier.padding(horizontal = Dimens.xl), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            Text(tr(MR.strings.reading_mode), Modifier.padding(horizontal = Dimens.xl), style = MaterialTheme.typography.titleLarge)
+            Text(tr(MR.strings.only_applies_to_this_folder), Modifier.padding(horizontal = Dimens.xl), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             Row(Modifier.padding(horizontal = Dimens.xl, vertical = Dimens.lg), horizontalArrangement = Arrangement.spacedBy(Dimens.md)) {
                 ReadMode.entries.forEach { m ->
                     val on = m == mode
@@ -497,9 +498,9 @@ private fun ReadModeSheet(mode: ReadMode, tapTurn: Boolean, volumeKeys: Boolean,
                     }
                 }
             }
-            Text("对所有图片生效", Modifier.padding(horizontal = Dimens.xl).padding(top = Dimens.sm), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-            SwitchRow(null, "点左右两侧翻页", null, tapTurn) { onTapTurn() }
-            SwitchRow(null, "音量键翻页", "音量 - 下一页，音量 + 上一页；点出按钮时仍是调音量", volumeKeys) { onVolume() }
+            Text(tr(MR.strings.applies_to_all_pictures), Modifier.padding(horizontal = Dimens.xl).padding(top = Dimens.sm), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            SwitchRow(null, tr(MR.strings.tap_the_sides_to_turn_pages), null, tapTurn) { onTapTurn() }
+            SwitchRow(null, tr(MR.strings.turn_pages_with_the_volume_keys), tr(MR.strings.volume_down_for_the_next_page_volume_up), volumeKeys) { onVolume() }
         }
     }
 }
@@ -676,7 +677,7 @@ private fun StripImage(root: Root, f: FileEntry, widthPx: Int, ratio: Float?, on
             },
         )
         if (state == 0) CircularProgressIndicator(color = Overlay.content, strokeWidth = 3.dp)
-        if (state == 2) Failed("文件损坏、格式不支持，或者电脑没连上") { attempt++ }
+        if (state == 2) Failed(tr(MR.strings.the_file_is_damaged_its_format_isnt)) { attempt++ }
     }
 }
 
@@ -846,11 +847,11 @@ private fun ImagePage(root: Root, f: FileEntry, px: Int, zoom: ZoomPan, turns: I
             if (state == 0) CircularProgressIndicator(color = Overlay.content, strokeWidth = 3.dp)
         }
         if (wantFull && (sharp == 1 || sharp == 3)) Text(
-            if (sharp == 1) "正在取原图…" else "原图没取到，还原后再放大可以重试",
+            if (sharp == 1) tr(MR.strings.getting_the_original_picture) else tr(MR.strings.couldnt_get_the_original_zoom_out_and),
             Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 72.dp).clip(MaterialTheme.shapes.small).background(Overlay.scrimMedium).padding(horizontal = Dimens.md, vertical = Dimens.xs),
             color = Overlay.content, style = MaterialTheme.typography.labelMedium,
         )
-        if (state == 2) Failed("文件损坏、格式不支持，或者电脑没连上") { attempt++ }
+        if (state == 2) Failed(tr(MR.strings.the_file_is_damaged_its_format_isnt)) { attempt++ }
     }
 }
 
@@ -905,7 +906,7 @@ private fun ImageThumb(root: Root, f: FileEntry, downloaded: Boolean, modifier: 
         }
         SubcomposeAsyncImage(model, f.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, loading = { holder() }, error = { holder() })
         if (downloaded && !root.isLocal) Icon(
-            Icons.Rounded.DownloadDone, "已下载到手机",
+            Icons.Rounded.DownloadDone, tr(MR.strings.downloaded_to_this_phone),
             Modifier.align(Alignment.BottomEnd).padding(3.dp).size(16.dp).clip(MaterialTheme.shapes.extraSmall).background(Overlay.scrimMedium).padding(1.dp),
             tint = Overlay.content,
         )

@@ -5,6 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdaterTest {
+    init { PhoneTexts.use() }
+
     @Test
     fun versionCompare() {
         val u = app.remoteplayer.update.Updater

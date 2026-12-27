@@ -1,5 +1,7 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.i18n.*
+import app.remoteplayer.text.wordsLocale
 import app.remoteplayer.util.Said
 import android.content.Context
 import android.os.Bundle
@@ -54,7 +56,7 @@ internal class SpeechEngine(private val context: Context) {
         val t = TextToSpeech(context) { ready.complete(it) }
         var done = false
         try {
-            if (withTimeoutOrNull(CONNECT_MS) { ready.await() } != TextToSpeech.SUCCESS) throw SpeechProblem("手机上没有能用的语音引擎，请在系统的「文字转语音」设置里选一个")
+            if (withTimeoutOrNull(CONNECT_MS) { ready.await() } != TextToSpeech.SUCCESS) throw SpeechProblem(tr(MR.strings.this_phone_has_no_usable_speech_engine))
             withContext(Dispatchers.IO) { pick(t) }
             t.setOnUtteranceProgressListener(listener)
             tts = t
@@ -73,7 +75,7 @@ internal class SpeechEngine(private val context: Context) {
         val now = runCatching { t.voice }.getOrNull()?.locale
         if (now != null && now.language in CHINESE) return
         if (t.setLanguage(Locale.CHINA) < TextToSpeech.LANG_AVAILABLE && now != null)
-            throw SpeechProblem("语音引擎里没有中文，请在系统的「文字转语音」设置里下载中文语音，或换一个引擎")
+            throw SpeechProblem(tr(MR.strings.the_speech_engine_has_no_chinese_voice))
     }
 
     /** 能选的中文、英文声音；没下载的不列 */
@@ -85,9 +87,10 @@ internal class SpeechEngine(private val context: Context) {
             .groupBy { it.locale }.entries
             .sortedWith(compareBy({ it.key.language !in CHINESE }, { it.key.toString() }))
             .flatMap { (where, list) ->
-                val name = where.getDisplayName(Locale.CHINA)
+                val name = where.getDisplayName(wordsLocale())
                 list.sortedWith(compareBy<Voice>({ it.isNetworkConnectionRequired }, { -it.quality }, { it.name })).mapIndexed { i, v ->
-                    SpeechVoice(v.name, (if (list.size > 1) "$name ${i + 1}" else name) + if (v.isNetworkConnectionRequired) "（联网）" else "")
+                    val title = if (list.size > 1) "$name ${i + 1}" else name
+                    SpeechVoice(v.name, if (v.isNetworkConnectionRequired) tr(MR.strings.online, title) else title)
                 }
             }
     }
@@ -102,10 +105,10 @@ internal class SpeechEngine(private val context: Context) {
             close()
             if (last) throw SpeechProblem(
                 when (code) {
-                    TextToSpeech.ERROR_NETWORK, TextToSpeech.ERROR_NETWORK_TIMEOUT -> "这个声音要联网，现在连不上"
-                    TextToSpeech.ERROR_NOT_INSTALLED_YET -> "这个声音还没下载好"
-                    TIMEOUT -> "语音引擎没有反应"
-                    else -> "语音引擎出错了"
+                    TextToSpeech.ERROR_NETWORK, TextToSpeech.ERROR_NETWORK_TIMEOUT -> tr(MR.strings.this_voice_needs_the_internet_which)
+                    TextToSpeech.ERROR_NOT_INSTALLED_YET -> tr(MR.strings.this_voice_hasnt_finished_downloading)
+                    TIMEOUT -> tr(MR.strings.the_speech_engine_isnt_responding)
+                    else -> tr(MR.strings.the_speech_engine_ran_into_an_error)
                 },
             )
         }

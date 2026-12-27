@@ -3,6 +3,7 @@ package app.remoteplayer.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.Errors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -77,9 +78,9 @@ fun ConnectScreen(onPaired: () -> Unit, onLocalOnly: () -> Unit = {}) {
             ) {
                 BrandMark(56.dp)
                 Column {
-                    Text("连接你的电脑", style = MaterialTheme.typography.headlineMedium)
+                    Text(tr(MR.strings.connect_to_your_pc), style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "手机和电脑连同一个 Wi-Fi，电脑上开着留灯。选中电脑后输入配对码，只要配对一次。",
+                        tr(MR.strings.connect_your_phone_and_pc_to_the_same),
                         Modifier.padding(top = Dimens.sm), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -99,19 +100,19 @@ fun ConnectScreen(onPaired: () -> Unit, onLocalOnly: () -> Unit = {}) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = Dimens.lg, end = Dimens.xs), verticalAlignment = Alignment.CenterVertically) {
                         if (scanning) CircularProgressIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, strokeWidth = 2.dp)
                         Text(
-                            when { scanning -> "正在找电脑…"; found.isEmpty() -> "没找到电脑。看看电脑上的留灯开了没有，或者在下面填地址"; else -> "不是这台？" },
+                            when { scanning -> tr(MR.strings.looking_for_your_pc); found.isEmpty() -> tr(MR.strings.no_pc_found_check_that_app_is_running); else -> tr(MR.strings.not_this_one) },
                             Modifier.padding(start = if (scanning) Dimens.md else 0.dp).padding(vertical = Dimens.md).weight(1f),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (!scanning) TextButton(onClick = { scan() }) { Text("重新找", color = MaterialTheme.colorScheme.onSurface) }
+                        if (!scanning) TextButton(onClick = { scan() }) { Text(tr(MR.strings.search_again), color = MaterialTheme.colorScheme.onSurface) }
                     }
                 }
                 OutlinedTextField(
                     manual, { manual = it }, Modifier.fillMaxWidth().tag("connect-address"), singleLine = true,
-                    label = { Text("电脑地址") },
-                    placeholder = { Text("例如 192.168.1.5") },
+                    label = { Text(tr(MR.strings.pc_address)) },
+                    placeholder = { Text(tr(MR.strings.for_example_192_168_1_5)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    isError = error != null, supportingText = { Text(error ?: "在电脑右下角留灯图标的菜单里能看到") },
+                    isError = error != null, supportingText = { Text(error ?: tr(MR.strings.youll_find_it_in_the_menu_of_the_app)) },
                 )
                 Button(
                     enabled = !connecting && manual.isNotBlank(),
@@ -125,17 +126,17 @@ fun ConnectScreen(onPaired: () -> Unit, onLocalOnly: () -> Unit = {}) {
                                 val info = app.api.info(u)
                                 target = FoundServer(info.name, u)
                             } catch (e: Exception) {
-                                error = Errors.friendly(e, "连接失败")
+                                error = Errors.friendly(e, tr(MR.strings.connection_failed_2))
                             }
                             connecting = false
                         }
                     },
                     modifier = Modifier.fillMaxWidth().tag("connect-go"),
-                ) { Text(if (connecting) "连接中…" else "连接") }
+                ) { Text(if (connecting) tr(MR.strings.connecting_2) else tr(MR.strings.connect)) }
                 TextButton(
                     onClick = { app.settings.localOnly.set(true); onLocalOnly() },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("先不连，只用手机上的文件夹", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                ) { Text(tr(MR.strings.skip_for_now_and_use_folders_on_this), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }
@@ -165,14 +166,14 @@ private fun PairDialog(server: FoundServer, onDismiss: () -> Unit, onPaired: (St
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Computer, null) },
-        title = { Text("输入配对码") },
+        title = { Text(tr(MR.strings.enter_the_pairing_code)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                Text("配对码在电脑「${server.name}」右下角托盘图标的菜单里。")
+                Text(tr(MR.strings.the_code_is_in_the_menu_of_the_tray, server.name))
                 OutlinedTextField(
                     code, { if (it.length <= 6) code = it.filter(Char::isDigit) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().focusRequester(focus).tag("pair-code"),
-                    label = { Text("6 位数字") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    label = { Text(tr(MR.strings.n6_digits)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     isError = error != null, supportingText = error?.let { { Text(it) } },
                 )
             }
@@ -181,11 +182,11 @@ private fun PairDialog(server: FoundServer, onDismiss: () -> Unit, onPaired: (St
             TextButton(modifier = Modifier.tag("pair-go"), enabled = code.length == 6 && !busy, onClick = {
                 scope.launch {
                     busy = true; error = null
-                    try { onPaired(app.api.pair(server.url, code)) } catch (e: Exception) { error = Errors.friendly(e, "配对失败，请检查配对码") }
+                    try { onPaired(app.api.pair(server.url, code)) } catch (e: Exception) { error = Errors.friendly(e, tr(MR.strings.pairing_failed_check_the_code)) }
                     busy = false
                 }
-            }) { Text("配对") }
+            }) { Text(tr(MR.strings.pair)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }

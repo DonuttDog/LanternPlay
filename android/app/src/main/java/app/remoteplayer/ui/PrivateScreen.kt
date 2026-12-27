@@ -1,5 +1,6 @@
 package app.remoteplayer.ui
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.components.IconTile
 import app.remoteplayer.ui.components.iconOf
 import androidx.compose.material.icons.rounded.MoreVert
@@ -81,7 +82,7 @@ import kotlinx.coroutines.launch
 /** 没展开时「最近」列几条、「书架」列几本 */
 private const val FEW_RECENTS = 5
 private const val FEW_BOOKS = 6
-private val TABS = listOf("继续", "最近", "书架")
+private val TABS get() = listOf(tr(MR.strings.continue_), tr(MR.strings.recent), tr(MR.strings.bookshelf))
 
 /**
  * 私密页：私密库的继续、最近、书架、各个库、收藏和下载都在这里，首页上一样都不出现。
@@ -132,17 +133,17 @@ fun PrivateScreen(nav: NavHostController) {
 
     Scaffold(
         topBar = {
-            AppTopBar("私密库", onBack = { nav.popBackStack() }, actions = {
+            AppTopBar(tr(MR.strings.private_libraries), onBack = { nav.popBackStack() }, actions = {
                 Box {
                     var open by remember { mutableStateOf(false) }
-                    IconButton(onClick = { open = true }) { Icon(Icons.Rounded.DeleteSweep, "清除私密库的记录") }
+                    IconButton(onClick = { open = true }) { Icon(Icons.Rounded.DeleteSweep, tr(MR.strings.clear_private_history)) }
                     DropdownMenu(open, { open = false }) {
-                        DropdownMenuItem({ Text("清空「继续」") }, { open = false; confirm = "continue" }, enabled = going.isNotEmpty())
-                        DropdownMenuItem({ Text("清空「最近」") }, { open = false; confirm = "recents" }, enabled = recents.isNotEmpty())
-                        DropdownMenuItem({ Text("清除全部记录") }, { open = false; confirm = "all" })
+                        DropdownMenuItem({ Text(tr(MR.strings.clear_continue)) }, { open = false; confirm = "continue" }, enabled = going.isNotEmpty())
+                        DropdownMenuItem({ Text(tr(MR.strings.clear_recent)) }, { open = false; confirm = "recents" }, enabled = recents.isNotEmpty())
+                        DropdownMenuItem({ Text(tr(MR.strings.clear_all_history)) }, { open = false; confirm = "all" })
                     }
                 }
-                IconButton(onClick = { app.privacy.lock(); AppMessages.show("已锁上") }, Modifier.tag("private-lock")) { Icon(Icons.Rounded.Lock, "锁上") }
+                IconButton(onClick = { app.privacy.lock(); AppMessages.show(tr(MR.strings.locked)) }, Modifier.tag("private-lock")) { Icon(Icons.Rounded.Lock, tr(MR.strings.lock_2)) }
             })
         },
         bottomBar = { MiniPlayer(onOpen = { nav.openPlayer() }) },
@@ -158,67 +159,67 @@ fun PrivateScreen(nav: NavHostController) {
                     Segments(TABS, tab, Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm).tag("private-tabs")) { tab = it }
                 }
                 if (!none) when (tab) {
-                    0 -> if (going.isEmpty()) item(key = "ge", span = full) { Hint("看到一半的会出现在这里。") } else item(key = "going", span = full) {
+                    0 -> if (going.isEmpty()) item(key = "ge", span = full) { Hint(tr(MR.strings.things_youve_started_show_up_here)) } else item(key = "going", span = full) {
                         // 刚看过的排到最前时回到开头，不停在原来那张上
                         val row = rememberLazyListState()
                         LaunchedEffect(going.first().key) { row.scrollToItem(0) }
                         LazyRow(state = row, contentPadding = PaddingValues(horizontal = Dimens.lg), horizontalArrangement = Arrangement.spacedBy(Dimens.md)) {
                             items(going, key = { "${it.type}:${it.key}" }) { i ->
                                 ItemCard(i, i.noteIn(store.history), Modifier.width(widthAt(CONTINUE_HEIGHT, i.type)), thumbs, onClick = { open(i.root, i.path, i.type) }) {
-                                    menu = ItemActions(i.title, i.root, i.path, i.type, "从「继续」移除（进度留着）") { app.privateStore.removeContinue(i.key) }
+                                    menu = ItemActions(i.title, i.root, i.path, i.type, tr(MR.strings.remove_from_continue_keeps_your)) { app.privateStore.removeContinue(i.key) }
                                 }
                             }
                         }
                     }
                     1 -> if (!priv.allows(PrivateAllow.HISTORY)) item(key = "roff", span = full) {
                         Column(Modifier.padding(horizontal = Dimens.lg)) {
-                            Text("没有记录最近看过的", style = MaterialTheme.typography.bodyMedium)
-                            TextButton(onClick = { app.privateActions.setAllowed(PrivateAllow.HISTORY, true) }, contentPadding = PaddingValues(0.dp)) { Text("开始记（只在这一页显示）", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            Text(tr(MR.strings.recently_viewed_items_arent_recorded), style = MaterialTheme.typography.bodyMedium)
+                            TextButton(onClick = { app.privateActions.setAllowed(PrivateAllow.HISTORY, true) }, contentPadding = PaddingValues(0.dp)) { Text(tr(MR.strings.start_recording_only_shown_on_this_page), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
-                    } else if (recents.isEmpty()) item(key = "re", span = full) { Hint("看过、听过的会出现在这里。") } else {
+                    } else if (recents.isEmpty()) item(key = "re", span = full) { Hint(tr(MR.strings.things_youve_watched_or_listened_to)) } else {
                         items(if (allRecents) recents else recents.take(FEW_RECENTS), key = { "r:${it.type}:${it.key}" }, span = { full() }) { r ->
                             RecentRow(r, store, listOf(r.type.title, r.rootRef.title, Format.date(r.time)).joinToString(" · "), thumbs = thumbs, onClick = { open(r.rootRef, r.path, r.type) }) {
-                                menu = ItemActions(r.name, r.rootRef, r.path, r.type, "从「最近」移除") { app.privateStore.removeRecent(r) }
+                                menu = ItemActions(r.name, r.rootRef, r.path, r.type, tr(MR.strings.remove_from_recent)) { app.privateStore.removeRecent(r) }
                             }
                         }
-                        if (recents.size > FEW_RECENTS) item(key = "rm", span = full) { MoreButton(allRecents, "全部 ${recents.size} 条") { allRecents = !allRecents } }
+                        if (recents.size > FEW_RECENTS) item(key = "rm", span = full) { MoreButton(allRecents, tr(MR.strings.show_all, recents.size)) { allRecents = !allRecents } }
                     }
                     else -> {
                         if (shelf.isEmpty()) item(key = "se", span = full) {
-                            Hint("看过的漫画和小说会出现在这里。也可以在私密库的文件夹里长按一本，选「加入书架」。")
+                            Hint(tr(MR.strings.comics_and_books_youve_read_show_up))
                         }
                         itemsIndexed(if (allBooks) shelf else shelf.take(FEW_BOOKS), key = { _, i -> "s:${i.type}:${i.key}" }) { n, i ->
                             // 每格一样宽，两边和标题对齐、中间也隔这么多：越靠右的格子左边留得越少
                             val col = n % columns
                             val sides = PaddingValues(start = Dimens.lg * (columns - col) / columns, end = Dimens.lg * (col + 1) / columns, top = Dimens.xs, bottom = Dimens.xs)
                             ItemCard(i, i.noteIn(store.history), Modifier.padding(sides).fillMaxWidth(), thumbs, onClick = { open(i.root, i.path, i.type) }) {
-                                menu = ItemActions(i.title, i.root, i.path, i.type, "从书架移除") { app.privateStore.removeFromShelf(i.key) }
+                                menu = ItemActions(i.title, i.root, i.path, i.type, tr(MR.strings.remove_from_bookshelf)) { app.privateStore.removeFromShelf(i.key) }
                             }
                         }
-                        if (shelf.size > FEW_BOOKS) item(key = "sm", span = full) { MoreButton(allBooks, "全部 ${shelf.size} 本") { allBooks = !allBooks } }
+                        if (shelf.size > FEW_BOOKS) item(key = "sm", span = full) { MoreButton(allBooks, tr(MR.strings.show_all_2, shelf.size)) { allBooks = !allBooks } }
                     }
                 }
 
-                item(key = "lh", span = full) { SectionHeader("我的私密库") }
-                if (none) item(key = "le", span = full) { Hint("还没有私密库。在首页长按一个媒体库，选「设为私密」。") }
+                item(key = "lh", span = full) { SectionHeader(tr(MR.strings.my_private_libraries)) }
+                if (none) item(key = "le", span = full) { Hint(tr(MR.strings.no_private_libraries_yet_press_and_hold)) }
                 // 不取库里的画面当封面：私密库的东西不进普通的首页缓存，这里只写名字和数量
                 items(pcLibs.map { Root.of(it) to it } + localLibs.mapIndexed { i, c -> c.root to localStats[i] }, key = { "l:" + it.first.key }, span = { full() }) { (r, stats) ->
                     val menuOf = { localLibs.firstOrNull { it.id == r.key }?.let { manage = it } ?: run { privacyFor = r } }
                     MediaRow(
-                        r.title, stats?.let { Format.brief(it) } ?: "本机文件夹",
+                        r.title, stats?.let { Format.brief(it) } ?: tr(MR.strings.folder_on_this_phone),
                         leading = { IconTile(iconOf(stats)) }, onClick = { nav.openFolder(r, "") }, onLongClick = menuOf,
-                        trailing = { IconButton(onClick = menuOf) { Icon(Icons.Rounded.MoreVert, "管理「${r.title}」", tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                        trailing = { IconButton(onClick = menuOf) { Icon(Icons.Rounded.MoreVert, tr(MR.strings.manage, r.title), tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
                     )
                 }
                 if (favorites.isNotEmpty()) {
-                    item(key = "fh", span = full) { SectionHeader("收藏") }
+                    item(key = "fh", span = full) { SectionHeader(tr(MR.strings.favorites)) }
                     items(favorites, key = { "f:${it.root}:${it.path}" }, span = { full() }) { f ->
                         FavoriteRow(f, store, onClick = { if (f.folder) nav.openFolder(f.rootRef, f.path) else openFile(f.rootRef, f.path) })
                     }
                 }
                 if (dls.values.any { priv.isPrivateLibrary(it.root) }) item(key = "dl", span = full) {
                     MediaRow(
-                        "已下载", "$downloaded 个文件", leading = { IconTile(Icons.Rounded.DownloadForOffline) },
+                        tr(MR.strings.downloaded), trn(MR.plurals.files_2, downloaded, downloaded), leading = { IconTile(Icons.Rounded.DownloadForOffline) },
                         onClick = { nav.navigate(Routes.PRIVATE_DOWNLOADS) },
                     )
                 }
@@ -232,18 +233,18 @@ fun PrivateScreen(nav: NavHostController) {
     val dismiss = { confirm = null }
     when (confirm) {
         "continue" -> ConfirmDialog(
-            "清空「继续」？", "只清空这个列表，看到哪里都还记着，再打开会回到这里。普通库的不受影响。", "清空",
+            tr(MR.strings.clear_continue_2), tr(MR.strings.this_only_empties_the_list_your_place), tr(MR.strings.clear_2),
             onConfirm = { app.privateStore.clearContinue(); confirm = null }, onDismiss = dismiss, destructive = true,
         )
         "recents" -> ConfirmDialog(
-            "清空「最近」？", "只清空私密库的这个列表，不影响进度和书架。", "清空",
+            tr(MR.strings.clear_recent_2), tr(MR.strings.this_only_empties_this_list_for_private), tr(MR.strings.clear_2),
             onConfirm = { app.privateStore.clearRecents(); confirm = null }, onDismiss = dismiss, destructive = true,
         )
         "all" -> ConfirmDialog(
-            "清除私密库的全部记录？", "最近看过、所有私密库的播放进度、看到哪里都会清除，书架上只留你手动加的。收藏、下载、书签和文件不受影响，普通库也不受影响。", "清除",
+            tr(MR.strings.clear_all_private_history), tr(MR.strings.recent_items_playback_progress_and), tr(MR.strings.clear),
             onConfirm = {
                 app.privateActions.clearRecords()
-                confirm = null; AppMessages.show("已清除私密库的记录")
+                confirm = null; AppMessages.show(tr(MR.strings.private_history_cleared))
             },
             onDismiss = dismiss, destructive = true,
         )

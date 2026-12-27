@@ -12,6 +12,8 @@ import java.net.SocketTimeoutException
 
 /** 哪些报错原样给用户看，不能靠有没有汉字来定 */
 class ErrorsTest {
+    init { PhoneTexts.use() }
+
     @Test fun saidInAnyLanguage() {
         assertEquals("File not found", Errors.friendly(ApiException(404, "File not found"), "换成这个"))
         assertEquals("文件不存在", Errors.friendly(ApiException(404, "文件不存在"), "换成这个"))

@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.remoteplayer.App
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.NovelSpeech
 import app.remoteplayer.novel.ReaderPage
 import app.remoteplayer.novel.Sentence
@@ -63,40 +64,40 @@ internal fun SpeechContent(speech: NovelSpeech, now: SpeechNow?, onClose: () -> 
     var seen by remember { mutableStateOf(false) }
     LaunchedEffect(now == null) { if (now != null) seen = true else if (seen) onClose() }
     DisposableEffect(speech) { speech.watch(true); onDispose { speech.watch(false) } }
-    PanelTitle("听书", "停止") { speech.stop() }
+    PanelTitle(tr(MR.strings.read_aloud), tr(MR.strings.stop)) { speech.stop() }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Dimens.md)) {
         Text(
-            now?.problem ?: now?.sentence?.text.orEmpty().ifEmpty { "正在准备…" }, Modifier.padding(horizontal = 20.dp).tag("speech-text"), style = MaterialTheme.typography.bodyMedium,
+            now?.problem ?: now?.sentence?.text.orEmpty().ifEmpty { tr(MR.strings.getting_ready) }, Modifier.padding(horizontal = 20.dp).tag("speech-text"), style = MaterialTheme.typography.bodyMedium,
             color = if (now?.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             minLines = 2, maxLines = if (now?.problem != null) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
         )
         Row(Modifier.fillMaxWidth().padding(vertical = Dimens.sm), Arrangement.spacedBy(Dimens.xl, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-            IconButton({ speech.step(-1) }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, "上一段", Modifier.size(34.dp)) }
+            IconButton({ speech.step(-1) }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, tr(MR.strings.previous_paragraph), Modifier.size(34.dp)) }
             FilledIconButton(speech::toggle, Modifier.size(64.dp).tag("speech-toggle"), shape = Pill) {
-                if (now?.waiting == true) CircularProgressIndicator(Modifier.size(Dimens.icon).semantics { contentDescription = "正在准备，点一下暂停" }, color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                else Icon(if (now?.playing == true) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (now?.playing == true) "暂停" else "播放", Modifier.size(36.dp))
+                if (now?.waiting == true) CircularProgressIndicator(Modifier.size(Dimens.icon).semantics { contentDescription = tr(MR.strings.getting_ready_tap_to_pause) }, color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                else Icon(if (now?.playing == true) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (now?.playing == true) tr(MR.strings.pause) else tr(MR.strings.play), Modifier.size(36.dp))
             }
-            IconButton({ speech.step(1) }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, "下一段", Modifier.size(34.dp)) }
+            IconButton({ speech.step(1) }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, tr(MR.strings.next_paragraph), Modifier.size(34.dp)) }
         }
-        ValueSlider("语速", style.speed, 0.5f..3f, 0.1f, { "%.1f×".format(it) }, speech::setSpeed)
-        LabeledRow("定时") {
+        ValueSlider(tr(MR.strings.speed_3), style.speed, 0.5f..3f, 0.1f, { "%.1f×".format(it) }, speech::setSpeed)
+        LabeledRow(tr(MR.strings.timer)) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                Choice(if (sleep.endAt != null) remaining(sleep) else "不定时", !sleep.chapter) { speech.cancelSleep() }
-                Choice("听完这章", sleep.chapter) { speech.sleepAfterChapter() }
-                listOf(15, 30, 45, 60, 90).forEach { m -> Choice("$m 分钟", false) { speech.sleepAfter(m) } }
+                Choice(if (sleep.endAt != null) remaining(sleep) else tr(MR.strings.no_timer), !sleep.chapter) { speech.cancelSleep() }
+                Choice(tr(MR.strings.end_of_this_chapter), sleep.chapter) { speech.sleepAfterChapter() }
+                listOf(15, 30, 45, 60, 90).forEach { m -> Choice(tr(MR.strings.min_2, m), false) { speech.sleepAfter(m) } }
             }
         }
-        if (voices.size > 1) LabeledRow("声音") {
+        if (voices.size > 1) LabeledRow(tr(MR.strings.voice)) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                Choice("跟随系统", voices.none { it.id == style.voice }) { speech.setVoice("") }
+                Choice(tr(MR.strings.same_as_system), voices.none { it.id == style.voice }) { speech.setVoice("") }
                 voices.forEach { v -> Choice(v.label, v.id == style.voice) { speech.setVoice(v.id) } }
             }
         }
         TextButton({
             // 各家手机都有这一页，只是没有公开的常量
             runCatching { ctx.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                .onFailure { AppMessages.show("请在系统设置里搜「文字转语音」") }
-        }, Modifier.padding(horizontal = Dimens.sm)) { Text("系统的语音引擎设置", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                .onFailure { AppMessages.show(tr(MR.strings.search_for_text_to_speech_in_the_system)) }
+        }, Modifier.padding(horizontal = Dimens.sm)) { Text(tr(MR.strings.system_speech_settings), color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -104,7 +105,7 @@ internal fun SpeechContent(speech: NovelSpeech, now: SpeechNow?, onClose: () -> 
 private fun remaining(sleep: SpeechSleep): String {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(sleep) { while (true) { now = System.currentTimeMillis(); delay(1000) } }
-    return "取消 " + Format.time(((sleep.endAt ?: now) - now).coerceAtLeast(0))
+    return tr(MR.strings.cancel_2, Format.time(((sleep.endAt ?: now) - now).coerceAtLeast(0)))
 }
 
 private val ReaderPage.end: TextSpot get() = lines.last().let { TextSpot(it.start.paragraph, it.offsets.last()) }

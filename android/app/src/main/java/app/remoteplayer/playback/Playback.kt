@@ -1,5 +1,7 @@
 package app.remoteplayer.playback
 
+import app.remoteplayer.i18n.*
+import app.remoteplayer.text.wordsLocale
 import app.remoteplayer.data.ProgressSync
 import app.remoteplayer.data.MediaEvents
 import app.remoteplayer.storage.Privacy
@@ -273,7 +275,7 @@ class Playback(
         }
         begin()
         saveQueue()
-        if (before != null) _messages.tryEmit(undo("已换成新列表") { bringBack(before) })
+        if (before != null) _messages.tryEmit(undo(tr(MR.strings.switched_to_a_new_list)) { bringBack(before) })
     }
 
     private fun snapshot() = _ui.value.let { QueueSnapshot(it.queue, it.folderName, position, duration, it.isPlaying) }
@@ -284,7 +286,7 @@ class Playback(
     /** 带「撤销」的提示。中间移除过媒体库就不能撤销了：那个库的文件会带着名字回来，再存进手机里 */
     private fun undo(text: String, back: () -> Unit): Notice {
         val at = removals
-        return Notice.undo(text) { if (removals == at) back() else say("已经不能撤销了") }
+        return Notice.undo(text) { if (removals == at) back() else say(tr(MR.strings.this_cant_be_undone_anymore)) }
     }
 
     /** 回到 [s] 那时候：原来在放就从原来的位置接着放，停着的还停着 */
@@ -337,7 +339,7 @@ class Playback(
         }
         _time.value = PlayTime(from, 0)
         if (!item.isVideo) store.heard(item.root, item.file.path)
-        if (heard != null) _messages.tryEmit(Notice("从 ${Format.time(heard)} 接着放", "从头放") { if (current?.uid == item.uid) seekTo(0) })
+        if (heard != null) _messages.tryEmit(Notice(tr(MR.strings.playing_from, Format.time(heard)), tr(MR.strings.start_over)) { if (current?.uid == item.uid) seekTo(0) })
         loadExtras(item)
         loadJob = scope.launch {
             if (saver) { // 省流：一开始就由电脑转码成 720p / 480p
@@ -345,7 +347,7 @@ class Playback(
                 transcode(item, from, start)
             } else {
                 val m = try { mediaItem(item, repo.streamUri(item.root, item.file.path)) } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                    fail(item, "打不开：${e.message}", gone = e is ApiException); return@launch
+                    fail(item, tr(MR.strings.cant_open, e.message), gone = e is ApiException); return@launch
                 }
                 commit(item, m, from, start)
             }
@@ -499,7 +501,7 @@ class Playback(
                 if (n != null && n.current?.uid != item.uid) { _ui.update { it.copy(queue = n) }; begin(play = false, auto = true); saveQueue() }
             }
             item.isVideo && !_ui.value.autoNext && q.repeat != Repeat.ONE -> player.pause()
-            n == null -> { player.pause(); say("列表放完了") }
+            n == null -> { player.pause(); say(tr(MR.strings.reached_the_end_of_the_list)) }
             // 单个循环：重放当作刚打开，不然紧跟着又报一次「看到 0」，把刚报的「看完」盖掉
             n.current?.uid == item.uid -> { loadedAt = System.currentTimeMillis(); seekTo(0); player.play() }
             else -> go(n, auto = true)
@@ -520,7 +522,7 @@ class Playback(
                 loadJob = scope.launch {
                     api.connection.invalidate()
                     delay(500)
-                    if (api.connection.probe() == null) fail(item, "连不上电脑：${api.connection.lastError.value ?: "网络不通"}", network = true, wait = true)
+                    if (api.connection.probe() == null) fail(item, tr(MR.strings.cant_connect_to_the_pc_2, api.connection.lastError.value ?: tr(MR.strings.network_unavailable)), network = true, wait = true)
                     else if (_ui.value.transcoding) transcode(item, at, play)
                     else restart(item, at, play)
                 }
@@ -530,7 +532,7 @@ class Playback(
     }
 
     private fun useTranscode(item: QueueItem, at: Long) {
-        say("手机无法直接播放，改由电脑转码")
+        say(tr(MR.strings.this_phone_cant_play_it_directly_so_the))
         transcodeDurationMs = duration
         _ui.update { it.copy(transcoding = true) }
         loadJob?.cancel()
@@ -546,7 +548,7 @@ class Playback(
         if (_ui.value.transcoding || tracks.isTypeSupported(C.TRACK_TYPE_VIDEO)) return
         // 现代容器里没有画面轨的，多半本来就只有声音
         if (!tracks.containsType(C.TRACK_TYPE_VIDEO) && Format.ext(item.file.name).lowercase() in setOf("mp4", "m4v", "mov", "mkv", "webm")) return
-        if (item.root.isLocal) say("手机放不了这个视频的画面") else useTranscode(item, position)
+        if (item.root.isLocal) say(tr(MR.strings.this_phone_cant_show_this_videos)) else useTranscode(item, position)
     }
 
     /** 放不了：正看着视频就把原因显示出来，否则跳到下一个。断网时不跳，跳了也一样放不了 */
@@ -554,20 +556,20 @@ class Playback(
         if (current?.uid != item.uid) return
         val told = waitSince > 0
         val waiting = wait && waitForNetwork(item, why)
-        val reason = if (waiting) "$why。网络好了会自己接着放" else why
+        val reason = if (waiting) tr(MR.strings.it_will_continue_when_the_network_is, why) else why
         _ui.update { it.copy(isPlaying = false, buffering = false) }
         if (item.isVideo && (pageVisible || opening)) { _ui.update { it.copy(error = reason) }; return }
         if (network) { if (!told) say(reason); return } // 等网络时会反复试，只说一次
         failures++
-        val cause = if (gone) "文件不存在" else reason
+        val cause = if (gone) tr(MR.strings.file_not_found) else reason
         // 提示可能在锁屏、别的 App 上面弹出来：私密库锁着时不报名字
-        val name = if (privacy.hidden(item.root)) "这一项" else "「${item.title}」"
+        val name = if (privacy.hidden(item.root)) tr(MR.strings.this_item) else tr(MR.strings.text, item.title)
         if (PlayRules.shouldStop(failures, _ui.value.queue.size)) {
             failures = 0
             standBy()
-            say("放不了$name，已停止：$cause")
+            say(tr(MR.strings.cant_play_so_playback_stopped, name, cause))
         } else {
-            say("放不了$name，跳到下一个")
+            say(tr(MR.strings.cant_play_skipping_to_the_next, name))
             go(_ui.value.queue.next(), auto = true)
         }
     }
@@ -645,14 +647,14 @@ class Playback(
         val t = if (audible(q.current)) q else q.skipTo { !it.isVideo }
         _ui.update { it.copy(queue = t ?: q) }
         if (t != null) {
-            if (t.current?.uid != q.current?.uid) say("没开「后台播放视频声音」，跳过了视频")
+            if (t.current?.uid != q.current?.uid) say(tr(MR.strings.skipped_a_video_because_play_video))
             begin(auto = auto)
         } else {
             // 后面只剩视频，又不许在后台放：停在这里，打开播放页时接着放
             standBy()
             loadExtras(q.current)
             pausedByLeaving = true
-            say("轮到视频了，打开播放页接着看")
+            say(tr(MR.strings.a_video_is_next_open_the_player_to_keep))
         }
         saveQueue()
     }
@@ -666,10 +668,10 @@ class Playback(
         val keeps = c.isVideo || LongAudio.isLong(duration)
         when (val p = PlayRules.previous(_ui.value.queue, at, keeps, ProgressPolicy.MIN_MS, restart, ::audible)) {
             is Previous.Go -> go(p.queue)
-            Previous.Blocked -> say("前面都是视频，打开播放页才能看画面")
+            Previous.Blocked -> say(tr(MR.strings.everything_before_this_is_video_open))
             is Previous.Restart -> {
                 seekTo(0)
-                if (p.canReturn) _messages.tryEmit(Notice("从头放", "回到 ${Format.time(at)}") { if (current?.uid == c.uid) seekTo(at) })
+                if (p.canReturn) _messages.tryEmit(Notice(tr(MR.strings.playing_from_the_start), tr(MR.strings.back_to, Format.time(at))) { if (current?.uid == c.uid) seekTo(at) })
             }
         }
     }
@@ -757,7 +759,7 @@ class Playback(
         loadJob = scope.launch {
             // 放的是下载到手机上的：不用找电脑，离线也能重试
             if (!item.root.isLocal && (_ui.value.transcoding || !repo.isDownloaded(item.root, item.file.path))) {
-                if (api.connection.probe() == null) { fail(item, "连不上电脑：${api.connection.lastError.value ?: "网络不通"}", network = true, wait = true); return@launch }
+                if (api.connection.probe() == null) { fail(item, tr(MR.strings.cant_connect_to_the_pc_2, api.connection.lastError.value ?: tr(MR.strings.network_unavailable)), network = true, wait = true); return@launch }
             }
             if (_ui.value.transcoding) transcode(item, at, true) else restart(item, at)
         }
@@ -769,7 +771,7 @@ class Playback(
         val stale = if (uri?.scheme == "file") uri.path?.let { java.io.File(it).exists() } != true else repo.isDownloaded(item.root, item.file.path)
         if (stale) {
             val m = try { mediaItem(item, repo.streamUri(item.root, item.file.path)) } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                fail(item, "打不开：${e.message}", gone = e is ApiException); return
+                fail(item, tr(MR.strings.cant_open, e.message), gone = e is ApiException); return
             }
             commit(item, m, at, play)
         } else { player.prepare(); player.seekTo(at); player.playWhenReady = play }
@@ -799,7 +801,7 @@ class Playback(
     fun setAutoNext(on: Boolean) {
         settings.videoAutoNext.set(on)
         _ui.update { it.copy(autoNext = on) }
-        say(if (on) "播完自动播放下一个" else "播完停止")
+        say(if (on) tr(MR.strings.the_next_one_will_play_automatically) else tr(MR.strings.playback_stops_after_this_one))
     }
 
     fun restartFromBeginning() { seekTo(0); player.play(); _ui.update { it.copy(resume = null) } }
@@ -822,10 +824,10 @@ class Playback(
                     if (!g.isTrackSupported(ti)) continue
                     val f = g.getTrackFormat(ti)
                     val lang = f.language?.takeIf { it.isNotBlank() && it != "und" }
-                        ?.let { Locale.forLanguageTag(it).getDisplayLanguage(Locale.CHINESE).ifBlank { it } }
-                    val extra = if (type == C.TRACK_TYPE_AUDIO) f.channelCount.takeIf { it > 0 }?.let { if (it >= 6) "${it - 1}.1 声道" else if (it == 2) "立体声" else "$it 声道" } else null
+                        ?.let { Locale.forLanguageTag(it).getDisplayLanguage(wordsLocale()).ifBlank { it } }
+                    val extra = if (type == C.TRACK_TYPE_AUDIO) f.channelCount.takeIf { it > 0 }?.let { if (it >= 6) tr(MR.strings.n1_channels, it - 1) else if (it == 2) tr(MR.strings.stereo) else trn(MR.plurals.channels, it, it) } else null
                     val label = listOfNotNull(f.label?.takeIf { it.isNotBlank() }, lang, extra).distinct().joinToString(" · ")
-                        .ifEmpty { (if (type == C.TRACK_TYPE_AUDIO) "音轨 " else "字幕 ") + (out.size + 1) }
+                        .ifEmpty { if (type == C.TRACK_TYPE_AUDIO) tr(MR.strings.audio_track, out.size + 1) else tr(MR.strings.subtitles, out.size + 1) }
                     out += TrackOpt(gi, ti, label, g.isTrackSelected(ti))
                 }
             }
@@ -881,7 +883,7 @@ class Playback(
             _ui.update { it.copy(queue = old.add(list.map { f -> QueueItem(root, f) }, next = false), folderName = MIXED_QUEUE) }
             loadExtras(current)
             saveQueue()
-            say("已加入队列，点播放开始")
+            say(tr(MR.strings.added_to_the_queue_press_play_to_start))
             return
         }
         _ui.update { it.copy(queue = it.queue.add(list.map { f -> QueueItem(root, f) }, next)) }
@@ -896,7 +898,7 @@ class Playback(
         val after = before.queue.remove(i)
         edit(after)
         val left = _ui.value.folderName
-        _messages.tryEmit(undo(if (privacy.isPrivate(gone.root)) "已移出队列" else "已移出「${gone.title}」") {
+        _messages.tryEmit(undo(if (privacy.isPrivate(gone.root)) tr(MR.strings.removed_from_the_queue) else tr(MR.strings.removed, gone.title)) {
             val name = _ui.value.folderName
             before.undoRemove(i, after, now = _ui.value.queue)?.let { edit(it, if (name == left) before.folderName else name) } ?: bringBack(before)
         })
@@ -971,14 +973,14 @@ class Playback(
 
     fun setSleepMinutes(minutes: Int) {
         _sleep.value = SleepTimer(endAt = System.currentTimeMillis() + minutes * 60_000L)
-        say("$minutes 分钟后停止播放")
+        say(trn(MR.plurals.playback_stops_in_minutes, minutes, minutes))
         preload(); startTicker()
     }
 
     fun setSleepAfterCurrent() {
         _sleep.value = SleepTimer(afterCurrent = true)
         preload() // 去掉预先加载的下一首，放完才会停
-        say("播完这个后停止")
+        say(tr(MR.strings.playback_stops_after_this_one_2))
     }
 
     fun cancelSleep() { _sleep.value = SleepTimer(); preload() }
@@ -986,7 +988,7 @@ class Playback(
     private fun stopBySleep() {
         _sleep.value = SleepTimer()
         pause()
-        say("已按睡眠定时停止")
+        say(tr(MR.strings.stopped_by_the_sleep_timer))
     }
 
     // ---------- 外网自动画质 ----------
@@ -1031,7 +1033,7 @@ class Playback(
         val next = ui.quality + 1
         autoQuality.lowered(next)
         stallJob?.cancel()
-        say(if (next == 1) "网速不够，改由电脑转码成 720p" else "网速还是不够，降到 480p")
+        say(if (next == 1) tr(MR.strings.the_connection_is_too_slow_so_the_pc_is) else tr(MR.strings.still_too_slow_dropping_to_480p))
         val at = position
         val play = player.playWhenReady
         val wasTranscoding = ui.transcoding

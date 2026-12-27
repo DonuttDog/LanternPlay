@@ -17,6 +17,7 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.Settings
 import app.remoteplayer.MainActivity
 import app.remoteplayer.Routes
@@ -130,17 +131,17 @@ class FloatingLyrics(private val app: Context, private val st: Settings) {
         toolbar = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; visibility = View.GONE
             setPadding(0, dp(6), 0, 0)
-            addView(button("锁定") { st.desktopLyricsLocked.set(true); hideToolbar.run() })
+            addView(button(tr(MR.strings.lock)) { st.desktopLyricsLocked.set(true); hideToolbar.run() })
             addView(button("A−") { st.desktopLyricsSp.set((style.sizeSp - 2).coerceAtLeast(12)); poke() })
             addView(button("A+") { st.desktopLyricsSp.set((style.sizeSp + 2).coerceAtMost(40)); poke() })
-            addView(button("样式") {
+            addView(button(tr(MR.strings.style)) {
                 hideToolbar.run()
                 app.startActivity(
                     Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_ROUTE, Routes.settings(Routes.SettingsPage.DESKTOP))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 )
             })
-            addView(button("关闭") { st.desktopLyrics.set(false) })
+            addView(button(tr(MR.strings.close)) { st.desktopLyrics.set(false) })
         }
         val r = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL

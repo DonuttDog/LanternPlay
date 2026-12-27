@@ -5,17 +5,18 @@ import android.net.Uri
 import app.remoteplayer.data.FileEntry
 import app.remoteplayer.data.MediaType
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.MediaExts
 
 /** 不经过媒体库直接打开的文件 */
 object External {
     /** 从别的 App「打开方式」进来的单个文件：路径就是它的 content:// 地址，不留记录 */
-    val root = Root(Root.LOCAL_PREFIX + "external", "外部文件")
+    val root get() = Root(Root.LOCAL_PREFIX + "external", tr(MR.strings.external_files))
     fun isExternal(key: String) = key == root.key
 
     /** 读取 content:// 的文件名和大小；类型以打开它的 App 说的 [mime] 为准，没说就看扩展名 */
     fun describe(context: Context, uri: Uri, mime: String? = null): FileEntry {
-        var name = uri.lastPathSegment?.substringAfterLast('/') ?: "未命名"
+        var name = uri.lastPathSegment?.substringAfterLast('/') ?: tr(MR.strings.unnamed)
         var size = 0L
         runCatching {
             context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->

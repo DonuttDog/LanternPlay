@@ -1,5 +1,6 @@
 package app.remoteplayer.ui.settings
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.components.SettingsGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,93 +79,95 @@ internal fun RemoteSettings(onBack: () -> Unit, open: (String) -> Unit) {
     }
     LaunchedEffect(Unit) { conn.refreshRemoteInfo() }
 
-    SettingsPageScaffold("远程访问", onBack) {
-        SettingsGroup("当前连接") {
+    SettingsPageScaffold(tr(MR.strings.remote_access), onBack) {
+        SettingsGroup(tr(MR.strings.current_connection)) {
             SettingRow(
                 when (link?.route) { Route.LAN -> Icons.Rounded.Lan; Route.TAILNET -> Icons.Rounded.Hub; else -> Icons.Rounded.Public },
                 when {
-                    checking -> "正在检测…"
+                    checking -> tr(MR.strings.checking)
                     link != null -> link!!.route.title
-                    else -> "未连接"
+                    else -> tr(MR.strings.not_connected)
                 },
-                if (link?.route == Route.TAILNET) "经留灯自带的 Tailscale 组网，全程加密" else link?.base?.substringAfter("://") ?: (err ?: "点「重新检测」"),
+                if (link?.route == Route.TAILNET) tr(MR.strings.through_app_s_built_in_tailscale) else link?.base?.substringAfter("://") ?: (err ?: tr(MR.strings.tap_check_again)),
             )
             val v6 = remember(link, err) { conn.phoneHasIpv6() }
             if (link?.route != Route.LAN) SettingRow(
-                Icons.Rounded.Public, "手机当前网络",
-                when (v6) { true -> "有公网 IPv6，可直连电脑的 IPv6 地址"; false -> "没有 IPv6：用内置组网最稳"; null -> "未知" },
+                Icons.Rounded.Public, tr(MR.strings.this_phones_network),
+                when (v6) { true -> tr(MR.strings.has_public_ipv6_so_it_can_reach_the_pcs); false -> tr(MR.strings.no_ipv6_the_built_in_network_works_best); null -> tr(MR.strings.unknown) },
             )
-            SettingRow(Icons.Rounded.Refresh, "重新检测", "依次尝试局域网、内置组网、自定义地址和电脑的公网地址") { recheck() }
+            SettingRow(Icons.Rounded.Refresh, tr(MR.strings.check_again), tr(MR.strings.tries_the_local_network_the_built_in)) { recheck() }
         }
 
-        SettingsGroup("内置组网（推荐）") {
+        SettingsGroup(tr(MR.strings.built_in_network_recommended)) {
             NavRow(
-                Icons.Rounded.Hub, "内置组网（Tailscale）",
-                if (tnOn) Tailnet.stateText(tn) else "在哪都能连回电脑：不用设置路由器、不用装别的 App。点此打开并查看教程",
+                Icons.Rounded.Hub, tr(MR.strings.built_in_network_tailscale),
+                if (tnOn) Tailnet.stateText(tn) else tr(MR.strings.reach_your_pc_from_anywhere_with_no),
             ) { open(SettingsPage.TAILNET) }
         }
 
-        SettingsGroup("电脑的外网访问") {
+        SettingsGroup(tr(MR.strings.internet_access_on_the_pc)) {
             val r = remote
             SettingRow(
                 Icons.Rounded.Public,
                 when {
-                    r == null -> "未知（连上电脑后显示）"
-                    r.allowPublic -> "已开启"
-                    else -> "未开启"
+                    r == null -> tr(MR.strings.unknown_shows_once_connected_to_the_pc)
+                    r.allowPublic -> tr(MR.strings.on)
+                    else -> tr(MR.strings.off_3)
                 },
                 when {
-                    r == null -> "在家里连上电脑后会自动读取"
-                    !r.device.remote -> "这台手机被禁止从外网访问（电脑托盘 →「设备与远程访问」）"
-                    r.allowPublic -> "离开家后可通过公网直连回电脑"
-                    else -> "在电脑托盘菜单里勾选「允许外网访问」"
+                    r == null -> tr(MR.strings.read_automatically_once_you_connect_to)
+                    !r.device.remote -> tr(MR.strings.this_phone_isnt_allowed_to_connect_from)
+                    r.allowPublic -> tr(MR.strings.away_from_home_you_can_reach_the_pc)
+                    else -> tr(MR.strings.tick_allow_internet_access_in_the_tray)
                 },
             )
             val list = hosts.lines().filter { it.isNotBlank() }
             SettingRow(
-                Icons.Rounded.Shield, "加密与身份校验",
-                if (fp.isEmpty()) "还没有电脑证书指纹：请先在家里局域网中打开一次 App"
-                else "外网连接全程 HTTPS，只信任指纹 ${fp.take(8).uppercase()}… 的电脑" +
-                    if (list.isNotEmpty()) "\n已知公网地址 ${list.size} 个" else "",
+                Icons.Rounded.Shield, tr(MR.strings.encryption_and_identity_check),
+                if (fp.isEmpty()) tr(MR.strings.no_certificate_fingerprint_from_the_pc)
+                else tr(MR.strings.internet_connections_always_use_https, fp.take(8).uppercase()) +
+                    if (list.isNotEmpty()) "\n" + trn(MR.plurals.public_addresses_known, list.size, list.size) else "",
             )
         }
 
-        SettingsGroup("自定义地址") {
+        SettingsGroup(tr(MR.strings.your_own_addresses)) {
             Column(Modifier.padding(horizontal = Dimens.lg)) {
                 Text(
-                    "一般用不到：用内置组网就行。另外装了 NetBird、EasyTier 等组网 App，或有自己的域名时填在这里（一行一个，可带端口）。会和其他地址一起尝试，同样只信任配对的电脑。",
+                    tr(MR.strings.usually_not_needed_because_the_built_in),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
                     draft, { draft = it }, Modifier.fillMaxWidth().padding(top = Dimens.sm),
-                    placeholder = { Text("例如 100.101.102.103 或 home.example.com") }, minLines = 1, maxLines = 4,
+                    placeholder = { Text(tr(MR.strings.for_example_100_101_102_103_or_home)) }, minLines = 1, maxLines = 4,
                 )
                 Row(Modifier.fillMaxWidth().padding(top = Dimens.xs), horizontalArrangement = Arrangement.End) {
-                    if (draft != custom) TextButton({ draft = custom }) { Text("撤销") }
-                    Button({ st.customHosts.set(draft.trim()); recheck() }, enabled = draft != custom) { Text("保存并检测") }
+                    if (draft != custom) TextButton({ draft = custom }) { Text(tr(MR.strings.undo)) }
+                    Button({ st.customHosts.set(draft.trim()); recheck() }, enabled = draft != custom) { Text(tr(MR.strings.save_and_check)) }
                 }
             }
         }
 
-        SettingsGroup("外网画质") {
-            SettingRow(Icons.Rounded.DataSaverOn, "不在家时的视频画质", "${quality.title}：${quality.summary}。在家里总是原画") { qualityDialog = true }
+        SettingsGroup(tr(MR.strings.quality_away_from_home)) {
+            SettingRow(Icons.Rounded.DataSaverOn, tr(MR.strings.video_quality_away_from_home), tr(MR.strings.always_original_quality_at_home, quality.title, quality.summary)) { qualityDialog = true }
             SwitchRow(
-                Icons.Rounded.Image, "不在家时先看压小的图",
-                "由电脑压到够铺满屏幕再发，翻得快、省流量；放大时自动换成原图。在家里总是原图", small,
+                Icons.Rounded.Image, tr(MR.strings.show_smaller_pictures_first_away_from),
+                tr(MR.strings.the_pc_shrinks_pictures_to_just_fill), small,
             ) { st.remoteSmallImages.set(it) }
             SettingRow(
-                Icons.Rounded.Storage, "不在家时的播放缓存",
-                if (cacheMb <= 0) "关：往回拖、重看都要重新下载"
-                else "最多 ${cacheLabel(cacheMb)}" + (cacheUsed?.let { "，已用 ${Format.size(it)}" } ?: "") +
-                    "。看过的部分存在手机上，往回拖、重看、网断一下都不用重新下载；满了删最久没看的。私密库、转码画质、在家时不存",
+                Icons.Rounded.Storage, tr(MR.strings.playback_cache_away_from_home),
+                if (cacheMb <= 0) tr(MR.strings.off_dragging_back_or_watching_again)
+                else sentences(
+                    cacheUsed?.let { tr(MR.strings.up_to_used, cacheLabel(cacheMb), Format.size(it)) } ?: tr(MR.strings.up_to, cacheLabel(cacheMb)),
+                    tr(MR.strings.what_youve_watched_is_kept_on_this),
+                ),
             ) { cacheDialog = true }
         }
     }
     if (cacheDialog) OptionDialog(
-        "不在家时的播放缓存", StreamCache.CHOICES, cacheMb,
-        { if (it <= 0) "关（不缓存，并删掉已存的）" else cacheLabel(it) }, { app.setStreamCacheMb(it) }, { cacheDialog = false },
+        tr(MR.strings.playback_cache_away_from_home), StreamCache.CHOICES, cacheMb,
+        { if (it <= 0) tr(MR.strings.off_no_caching_and_delete_whats_cached) else cacheLabel(it) }, { app.setStreamCacheMb(it) }, { cacheDialog = false },
     )
-    if (qualityDialog) OptionDialog("不在家时的视频画质", RemoteQuality.entries, quality, { "${it.title}：${it.summary}" }, { st.remoteQuality.set(it) }, { qualityDialog = false })
+    if (qualityDialog) OptionDialog(tr(MR.strings.video_quality_away_from_home), RemoteQuality.entries, quality, { tr(MR.strings.text_4, it.title, it.summary) }, { st.remoteQuality.set(it) }, { qualityDialog = false })
 }
 
 private fun cacheLabel(mb: Int) = if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"

@@ -88,6 +88,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import app.remoteplayer.App
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.NovelHighlight
 import app.remoteplayer.novel.NovelLook
 import app.remoteplayer.novel.NovelPictures
@@ -156,12 +157,12 @@ fun NovelScreen(root: Root, path: String, onBack: () -> Unit) {
             Box(Modifier.fillMaxSize().background(paper.background)) {
                 when (val p = reader.phase) {
                     is NovelReader.Phase.Failed -> {
-                        ErrorState(p.reason, title = "打不开这本书", onRetry = {
+                        ErrorState(p.reason, title = tr(MR.strings.cant_open_this_book), onRetry = {
                             // 电脑可能刚开机、换了地址：先重新找
                             if (!root.isLocal) app.api.connection.invalidate()
                             reader.retry()
                         })
-                        IconButton(onBack, Modifier.statusBarsPadding()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") }
+                        IconButton(onBack, Modifier.statusBarsPadding()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back)) }
                     }
                     // 第一次排版要知道版心多大，所以还在加载时阅读页就得在
                     else -> Reading(reader, look, night, paper, onBack)
@@ -227,8 +228,8 @@ private fun Reading(reader: NovelReader, look: NovelLook, night: Boolean, paper:
         if (to !in reader.pages.indices) {
             // 窗口还没跟上时先不动，只有真的到头才说
             val edge = reader.pages.getOrNull(pager.currentPage) ?: return
-            if (d > 0 && edge.progress >= 1f) AppMessages.show("已经是最后一页")
-            else if (d < 0 && edge.start.paragraph == 0) AppMessages.show("已经是第一页")
+            if (d > 0 && edge.progress >= 1f) AppMessages.show(tr(MR.strings.this_is_the_last_page))
+            else if (d < 0 && edge.start.paragraph == 0) AppMessages.show(tr(MR.strings.this_is_the_first_page))
             return
         }
         grip.auto()
@@ -429,7 +430,7 @@ private fun Reading(reader: NovelReader, look: NovelLook, night: Boolean, paper:
 
         if (!ready) {
             LoadingState()
-            IconButton(onBack, Modifier.statusBarsPadding()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") }
+            IconButton(onBack, Modifier.statusBarsPadding()) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back)) }
         }
 
         // ---- 菜单和面板 ----
@@ -490,7 +491,7 @@ private fun Reading(reader: NovelReader, look: NovelLook, night: Boolean, paper:
                 when (lastScreen) {
                     Sheet.RULES -> RulesPage(reader, ruleSeed, onBack = { sheet = Sheet.TOC }) { sheet = Sheet.TOC }
                     Sheet.SEARCH -> {
-                        PageTitle("在书里搜索", { sheet = Sheet.NONE })
+                        PageTitle(tr(MR.strings.search_in_this_book), { sheet = Sheet.NONE })
                         SearchContent(query, reader::search, { query = it }) { h -> jump { hit = h; reader.go(h.spot) } }
                     }
                     else -> TocPage(reader, onBack = { sheet = Sheet.NONE }, onRules = { ruleSeed = null; sheet = Sheet.RULES }) { spot -> jump { reader.go(spot) } }
@@ -502,12 +503,12 @@ private fun Reading(reader: NovelReader, look: NovelLook, night: Boolean, paper:
             backTo != null && (sheet == Sheet.NONE || sheet == Sheet.MENU), Modifier.align(if (backWide) Alignment.BottomCenter else Alignment.BottomEnd).padding(end = if (backWide) 0.dp else Dimens.lg).navigationBarsPadding()
                 .padding(bottom = if (sheet == Sheet.MENU) 172.dp else 44.dp) /* 菜单开着时在它上面 */,
             enter = Motion.overlayIn(t), exit = Motion.overlayOut(t),
-        ) { FloatingPill(Icons.AutoMirrored.Rounded.Undo, "回到刚才看的地方", Modifier.tag("novel-back"), wide = backWide) { backTo?.let(reader::go); backTo = null; hit = null } }
+        ) { FloatingPill(Icons.AutoMirrored.Rounded.Undo, tr(MR.strings.back_to_where_you_were_reading), Modifier.tag("novel-back"), wide = backWide) { backTo?.let(reader::go); backTo = null; hit = null } }
         val away = reading != null && followed != null && followed != reading && reader.page?.shows(reading) == false
         AnimatedVisibility(
             away && backTo == null && sheet == Sheet.NONE, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 44.dp),
             enter = Motion.overlayIn(t), exit = Motion.overlayOut(t),
-        ) { FloatingPill(Icons.Rounded.Headphones, "回到正在念的地方") { followed = null; reading?.let { reader.go(it.start) } } }
+        ) { FloatingPill(Icons.Rounded.Headphones, tr(MR.strings.back_to_where_its_reading_aloud)) { followed = null; reading?.let { reader.go(it.start) } } }
         AnimatedVisibility(dimBar, Modifier.align(Alignment.Center), enter = Motion.overlayIn(t), exit = Motion.overlayOut(t)) {
             Row(
                 Modifier.clip(Pill).background(MaterialTheme.colorScheme.surfaceContainer)
@@ -515,11 +516,11 @@ private fun Reading(reader: NovelReader, look: NovelLook, night: Boolean, paper:
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    if (brightness < 0) "亮度跟随系统" else "亮度 ${(brightness * 100).roundToInt()}%", Modifier.padding(end = Dimens.md),
+                    if (brightness < 0) tr(MR.strings.brightness_follows_the_system) else tr(MR.strings.brightness, (brightness * 100).roundToInt()), Modifier.padding(end = Dimens.md),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 // 再点一次回到手动，从系统现在的亮度接着调
-                Choice("自动", brightness < 0) { setLook(look.copy(brightness = if (look.brightness < 0) systemBrightness(view.context) else -1f)) }
+                Choice(tr(MR.strings.auto), brightness < 0) { setLook(look.copy(brightness = if (look.brightness < 0) systemBrightness(view.context) else -1f)) }
             }
         }
     }

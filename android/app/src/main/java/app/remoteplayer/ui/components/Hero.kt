@@ -62,6 +62,7 @@ import app.remoteplayer.data.MediaType
 import app.remoteplayer.data.ShelfItem
 import app.remoteplayer.data.goOn
 import app.remoteplayer.data.showTitle
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.StoreData
 import app.remoteplayer.ui.Style
 import app.remoteplayer.ui.art.BookCover
@@ -92,7 +93,7 @@ fun Hero(i: ShelfItem, note: String, store: StoreData, height: Dp, playing: Bool
     }
     BoxWithConstraints(
         Modifier.fillMaxWidth().height(height).clipToBounds().background(backdropColor(i.title))
-            .combinedClickable(null, null, onLongClickLabel = "更多操作", onLongClick = onLongClick, onClickLabel = goOn(i.type), onClick = onOpen),
+            .combinedClickable(null, null, onLongClickLabel = tr(MR.strings.more_actions), onLongClick = onLongClick, onClickLabel = goOn(i.type), onClick = onOpen),
     ) {
         val wide = maxWidth >= 600.dp
         if (i.type == MediaType.VIDEO) {
@@ -137,7 +138,7 @@ fun Hero(i: ShelfItem, note: String, store: StoreData, height: Dp, playing: Bool
                     Button(
                         onOpen, Modifier.height(44.dp).tag("hero-go"), contentPadding = PaddingValues(start = 16.dp, end = 22.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(Style.LAMP), contentColor = Color(Style.dark.onAccent)),
-                    ) { Icon(if (playing) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(Dimens.xs)); Text(if (playing) "正在播放" else goOn(i.type), style = MaterialTheme.typography.titleMedium) }
+                    ) { Icon(if (playing) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(Dimens.xs)); Text(if (playing) tr(MR.strings.now_playing) else goOn(i.type), style = MaterialTheme.typography.titleMedium) }
                     i.progress?.let { PictureProgress(it, Modifier.weight(1f)) }
                 }
             }

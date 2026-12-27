@@ -35,6 +35,7 @@ import app.remoteplayer.data.RecentEntry
 import app.remoteplayer.data.Root
 import app.remoteplayer.data.ShelfItem
 import app.remoteplayer.data.showTitle
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.StoreData
 import app.remoteplayer.ui.MenuRow
 import app.remoteplayer.ui.art.BookCover
@@ -81,7 +82,7 @@ fun ItemCard(i: ShelfItem, note: String, modifier: Modifier, thumbs: Boolean = t
 }
 
 /** 「最近」和收藏里一项在哪：库名和文件夹。听歌听的是整个库时名字就是库名，不重复写 */
-fun whereIs(root: Root, path: String): String = if (path.isEmpty()) "整个库" else "${root.title}/${Format.parentOf(path)}".trimEnd('/')
+fun whereIs(root: Root, path: String): String = if (path.isEmpty()) tr(MR.strings.whole_library) else "${root.title}/${Format.parentOf(path)}".trimEnd('/')
 
 /** 列表里左边的小图都占这么宽，几类东西混在一起时文字才对得齐 */
 private val LEADING = 72.dp
@@ -122,6 +123,6 @@ class ItemActions(val title: String, val root: Root, path: String, type: MediaTy
 @Composable
 fun ItemActionsSheet(m: ItemActions, onOpenFolder: (() -> Unit)?, onDismiss: () -> Unit) = ModalBottomSheet(onDismissRequest = onDismiss) {
     Text(m.title, Modifier.padding(horizontal = Dimens.xl).padding(bottom = Dimens.sm), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    if (onOpenFolder != null) MenuRow(Icons.Rounded.FolderOpen, "打开所在文件夹") { onDismiss(); onOpenFolder() }
+    if (onOpenFolder != null) MenuRow(Icons.Rounded.FolderOpen, tr(MR.strings.open_containing_folder)) { onDismiss(); onOpenFolder() }
     MenuRow(Icons.Rounded.Close, m.removeLabel) { onDismiss(); m.onRemove() }
 }

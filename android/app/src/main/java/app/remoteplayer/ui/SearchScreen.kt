@@ -52,6 +52,7 @@ import app.remoteplayer.data.Root
 import app.remoteplayer.data.SearchResult
 import app.remoteplayer.data.grouped
 import app.remoteplayer.data.only
+import app.remoteplayer.i18n.*
 import app.remoteplayer.openFolder
 import app.remoteplayer.openImage
 import app.remoteplayer.openPlayer
@@ -106,11 +107,11 @@ fun SearchScreen(nav: NavHostController, root: Root?, under: String) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            result = null; error = Errors.friendly(e, "搜索失败")
+            result = null; error = Errors.friendly(e, tr(MR.strings.search_failed))
         }
         loading = false
     }
-    val where = when { root == null -> "所有媒体库"; under.isEmpty() -> "「${root.title}」"; else -> "「${Format.nameOf(under)}」" }
+    val where = when { root == null -> tr(MR.strings.all_libraries); under.isEmpty() -> tr(MR.strings.text, root.title); else -> tr(MR.strings.text, Format.nameOf(under)) }
     val favs = store.history.favorites.map { it.root to it.path }.toSet()
     fun saveQuery() { if (root == null || !app.privacy.isPrivate(root)) app.settings.addSearch(q) }
 
@@ -120,8 +121,8 @@ fun SearchScreen(nav: NavHostController, root: Root?, under: String) {
                 TextField(
                     q, { q = it }, Modifier.fillMaxWidth().padding(end = Dimens.md).focusRequester(focus).tag("search"), singleLine = true,
                     textStyle = MaterialTheme.typography.bodyLarge, shape = Pill,
-                    placeholder = { Text("搜索${where}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Rounded.Close, "清空") } },
+                    placeholder = { Text(tr(MR.strings.search, where), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    trailingIcon = { if (q.isNotEmpty()) IconButton(onClick = { q = "" }) { Icon(Icons.Rounded.Close, tr(MR.strings.clear_2)) } },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { saveQuery() }),
                     colors = TextFieldDefaults.colors(
@@ -138,21 +139,21 @@ fun SearchScreen(nav: NavHostController, root: Root?, under: String) {
         Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             when {
-                q.isBlank() && history.isEmpty() -> EmptyState(Icons.Rounded.Search, "找文件和文件夹", "输入名字里的几个字就行")
+                q.isBlank() && history.isEmpty() -> EmptyState(Icons.Rounded.Search, tr(MR.strings.find_files_and_folders), tr(MR.strings.type_a_few_letters_of_the_name))
                 q.isBlank() -> LazyColumn(Modifier.widthIn(max = Dimens.maxContentWidth).fillMaxSize()) {
-                    item { SectionHeader("最近搜索", actionLabel = "清除", onAction = { app.settings.searchHistory.set("") }) }
+                    item { SectionHeader(tr(MR.strings.recent_searches), actionLabel = tr(MR.strings.clear), onAction = { app.settings.searchHistory.set("") }) }
                     items(history, key = { "h:$it" }) { h ->
                         MediaRow(h, null, leading = { Icon(Icons.Rounded.History, null, Modifier.size(Dimens.icon), tint = MaterialTheme.colorScheme.onSurfaceVariant) }, onClick = { q = h })
                     }
                 }
-                error != null -> ErrorState(error!!, title = "搜索失败")
-                r != null && r.all { it.second.isEmpty } && !loading -> EmptyState(Icons.Rounded.SearchOff, "没有找到「${q.trim()}」", if (offline) "连不上电脑，只搜了下载到手机上的" else "在${where}里没有这个名字的文件")
+                error != null -> ErrorState(error!!, title = tr(MR.strings.search_failed))
+                r != null && r.all { it.second.isEmpty } && !loading -> EmptyState(Icons.Rounded.SearchOff, tr(MR.strings.nothing_found_for, q.trim()), if (offline) tr(MR.strings.the_pc_cant_be_reached_so_only) else tr(MR.strings.no_file_or_folder_with_this_name_in, where))
                 r != null -> Box(Modifier.widthIn(max = Dimens.maxContentWidth).fillMaxSize()) {
                 val resultState = rememberLazyListState()
                 LazyColumn(Modifier.fillMaxSize(), state = resultState) {
                     if (offline) item {
                         Text(
-                            "连不上电脑，只搜了已下载到手机的", Modifier.fillMaxWidth().padding(horizontal = Dimens.lg, vertical = Dimens.sm),
+                            tr(MR.strings.the_pc_cant_be_reached_so_only_2), Modifier.fillMaxWidth().padding(horizontal = Dimens.lg, vertical = Dimens.sm),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -178,7 +179,7 @@ fun SearchScreen(nav: NavHostController, root: Root?, under: String) {
                         }
                         val images = files.only(MediaType.IMAGE)
                         if (images.isNotEmpty()) {
-                            item { SectionHeader("图片 · ${images.size} 张") }
+                            item { SectionHeader(tr(MR.strings.pictures_2, images.size)) }
                             items(images.chunked(cols), key = { "i:" + at.key + ":" + it.first().path }) { row ->
                                 ImageRow(at, row, cols) { f -> saveQuery(); nav.openImage(at, f.path) }
                             }

@@ -1,5 +1,6 @@
 package app.remoteplayer.ui.settings
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.components.SettingsGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,7 +65,7 @@ internal fun DesktopLyricsSettings(onBack: () -> Unit) {
     // 手动改了任何一项就变成「自定义」
     fun custom(block: () -> Unit) { block(); st.deskPreset.set(Presets.CUSTOM) }
 
-    SettingsPageScaffold("桌面歌词", onBack) {
+    SettingsPageScaffold(tr(MR.strings.floating_lyrics), onBack) {
         // ---- 实时预览 ----
         Box(
             Modifier.padding(Dimens.lg).fillMaxWidth().clip(MaterialTheme.shapes.large).background(previewBg).padding(vertical = Dimens.lg),
@@ -76,23 +77,23 @@ internal fun DesktopLyricsSettings(onBack: () -> Unit) {
                     .background(Color.Black.copy(alpha = style.bgAlpha / 100f))
                     .padding(vertical = Dimens.sm),
             ) {
-                LyricPreview(style, "这是一句桌面歌词 Lyrics", 1f, Modifier.fillMaxWidth())
-                LyricPreview(style, if (style.twoLines) "这是下一句歌词" else "歌名 · 示例", if (style.twoLines) 0.8f else 0.6f, Modifier.fillMaxWidth(), dim = true)
+                LyricPreview(style, tr(MR.strings.this_is_a_line_of_floating_lyrics), 1f, Modifier.fillMaxWidth())
+                LyricPreview(style, if (style.twoLines) tr(MR.strings.this_is_the_next_line) else tr(MR.strings.song_title_example), if (style.twoLines) 0.8f else 0.6f, Modifier.fillMaxWidth(), dim = true)
             }
         }
         if (ColorMath.mayBeHardToRead(style)) {
             Row(Modifier.padding(horizontal = Dimens.lg), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.WarningAmber, null, Modifier.size(Dimens.iconMd), tint = MaterialTheme.colorScheme.tertiary)
                 Text(
-                    "在某些背景上可能看不清", Modifier.padding(start = Dimens.sm).weight(1f),
+                    tr(MR.strings.may_be_hard_to_read_on_some_backgrounds), Modifier.padding(start = Dimens.sm).weight(1f),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary,
                 )
-                TextButton(onClick = { custom { st.deskStroke.set(ColorMath.autoStroke(style.fill)); if (style.strokeDp == 0) st.deskStrokeDp.set(2) } }) { Text("改用自动轮廓") }
+                TextButton(onClick = { custom { st.deskStroke.set(ColorMath.autoStroke(style.fill)); if (style.strokeDp == 0) st.deskStrokeDp.set(2) } }) { Text(tr(MR.strings.use_automatic_outline)) }
             }
         }
 
         // ---- 预设 ----
-        SettingsGroup("预设") {
+        SettingsGroup(tr(MR.strings.presets)) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.lg, vertical = Dimens.sm),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.sm),
@@ -102,39 +103,39 @@ internal fun DesktopLyricsSettings(onBack: () -> Unit) {
         }
 
         // ---- 颜色 ----
-        SettingsGroup("颜色") {
-            SwatchRow("文字", Presets.fills, selected = style.fill) { c -> custom { st.deskFill.set(c) } }
+        SettingsGroup(tr(MR.strings.colors)) {
+            SwatchRow(tr(MR.strings.text_3), Presets.fills, selected = style.fill) { c -> custom { st.deskFill.set(c) } }
             SwatchRow(
-                "轮廓", Presets.strokes, selected = if (style.strokeDp == 0) null else style.stroke,
+                tr(MR.strings.outline), Presets.strokes, selected = if (style.strokeDp == 0) null else style.stroke,
                 extra = listOf(
-                    "自动" to { custom { st.deskStroke.set(ColorMath.autoStroke(style.fill)); if (style.strokeDp == 0) st.deskStrokeDp.set(2) } },
-                    "无" to { custom { st.deskStrokeDp.set(0) } },
+                    tr(MR.strings.auto) to { custom { st.deskStroke.set(ColorMath.autoStroke(style.fill)); if (style.strokeDp == 0) st.deskStrokeDp.set(2) } },
+                    tr(MR.strings.none) to { custom { st.deskStrokeDp.set(0) } },
                 ),
             ) { c -> custom { st.deskStroke.set(c); if (style.strokeDp == 0) st.deskStrokeDp.set(2) } }
-            SliderRow("轮廓粗细", if (style.strokeDp == 0) "无" else "${style.strokeDp} dp", style.strokeDp.toFloat(), 0f..4f, steps = 3, indent = false) {
+            SliderRow(tr(MR.strings.outline_thickness), if (style.strokeDp == 0) tr(MR.strings.none) else "${style.strokeDp} dp", style.strokeDp.toFloat(), 0f..4f, steps = 3, indent = false) {
                 custom { st.deskStrokeDp.set(it.toInt()) }
             }
         }
 
         // ---- 透明度与大小 ----
-        SettingsGroup("透明度与大小") {
+        SettingsGroup(tr(MR.strings.opacity_and_size)) {
             SliderRow(
-                "文字不透明度", "${style.textAlpha}%" + if (locked && style.textAlpha > 80) "（锁定时最高 80%）" else "",
+                tr(MR.strings.text_opacity), if (locked && style.textAlpha > 80) tr(MR.strings.at_most_80_while_locked, style.textAlpha) else "${style.textAlpha}%",
                 style.textAlpha.toFloat(), 30f..100f, steps = 13, indent = false,
             ) { st.deskTextAlpha.set(it.toInt()) }
-            SliderRow("底板不透明度", if (style.bgAlpha == 0) "无底板" else "${style.bgAlpha}%", style.bgAlpha.toFloat(), 0f..70f, steps = 13, indent = false) {
+            SliderRow(tr(MR.strings.background_opacity), if (style.bgAlpha == 0) tr(MR.strings.no_background) else "${style.bgAlpha}%", style.bgAlpha.toFloat(), 0f..70f, steps = 13, indent = false) {
                 custom { st.deskBgAlpha.set(it.toInt()) }
             }
-            SliderRow("字号", "${style.sizeSp} sp", style.sizeSp.toFloat(), 12f..40f, steps = 13, indent = false) { st.desktopLyricsSp.set(it.toInt()) }
+            SliderRow(tr(MR.strings.text_size), "${style.sizeSp} sp", style.sizeSp.toFloat(), 12f..40f, steps = 13, indent = false) { st.desktopLyricsSp.set(it.toInt()) }
         }
 
         // ---- 显示 ----
-        SettingsGroup("显示") {
-            SwitchRow(Icons.Rounded.ViewAgenda, "两行显示", "第二行显示下一句歌词（关闭时显示歌名）", style.twoLines) { st.deskTwoLines.set(it) }
-            SwitchRow(Icons.Rounded.FormatAlignCenter, "居中对齐", "关闭后靠左对齐", !style.alignStart) { st.deskAlignStart.set(!it) }
-            SwitchRow(Icons.Rounded.Lock, "锁定位置", "锁定后触摸会穿透到下面的应用；解锁请回到这里", locked) { st.desktopLyricsLocked.set(it) }
-            SwitchRow(Icons.Rounded.Visibility, "在留灯里也显示", null, inApp) { st.desktopLyricsInApp.set(it) }
-            SettingRow(Icons.Rounded.Restore, "恢复默认样式", "经典白 · 20 sp · 不透明 · 单行居中") {
+        SettingsGroup(tr(MR.strings.display)) {
+            SwitchRow(Icons.Rounded.ViewAgenda, tr(MR.strings.two_lines), tr(MR.strings.the_second_line_shows_the_next_line_of), style.twoLines) { st.deskTwoLines.set(it) }
+            SwitchRow(Icons.Rounded.FormatAlignCenter, tr(MR.strings.center), tr(MR.strings.aligned_to_the_left_when_off), !style.alignStart) { st.deskAlignStart.set(!it) }
+            SwitchRow(Icons.Rounded.Lock, tr(MR.strings.lock_position), tr(MR.strings.while_locked_touches_go_through_to_the), locked) { st.desktopLyricsLocked.set(it) }
+            SwitchRow(Icons.Rounded.Visibility, tr(MR.strings.also_show_inside_app), null, inApp) { st.desktopLyricsInApp.set(it) }
+            SettingRow(Icons.Rounded.Restore, tr(MR.strings.restore_default_style), tr(MR.strings.classic_white_20_sp_opaque_one_line)) {
                 st.applyDeskPreset(Presets.CLASSIC)
                 st.deskTextAlpha.set(100); st.desktopLyricsSp.set(20); st.deskTwoLines.set(false); st.deskAlignStart.set(false)
             }
@@ -168,7 +169,7 @@ private fun PresetCard(p: DeskPreset, selected: Boolean, base: DeskStyle, onClic
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.clip(MaterialTheme.shapes.small).background(Color.Black.copy(alpha = p.bgAlpha / 100f)).padding(horizontal = 6.dp)) {
-                LyricPreview(s, "歌词 Aa", 1f, Modifier)
+                LyricPreview(s, tr(MR.strings.lyrics_aa), 1f, Modifier)
             }
         }
         Text(

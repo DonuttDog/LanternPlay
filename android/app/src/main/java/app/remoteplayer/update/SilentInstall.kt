@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.BuildConfigInfo
 import app.remoteplayer.MainActivity
 import app.remoteplayer.R
@@ -90,7 +91,7 @@ object SilentInstall {
                     s.commit(back.intentSender)
                 }
             }
-            return withTimeoutOrNull(TIMEOUT_MS) { done.await() } ?: "系统一直没有答复"
+            return withTimeoutOrNull(TIMEOUT_MS) { done.await() } ?: "系统一直没有答复" // 不翻：只写日志
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -104,7 +105,7 @@ object SilentInstall {
 
     internal fun onResult(id: Int, status: Int, message: String?) {
         if (status == PackageInstaller.STATUS_SUCCESS || id != session) return
-        result?.complete(if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) "系统要求用户确认" else "$status ${message.orEmpty()}")
+        result?.complete(if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) "系统要求用户确认" else "$status ${message.orEmpty()}") // 不翻：只写日志
     }
 
     // ---------- 换好以后重新打开 ----------
@@ -133,13 +134,13 @@ object SilentInstall {
 
     internal fun notifyUpdated(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "更新", NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(false) })
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, tr(MR.strings.updates), NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(false) })
         val open = PendingIntent.getActivity(ctx, NOTICE_ID, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         nm.notify(
             NOTICE_ID,
             NotificationCompat.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle("已更新到 ${BuildConfigInfo.versionName(ctx)}").setContentText("点这里打开留灯")
+                .setContentTitle(tr(MR.strings.updated_to, BuildConfigInfo.versionName(ctx))).setContentText(tr(MR.strings.tap_to_open_app))
                 .setSilent(true).setAutoCancel(true).setContentIntent(open).build(),
         )
     }

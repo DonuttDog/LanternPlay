@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.remoteplayer.App
+import app.remoteplayer.i18n.*
 import app.remoteplayer.playback.folder
 import app.remoteplayer.storage.PlayMode
 import app.remoteplayer.ui.theme.Dimens
@@ -89,19 +90,19 @@ fun LevelActions(resume: String?, onResume: () -> Unit, onPlayAll: () -> Unit, o
     ) {
         if (resume != null) {
             Button(onResume, Modifier.weight(1.3f).tag("folder-resume")) {
-                Icon(Icons.Rounded.PlayArrow, null, Modifier.padding(end = 6.dp)); Text("继续看$resume", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.Rounded.PlayArrow, null, Modifier.padding(end = 6.dp)); Text(tr(MR.strings.continue__2, resume), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            QuietButton(onPlayAll, Modifier.weight(1f)) { Text("从头播放", maxLines = 1) }
+            QuietButton(onPlayAll, Modifier.weight(1f)) { Text(tr(MR.strings.from_the_start), maxLines = 1) }
             FilledTonalIconButton(
                 onShuffle, colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface),
-            ) { Icon(Icons.Rounded.Shuffle, "随机播放", Modifier.size(Dimens.iconMd)) }
+            ) { Icon(Icons.Rounded.Shuffle, tr(MR.strings.shuffle), Modifier.size(Dimens.iconMd)) }
             return@Row
         }
         Button(onClick = onPlayAll, Modifier.weight(1f)) {
-            Icon(Icons.Rounded.PlayArrow, null, Modifier.padding(end = 6.dp)); Text("顺序播放")
+            Icon(Icons.Rounded.PlayArrow, null, Modifier.padding(end = 6.dp)); Text(tr(MR.strings.play_in_order))
         }
         QuietButton(onShuffle, Modifier.weight(1f)) {
-            Icon(Icons.Rounded.Shuffle, null, Modifier.padding(end = 6.dp).size(Dimens.iconMd)); Text("随机播放")
+            Icon(Icons.Rounded.Shuffle, null, Modifier.padding(end = 6.dp).size(Dimens.iconMd)); Text(tr(MR.strings.shuffle))
         }
     }
 }
@@ -158,7 +159,7 @@ fun SwipeToSkip(enabled: Boolean, modifier: Modifier = Modifier, content: @Compo
 fun BarCover(cur: app.remoteplayer.playback.QueueItem, artwork: Any?, masked: Boolean, size: androidx.compose.ui.unit.Dp, shape: androidx.compose.ui.graphics.Shape) {
     val app = App.get()
     when {
-        masked -> CoverArt("私", null, size, shape = shape)
+        masked -> CoverArt(tr(MR.strings.p), null, size, shape = shape)
         cur.isVideo -> VideoThumb(cur.root, cur.file.path, null, Modifier.width(size * 16 / 9), shape = shape)
         else -> CoverArt(cur.title, artwork ?: app.repo.coverModel(cur.root, cur.file.path), size, shape = shape)
     }
@@ -208,7 +209,7 @@ private fun Bar(cur: app.remoteplayer.playback.QueueItem, s: app.remoteplayer.pl
         modifier = Modifier.navigationBarsPadding().padding(start = Dimens.md, end = Dimens.md, bottom = Dimens.sm).fillMaxWidth().tag("mini-player"),
     ) {
         Column {
-            SwipeToSkip(enabled = s.queue.size > 1, Modifier.fillMaxWidth().clickable(onClickLabel = "打开播放页", onClick = onOpen)) { moving ->
+            SwipeToSkip(enabled = s.queue.size > 1, Modifier.fillMaxWidth().clickable(onClickLabel = tr(MR.strings.open_the_player), onClick = onOpen)) { moving ->
                 Row(
                     Modifier.fillMaxWidth().padding(start = Dimens.sm, end = Dimens.xs, top = Dimens.sm, bottom = Dimens.sm),
                     verticalAlignment = Alignment.CenterVertically,
@@ -219,12 +220,12 @@ private fun Bar(cur: app.remoteplayer.playback.QueueItem, s: app.remoteplayer.pl
                             BarCover(cur, s.artwork, masked, 46.dp, coverShape)
                         }
                         Column(Modifier.padding(start = Dimens.md).weight(1f)) {
-                            Text(if (masked) "私密内容" else if (cur.isVideo) Format.videoTitle(cur.title) else cur.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(if (masked) tr(MR.strings.private_content) else if (cur.isVideo) Format.videoTitle(cur.title) else cur.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val line by playback.currentLyricLine.collectAsState()
                             Text(
                                 when {
-                                    masked -> "点开后解锁"
-                                    cur.isVideo -> if (s.isPlaying) "只放声音 · 点开看画面" else if (cur.itemKey in watched) "已看完" else "点开继续看"
+                                    masked -> tr(MR.strings.tap_to_unlock)
+                                    cur.isVideo -> if (s.isPlaying) tr(MR.strings.sound_only_tap_to_watch) else if (cur.itemKey in watched) tr(MR.strings.finished) else tr(MR.strings.tap_to_keep_watching)
                                     // 间奏的空行显示 ♪（和桌面歌词一样），没有歌词时显示文件夹
                                     else -> line?.let { l -> l.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() } ?: "♪" } ?: cur.folder
                                 },
@@ -236,10 +237,10 @@ private fun Bar(cur: app.remoteplayer.playback.QueueItem, s: app.remoteplayer.pl
                     // 不许后台放声音时，视频只能回到画面里继续
                     val toggle = { if (cur.isVideo && !s.isPlaying && !bg) { playback.playWhenShown(); onOpen() } else playback.togglePlay() }
                     val icon = if (s.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
-                    val label = if (s.isPlaying) "暂停" else "播放"
+                    val label = if (s.isPlaying) tr(MR.strings.pause) else tr(MR.strings.play)
                     FilledIconButton(onClick = toggle, Modifier.size(46.dp)) { Icon(icon, label) }
                     Spacer(Modifier.width(Dimens.sm)) // 想暂停按偏了，不要换掉
-                    IconButton(onClick = { playback.next() }) { Icon(Icons.Rounded.SkipNext, "下一个") }
+                    IconButton(onClick = { playback.next() }) { Icon(Icons.Rounded.SkipNext, tr(MR.strings.next)) }
                     Spacer(Modifier.width(Dimens.xs))
                 }
             }

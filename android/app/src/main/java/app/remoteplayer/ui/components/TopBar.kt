@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
+import app.remoteplayer.i18n.*
 
 /** 统一顶栏：标题 + 可选副标题 + 可选返回 + 右侧操作。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -24,7 +25,7 @@ fun AppTopBar(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     backIcon: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-    backLabel: String = "返回",
+    backLabel: String = tr(MR.strings.back),
     transparent: Boolean = false,
     titleContent: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},

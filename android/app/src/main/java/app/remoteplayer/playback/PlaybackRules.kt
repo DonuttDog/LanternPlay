@@ -1,6 +1,7 @@
 package app.remoteplayer.playback
 
 import androidx.media3.common.PlaybackException
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.RemoteQuality
 import app.remoteplayer.storage.ResumeMode
 import kotlin.math.abs
@@ -87,20 +88,20 @@ internal object ErrorRules {
 
     /** 常见错误码的白话说法；认不出的用错误码名字 */
     fun describe(code: Int, codeName: String): String = when (code) {
-        PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> "读取出错"
-        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "连接失败"
-        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "连接超时"
-        PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE -> "电脑返回的内容不对"
-        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "电脑返回了错误"
-        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "文件不存在"
-        PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> "没有读取权限"
-        PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE -> "文件不完整"
-        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED, PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> "文件已损坏"
-        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED, PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> "不支持的格式"
+        PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> tr(MR.strings.read_error)
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> tr(MR.strings.connection_failed)
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> tr(MR.strings.connection_timed_out)
+        PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE -> tr(MR.strings.unexpected_response_from_the_pc)
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> tr(MR.strings.the_pc_returned_an_error)
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> tr(MR.strings.file_not_found_2)
+        PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> tr(MR.strings.no_permission_to_read)
+        PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE -> tr(MR.strings.incomplete_file)
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED, PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> tr(MR.strings.damaged_file)
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED, PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED -> tr(MR.strings.unsupported_format)
         PlaybackException.ERROR_CODE_DECODER_INIT_FAILED, PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
         PlaybackException.ERROR_CODE_DECODING_FAILED, PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
-        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> "手机解不了这种编码"
-        PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED, PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED -> "声音输出出错"
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> tr(MR.strings.this_phone_cant_decode_it)
+        PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED, PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED -> tr(MR.strings.sound_output_error)
         else -> codeName
     }
 
@@ -115,20 +116,20 @@ internal object ErrorRules {
         val missing = code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
         val what = describe(code, codeName)
         return when {
-            local && missing -> OnError.Fail("找不到这个文件：可能被删了或移走了")
-            local && code == PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> OnError.Fail("没有权限读这个文件：请在「本机」里重新添加这个文件夹")
-            local -> OnError.Fail("手机放不了这个文件（$what）")
-            !transcoding && downloaded && missing -> OnError.Fail("手机上下载的文件不见了：点「重试」改从电脑放，或在「已下载」里重新下")
-            !transcoding && downloaded && network -> OnError.Fail("下载的文件读不出来（$what），可以在「已下载」里删掉重新下")
+            local && missing -> OnError.Fail(tr(MR.strings.cant_find_this_file_it_may_have_been))
+            local && code == PlaybackException.ERROR_CODE_IO_NO_PERMISSION -> OnError.Fail(tr(MR.strings.no_permission_to_read_this_file_add_its))
+            local -> OnError.Fail(tr(MR.strings.this_phone_cant_play_this_file, what))
+            !transcoding && downloaded && missing -> OnError.Fail(tr(MR.strings.the_downloaded_file_is_gone_tap_retry))
+            !transcoding && downloaded && network -> OnError.Fail(tr(MR.strings.the_downloaded_file_cant_be_read_you, what))
             // 电脑明确回了错误：重试也没用
-            httpStatus == 404 -> OnError.Fail("电脑上找不到这个文件：可能被删了、改了名或移走了，返回文件夹刷新一下")
-            httpStatus == 401 -> OnError.Fail("电脑拒绝了这台手机：可能已在电脑上移除，请在「设置 → 连接」里重新配对")
+            httpStatus == 404 -> OnError.Fail(tr(MR.strings.the_pc_cant_find_this_file_it_may_have))
+            httpStatus == 401 -> OnError.Fail(tr(MR.strings.the_pc_refused_this_phone_it_may_have))
             // 403 可能是这条线路不行（外网要 HTTPS、电脑关了外网访问）：先重试换线路
             network && netRetries < (if (unspecified) 1 else 2) -> OnError.Reconnect
-            httpStatus == 403 -> OnError.Fail("电脑不允许访问（HTTP 403）：可能电脑关了外网访问，或这个文件不对这台手机开放", network = true)
-            httpStatus >= 500 -> OnError.Fail("电脑出错了（HTTP $httpStatus），可以稍后再试", network = true)
-            network && (transcoding || !unspecified) -> OnError.Fail("网络错误（$what），请检查电脑是否在线", network = true)
-            transcoding -> OnError.Fail("放不了（$what）")
+            httpStatus == 403 -> OnError.Fail(tr(MR.strings.the_pc_doesnt_allow_access_http_403), network = true)
+            httpStatus >= 500 -> OnError.Fail(tr(MR.strings.something_went_wrong_on_the_pc_http_try, httpStatus), network = true)
+            network && (transcoding || !unspecified) -> OnError.Fail(tr(MR.strings.network_error_check_that_the_pc_is, what), network = true)
+            transcoding -> OnError.Fail(tr(MR.strings.cant_play, what))
             else -> OnError.Transcode
         }
     }

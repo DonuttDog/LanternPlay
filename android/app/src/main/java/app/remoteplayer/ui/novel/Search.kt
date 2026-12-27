@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.SearchHit
 import app.remoteplayer.ui.theme.Dimens
 import kotlinx.coroutines.delay
@@ -62,17 +63,17 @@ fun SearchContent(initial: String, search: (String) -> Flow<SearchHit>, onQuery:
     Column(Modifier.imePadding()) {
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = Dimens.lg).focusRequester(focus),
-            placeholder = { Text("在这本书里找") }, singleLine = true, shape = MaterialTheme.shapes.large,
+            placeholder = { Text(tr(MR.strings.search_this_book)) }, singleLine = true, shape = MaterialTheme.shapes.large,
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, "清空") } },
+            trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(Icons.Rounded.Close, tr(MR.strings.clear_2)) } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         )
         if (query.isNotBlank()) Text(
             when {
-                running -> "已找到 ${hits.size} 处，还在找…"
-                hits.isEmpty() -> "没有找到"
-                hits.size >= MAX_HITS -> "只列出前 $MAX_HITS 处"
-                else -> "找到 ${hits.size} 处"
+                running -> tr(MR.strings.found_still_searching, hits.size)
+                hits.isEmpty() -> tr(MR.strings.nothing_found_2)
+                hits.size >= MAX_HITS -> tr(MR.strings.only_the_first_are_listed, MAX_HITS)
+                else -> tr(MR.strings.found_2, hits.size)
             },
             Modifier.padding(horizontal = 20.dp, vertical = Dimens.sm), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

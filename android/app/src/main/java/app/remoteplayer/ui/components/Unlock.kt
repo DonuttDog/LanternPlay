@@ -43,6 +43,7 @@ import app.remoteplayer.data.PinHasher
 import app.remoteplayer.data.PinResult
 import app.remoteplayer.data.PrivateState
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -62,7 +63,7 @@ fun biometricAvailable(ctx: Context): Boolean = when {
 fun promptBiometric(ctx: Context, title: String, onOk: () -> Unit, onFallback: () -> Unit): CancellationSignal? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
     val exec = ctx.mainExecutor
-    val b = BiometricPrompt.Builder(ctx).setTitle(title).setNegativeButton("使用密码", exec) { _, _ -> onFallback() }
+    val b = BiometricPrompt.Builder(ctx).setTitle(title).setNegativeButton(tr(MR.strings.use_pin), exec) { _, _ -> onFallback() }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
     val cancel = CancellationSignal()
     runCatching {
@@ -76,7 +77,7 @@ fun promptBiometric(ctx: Context, title: String, onOk: () -> Unit, onFallback: (
 
 /** 解锁私密媒体库：先试指纹，不行就输密码 */
 @Composable
-fun UnlockDialog(onUnlocked: () -> Unit, onDismiss: () -> Unit, title: String = "解锁私密媒体库") {
+fun UnlockDialog(onUnlocked: () -> Unit, onDismiss: () -> Unit, title: String = tr(MR.strings.unlock_private_libraries)) {
     val ctx = LocalContext.current
     val privacy = App.get().privacy
     val bio by privacy.biometric.collectAsState()
@@ -106,8 +107,8 @@ fun UnlockDialog(onUnlocked: () -> Unit, onDismiss: () -> Unit, title: String = 
             checking = false
             when (r) {
                 PinResult.Ok -> done()
-                is PinResult.Wrong -> { pin = ""; error = if (r.triesLeft > 0) "密码不对，还可以再试 ${r.triesLeft} 次" else "密码不对" }
-                is PinResult.Wait -> { pin = ""; error = "输错太多次，请 ${r.seconds} 秒后再试" }
+                is PinResult.Wrong -> { pin = ""; error = if (r.triesLeft > 0) trn(MR.plurals.wrong_pin_tries_left, r.triesLeft, r.triesLeft) else tr(MR.strings.wrong_pin) }
+                is PinResult.Wait -> { pin = ""; error = trn(MR.plurals.too_many_wrong_tries_try_again_in, r.seconds, r.seconds) }
             }
         }
     }
@@ -121,17 +122,17 @@ fun UnlockDialog(onUnlocked: () -> Unit, onDismiss: () -> Unit, title: String = 
                 OutlinedTextField(
                     pin, { v -> pin = v.filter { it.isDigit() }.take(12); error = null },
                     Modifier.focusRequester(focus).tag("pin-enter"),
-                    label = { Text("密码") }, singleLine = true, isError = error != null,
+                    label = { Text(tr(MR.strings.pin)) }, singleLine = true, isError = error != null,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (pin.length >= 4) submit() }),
                     supportingText = error?.let { { Text(it) } },
-                    trailingIcon = if (canBio) { { androidx.compose.material3.IconButton(onClick = { bioRound++ }) { Icon(Icons.Rounded.Fingerprint, "指纹") } } } else null,
+                    trailingIcon = if (canBio) { { androidx.compose.material3.IconButton(onClick = { bioRound++ }) { Icon(Icons.Rounded.Fingerprint, tr(MR.strings.fingerprint)) } } } else null,
                 )
             }
         },
-        confirmButton = { TextButton(modifier = Modifier.tag("pin-go"), enabled = pin.length >= 4 && !checking, onClick = { submit() }) { Text("解锁") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(modifier = Modifier.tag("pin-go"), enabled = pin.length >= 4 && !checking, onClick = { submit() }) { Text(tr(MR.strings.unlock)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }
 
@@ -154,7 +155,7 @@ fun SetPinDialog(onDone: () -> Unit, onDismiss: () -> Unit) {
     var byFinger by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(0) }
     DisposableEffect(asking) {
-        val c = if (asking > 0) promptBiometric(ctx, "用指纹重设私密密码", onOk = { byFinger = true; error = null }, onFallback = {}) else null
+        val c = if (asking > 0) promptBiometric(ctx, tr(MR.strings.reset_the_private_pin_with_your), onOk = { byFinger = true; error = null }, onFallback = {}) else null
         onDispose { c?.cancel() }
     }
     val needOld = hasPin && !byFinger
@@ -162,35 +163,35 @@ fun SetPinDialog(onDone: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Lock, null) },
-        title = { Text(if (hasPin) "修改密码" else "设置私密密码") },
+        title = { Text(if (hasPin) tr(MR.strings.change_pin) else tr(MR.strings.set_a_private_pin)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                if (!hasPin) Text("打开私密媒体库时要输入这个密码（4–12 位数字）。请记住它：忘了的话，只能用指纹解锁后重设；没开指纹就只能清除 App 数据重来，下载和播放记录会一起没。", style = MaterialTheme.typography.bodySmall)
+                if (!hasPin) Text(tr(MR.strings.youll_need_this_pin_4_12_digits_to_open), style = MaterialTheme.typography.bodySmall)
                 val opts = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
-                if (needOld) OutlinedTextField(old, { old = field(it); error = null }, label = { Text("旧密码") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = opts)
-                if (needOld && canBio) TextButton({ asking++ }) { Icon(Icons.Rounded.Fingerprint, null); Text("  忘了旧密码？用指纹确认") }
-                if (hasPin && byFinger) Text("已用指纹确认，直接设新密码", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(a, { a = field(it); error = null }, Modifier.tag("pin-new"), label = { Text("新密码") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = opts)
-                OutlinedTextField(b, { b = field(it); error = null }, Modifier.tag("pin-again"), label = { Text("再输一次") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = opts, isError = error != null, supportingText = error?.let { { Text(it) } })
+                if (needOld) OutlinedTextField(old, { old = field(it); error = null }, label = { Text(tr(MR.strings.old_pin)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = opts)
+                if (needOld && canBio) TextButton({ asking++ }) { Icon(Icons.Rounded.Fingerprint, null); Text("  " + tr(MR.strings.forgot_it_use_your_fingerprint)) }
+                if (hasPin && byFinger) Text(tr(MR.strings.confirmed_with_your_fingerprint_set_a), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(a, { a = field(it); error = null }, Modifier.tag("pin-new"), label = { Text(tr(MR.strings.new_pin)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = opts)
+                OutlinedTextField(b, { b = field(it); error = null }, Modifier.tag("pin-again"), label = { Text(tr(MR.strings.enter_it_again)) }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = opts, isError = error != null, supportingText = error?.let { { Text(it) } })
             }
         },
         confirmButton = {
             TextButton(modifier = Modifier.tag("pin-save"), enabled = PinHasher.valid(a) && b.isNotEmpty() && (!needOld || old.isNotEmpty()) && !busy, onClick = {
-                if (a != b) { error = "两次输入的不一样"; return@TextButton }
+                if (a != b) { error = tr(MR.strings.the_two_entries_dont_match); return@TextButton }
                 busy = true
                 scope.launch {
                     // 校验旧密码、算新密码的哈希都很慢，放到后台线程
                     val r = if (needOld) withContext(Dispatchers.Default) { privacy.verify(old) } else PinResult.Ok
                     when (r) {
                         PinResult.Ok -> { withContext(Dispatchers.Default) { privacy.setPin(a) }; privacy.unlock(); onDone() }
-                        is PinResult.Wrong -> error = "旧密码不对"
-                        is PinResult.Wait -> error = "输错太多次，请 ${r.seconds} 秒后再试"
+                        is PinResult.Wrong -> error = tr(MR.strings.the_old_pin_is_wrong)
+                        is PinResult.Wait -> error = trn(MR.plurals.too_many_wrong_tries_try_again_in, r.seconds, r.seconds)
                     }
                     busy = false
                 }
-            }) { Text("确定") }
+            }) { Text(tr(MR.strings.ok_2)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }
 

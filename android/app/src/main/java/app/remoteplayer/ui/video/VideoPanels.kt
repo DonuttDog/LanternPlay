@@ -41,15 +41,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
+import app.remoteplayer.i18n.*
 import app.remoteplayer.playback.PlaybackUi
 import app.remoteplayer.playback.TrackOpt
 import app.remoteplayer.storage.SubtitleStyle
 import app.remoteplayer.ui.theme.Dimens
 import app.remoteplayer.ui.theme.Overlay
 import app.remoteplayer.util.SpeedGesture
+import dev.icerock.moko.resources.StringResource
 
 /** 画面上打开的是哪块面板；同一时间只开一块，开着时控制栏让位 */
-internal enum class VideoPanel(val title: String) { SPEED("倍速"), TRACKS("音轨与字幕"), MORE("更多") }
+internal enum class VideoPanel(private val titleText: StringResource) {
+    SPEED(MR.strings.speed), TRACKS(MR.strings.audio_and_subtitles), MORE(MR.strings.more);
+
+    val title get() = tr(titleText)
+}
 
 internal val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f)
 
@@ -68,7 +74,7 @@ internal fun PanelShell(title: String, narrow: Boolean, onClose: () -> Unit, mod
     ) {
         Row(Modifier.padding(start = Dimens.xl, end = Dimens.sm, top = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), color = Overlay.content, style = MaterialTheme.typography.titleMedium)
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "收起", tint = Overlay.contentDim) }
+            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, tr(MR.strings.collapse), tint = Overlay.contentDim) }
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = Dimens.xl, end = Dimens.xl, bottom = Dimens.xl), content = content)
     }
@@ -98,7 +104,7 @@ internal fun SpeedChoices(speed: Float, onPick: (Float) -> Unit) {
             row.forEach { sp -> Choice(SpeedGesture.label(sp), sp == speed, Modifier.weight(1f)) { onPick(sp) } }
         }
     }
-    Text("按住画面也能临时快放，左右滑换档", Modifier.padding(top = Dimens.lg), color = Overlay.contentDim, style = MaterialTheme.typography.bodySmall)
+    Text(tr(MR.strings.you_can_also_press_and_hold_the_picture), Modifier.padding(top = Dimens.lg), color = Overlay.contentDim, style = MaterialTheme.typography.bodySmall)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -120,32 +126,32 @@ internal fun TrackSettings(
     onTrack: (Int, TrackOpt) -> Unit,
 ) {
     if (ui.audioTracks.size > 1) {
-        SectionLabel("音轨")
+        SectionLabel(tr(MR.strings.audio))
         Tracks(ui.audioTracks) { onTrack(C.TRACK_TYPE_AUDIO, it) }
         Spacer(Modifier.padding(top = Dimens.sm))
     }
     if (!canDelay && ui.textTracks.isEmpty()) return
-    PanelSwitch("显示字幕", ui.subtitlesOn, onToggle)
+    PanelSwitch(tr(MR.strings.show_subtitles), ui.subtitlesOn, onToggle)
     if (!ui.subtitlesOn) return
     if (ui.textTracks.size > 1) Tracks(ui.textTracks) { onTrack(C.TRACK_TYPE_TEXT, it) }
     if (canDelay) {
         val o = ui.subOffsetMs
         val sec = "%.1f".format(kotlin.math.abs(o) / 1000.0)
-        SectionLabel("字幕时间", when { o == 0L -> "未调整"; o > 0 -> "推后 $sec 秒"; else -> "提前 $sec 秒" })
+        SectionLabel(tr(MR.strings.subtitle_timing), when { o == 0L -> tr(MR.strings.not_adjusted); o > 0 -> tr(MR.strings.s_later_2, sec); else -> tr(MR.strings.s_earlier, sec) })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-            listOf(-500L to "提前\n0.5 秒", -100L to "提前\n0.1 秒", 100L to "推后\n0.1 秒", 500L to "推后\n0.5 秒").forEach { (d, t) ->
+            listOf(-500L to tr(MR.strings.n0_5_s_nearlier), -100L to tr(MR.strings.n0_1_s_nearlier), 100L to tr(MR.strings.n0_1_s_nlater), 500L to tr(MR.strings.n0_5_s_nlater)).forEach { (d, t) ->
                 Choice(t, false, Modifier.weight(1f)) { onOffset(o + d) }
             }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("字幕比声音早出来，就点「推后」", Modifier.weight(1f), color = Overlay.contentDim, style = MaterialTheme.typography.bodySmall)
+            Text(tr(MR.strings.if_subtitles_appear_before_the_voice), Modifier.weight(1f), color = Overlay.contentDim, style = MaterialTheme.typography.bodySmall)
             if (o != 0L) Text(
-                "还原", color = Overlay.accent, style = MaterialTheme.typography.labelLarge,
+                tr(MR.strings.reset), color = Overlay.accent, style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.clip(MaterialTheme.shapes.small).clickable { onOffset(0) }.padding(Dimens.sm),
             )
         }
-    } else SectionLabel("视频自带的字幕，时间不能调")
-    SectionLabel("字号")
+    } else SectionLabel(tr(MR.strings.built_in_subtitles_cant_be_shifted))
+    SectionLabel(tr(MR.strings.size_2))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SubtitleStyle.sizeTitles.forEachIndexed { i, t -> Choice(t, i == size, Modifier.weight(1f)) { onSize(i) } }
     }
