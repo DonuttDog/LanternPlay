@@ -539,6 +539,24 @@ class ReleaseCheck {
         sortBy("按文件名"); order("换回文件名", "乙", "甲")
     }
 
+    /** 模拟器的系统是英文，前面每一步都按中文找字，已经测到「更新后保持中文」。这里在 App 里换成英文，再从系统设置里换回来，歌照常在放 */
+    @Test
+    fun t19_换语言() {
+        folder(MEDIA, "歌曲"); tap(By.text("第一首")); waitPlaying("第一首")
+        go("settings"); scrollTo(By.pkg(PKG), By.text("语言 / Language")); tap(By.text("语言 / Language")); tap(By.text("English"))
+        check("系统里记下英文") { "[en]" in locales() }
+        home(); go("settings"); scrollTo(By.pkg(PKG), By.text("Language")); see(By.text("English"))
+        // 播放条上的歌名本来就是中文
+        val left = Regex("text=\"([^\"]*[\\u4e00-\\u9fff][^\"]*)\"").findAll(words()).map { it.groupValues[1] }.filterNot { "第一" in it }.toList()
+        assertTrue("英文的设置页里还有中文：$left", left.isEmpty())
+        waitPlaying("第一首")
+        sh("cmd locale set-app-locales $PKG --locales zh-CN")
+        home(); go("settings"); scrollTo(By.pkg(PKG), By.text("语言 / Language")); see(By.text("简体中文"))
+        waitPlaying("第一首"); sh("cmd media_session dispatch pause")
+    }
+
+    private fun locales() = sh("cmd locale get-app-locales $PKG")
+
     private fun sortBy(name: String) { tap(By.desc("排序和显示")); tap(By.text(name)); gone(By.text("排序和显示")) }
 
     private fun order(what: String, a: String, b: String) = check("$what：$a 在 $b 前面") {
