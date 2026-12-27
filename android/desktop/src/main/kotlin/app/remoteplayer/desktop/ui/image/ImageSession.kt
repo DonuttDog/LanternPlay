@@ -8,6 +8,7 @@ import app.remoteplayer.data.FileEntry
 import app.remoteplayer.data.Root
 import app.remoteplayer.desktop.ui.AppState
 import app.remoteplayer.desktop.win.Shell
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.MediaExts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -111,10 +112,10 @@ class ImageSession(private val app: AppState, val root: Root, val files: List<Fi
             val file = File(app.api.localPath(root, f.path))
             runCatching { Picture.decode(file.readBytes()) }.getOrElse {
                 // Skia 不认识的格式（HEIC、AVIF、TIFF）交给 ffmpeg
-                val jpeg = app.api.imageUrl(root, f.path)?.let { u -> runCatching { app.api.bytes(u) }.getOrNull() } ?: convert(file) ?: error("这张图片已损坏，或者格式不支持")
+                val jpeg = app.api.imageUrl(root, f.path)?.let { u -> runCatching { app.api.bytes(u) }.getOrNull() } ?: convert(file) ?: error(tr(MR.strings.this_picture_is_damaged_or_its_format))
                 Picture.decode(jpeg)
             }
-        }.getOrElse { Picture(null, 0, 0, it.message ?: "打不开这张图片") }
+        }.getOrElse { Picture(null, 0, 0, it.message ?: tr(MR.strings.cant_open_this_picture)) }
     }
 
     /** 不在媒体库里的文件：直接用服务自带的 ffmpeg 转换 */

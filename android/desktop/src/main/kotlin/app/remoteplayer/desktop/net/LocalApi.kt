@@ -18,6 +18,7 @@ import app.remoteplayer.data.SearchResult
 import app.remoteplayer.data.ServerInfo
 import app.remoteplayer.data.ShuffledFiles
 import app.remoteplayer.data.SortOrder
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.MediaExts
 import app.remoteplayer.util.RandomPlay
 import app.remoteplayer.util.TextDecode
@@ -44,7 +45,7 @@ import java.util.concurrent.TimeUnit
 /** 不在任何媒体库里的文件（拖进来、「打开方式」打开的）。path 是用 / 分隔的绝对路径，不经过服务。 */
 object External {
     const val KEY = "file"
-    val root = Root(KEY, "电脑文件")
+    val root = Root(KEY, tr(MR.strings.pc_files))
 }
 
 val Root.isExternal: Boolean get() = key == External.KEY
@@ -74,7 +75,7 @@ class LocalApi : FreshSource, ProgressService {
         val time = f.lastModified()
         if (!reload && time == keyTime) keyFile?.let { return it }
         val k = runCatching { json.decodeFromString<KeyFile>(f.readText()) }.getOrNull()
-            ?: throw IOException("没有找到本机服务")
+            ?: throw IOException(tr(MR.strings.the_app_service_wasnt_found_on_this_pc))
         keyFile = k
         keyTime = time
         return k
@@ -129,7 +130,7 @@ class LocalApi : FreshSource, ProgressService {
     }
 
     suspend fun info(): ServerInfo = json.decodeFromString<ServerInfo>(get(url("/api/info")))
-        .also { if (!it.paired) throw IOException("本机服务正在启动") } // 密钥对不上：稍后重试
+        .also { if (!it.paired) throw IOException(tr(MR.strings.the_app_service_is_starting)) } // 密钥对不上：稍后重试
 
     /** 按文件名排好的；换别的顺序见 Folders */
     suspend fun list(root: Root, path: String): Listing =
@@ -167,7 +168,7 @@ class LocalApi : FreshSource, ProgressService {
 
     /** 文件在这台电脑上的绝对路径（只有本机播放器能拿到） */
     suspend fun localPath(root: Root, path: String): String =
-        if (root.isExternal) File(path).also { if (!it.isFile) throw IOException("文件不存在") }.absolutePath else json.parseToJsonElement(get(url("/api/local/path", "root" to root.key, "path" to path))).jsonObject["path"]!!.jsonPrimitive.content
+        if (root.isExternal) File(path).also { if (!it.isFile) throw IOException(tr(MR.strings.the_file_doesnt_exist)) }.absolutePath else json.parseToJsonElement(get(url("/api/local/path", "root" to root.key, "path" to path))).jsonObject["path"]!!.jsonPrimitive.content
 
     suspend fun libraries(): List<Library> = json.decodeFromString(get(url("/api/libraries")))
 
@@ -180,7 +181,7 @@ class LocalApi : FreshSource, ProgressService {
     }
 
     suspend fun editLyricLine(root: Root, path: String, timeMs: Long, oldText: String, newText: String) = withContext(Dispatchers.IO) {
-        if (root.isExternal) throw IOException("先把这个文件夹加为媒体库，才能修改歌词")
+        if (root.isExternal) throw IOException(tr(MR.strings.add_this_folder_as_a_library_first_to))
         val body = buildJsonObject {
             put("root", JsonPrimitive(root.key)); put("path", JsonPrimitive(path)); put("timeMs", JsonPrimitive(timeMs))
             put("oldText", JsonPrimitive(oldText)); put("newText", JsonPrimitive(newText))
@@ -268,7 +269,7 @@ class LocalApi : FreshSource, ProgressService {
 
     /** 进度预览图描述；电脑还在生成（202）时返回 null */
     suspend fun storyboard(root: Root, path: String): StoryboardInfo? = withContext(Dispatchers.IO) {
-        if (root.isExternal) throw IOException("没有预览图")
+        if (root.isExternal) throw IOException(tr(MR.strings.no_preview_pictures))
         client.newCall(Request.Builder().url(url("/api/storyboard", "root" to root.key, "path" to path)).build()).execute().use { r ->
             val body = r.body.string()
             when {

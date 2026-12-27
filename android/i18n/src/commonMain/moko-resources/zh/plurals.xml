@@ -147,4 +147,34 @@
     <plurals name="characters">
         <item quantity="other">%1$s 字</item>
     </plurals>
+    <plurals name="will_stop_in_minutes">
+        <item quantity="other">%1$s 分钟后停止播放</item>
+    </plurals>
+    <plurals name="too_many_wrong_tries_try_again_in_2">
+        <item quantity="other">错误次数太多，请 %1$s 秒后再试</item>
+    </plurals>
+    <plurals name="wrong_pin_try_again_in_seconds">
+        <item quantity="other">密码不对，请 %1$s 秒后再试</item>
+    </plurals>
+    <plurals name="continue_from_picture">
+        <item quantity="other">接着看第 %1$s 张</item>
+    </plurals>
+    <plurals name="info_text_files">
+        <item quantity="other">%1$s 个说明类文本</item>
+    </plurals>
+    <plurals name="stops_in_minutes">
+        <item quantity="other">%1$s 分钟后停</item>
+    </plurals>
+    <plurals name="libraries">
+        <item quantity="other">%1$s 个</item>
+    </plurals>
+    <plurals name="shared_with_phones">
+        <item quantity="other">共享给 %1$s 台手机</item>
+    </plurals>
+    <plurals name="more_private_libraries">
+        <item quantity="other">还有 %1$s 个私密媒体库</item>
+    </plurals>
+    <plurals name="private_libraries_names_show_once">
+        <item quantity="other">%1$s 个私密库（解锁后显示名称）</item>
+    </plurals>
 </resources>

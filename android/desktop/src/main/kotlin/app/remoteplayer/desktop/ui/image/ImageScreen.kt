@@ -77,6 +77,7 @@ import app.remoteplayer.desktop.ui.components.QuietButton
 import app.remoteplayer.desktop.ui.components.TipButton
 import app.remoteplayer.desktop.ui.components.TopBar
 import app.remoteplayer.desktop.ui.theme.Dimens
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.Format
 import app.remoteplayer.util.Reader
 import app.remoteplayer.util.WheelPager
@@ -144,7 +145,7 @@ fun ImageScreen(app: AppState, root: Root, files: List<FileEntry>, start: Int) {
     fun go(n: Int, byUser: Boolean = true) {
         if (files.size < 2) return
         if (n !in files.indices) {
-            if (!byUser) session.show(0) else app.toast(if (n < 0) "已经是第一张" else "已经是最后一张")
+            if (!byUser) session.show(0) else app.toast(if (n < 0) tr(MR.strings.this_is_the_first_picture) else tr(MR.strings.this_is_the_last_picture))
         } else session.show(n)
     }
 
@@ -160,7 +161,7 @@ fun ImageScreen(app: AppState, root: Root, files: List<FileEntry>, start: Int) {
         if (d == 0) return
         if (!app.store.data.value.wheelHintShown) {
             app.store.update { it.copy(wheelHintShown = true) }
-            app.toast("看漫画时滚轮翻页，按住 Ctrl 再滚是缩放")
+            app.toast(tr(MR.strings.in_comics_the_wheel_turns_pages_hold))
         }
         go(i + d)
     }
@@ -220,11 +221,11 @@ fun ImageScreen(app: AppState, root: Root, files: List<FileEntry>, start: Int) {
         if (fw > 0) "${(zoom.scale / actual * 100).roundToInt()}%" else null,
     ).joinToString(" · ")
     val buttons: @Composable () -> Unit = {
-        TipButton(Icons.Rounded.FitScreen, if (zoom.zoomed) "适应窗口（0）" else "实际大小（1）", enabled = fw > 0) { if (zoom.zoomed) zoom = ZoomPan() else zoomBy(actual / zoom.scale) }
-        TipButton(Icons.AutoMirrored.Rounded.RotateRight, "旋转（R），不改动文件") { turns = (turns + 1) % 4 }
-        if (files.size > 1) TipButton(if (slide) Icons.Rounded.Pause else Icons.Rounded.Slideshow, if (slide) "停止幻灯片（空格）" else "幻灯片（空格）") { slide = !slide }
-        TipButton(Icons.Rounded.Folder, "在文件夹中显示") { app.nav.fullscreen = false; app.reveal(root, file.path) }
-        TipButton(if (full) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (full) "退出全屏（F）" else "全屏（F）") { app.nav.fullscreen = !app.nav.fullscreen }
+        TipButton(Icons.Rounded.FitScreen, if (zoom.zoomed) tr(MR.strings.fit_window_0) else tr(MR.strings.actual_size_1), enabled = fw > 0) { if (zoom.zoomed) zoom = ZoomPan() else zoomBy(actual / zoom.scale) }
+        TipButton(Icons.AutoMirrored.Rounded.RotateRight, tr(MR.strings.rotate_r_the_file_isnt_changed)) { turns = (turns + 1) % 4 }
+        if (files.size > 1) TipButton(if (slide) Icons.Rounded.Pause else Icons.Rounded.Slideshow, if (slide) tr(MR.strings.stop_slideshow_space) else tr(MR.strings.slideshow_space)) { slide = !slide }
+        TipButton(Icons.Rounded.Folder, tr(MR.strings.show_in_folder)) { app.nav.fullscreen = false; app.reveal(root, file.path) }
+        TipButton(if (full) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (full) tr(MR.strings.exit_full_screen_f) else tr(MR.strings.full_screen_f)) { app.nav.fullscreen = !app.nav.fullscreen }
     }
 
     Column(Modifier.fillMaxSize().background(if (full) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest)) {
@@ -281,9 +282,9 @@ fun ImageScreen(app: AppState, root: Root, files: List<FileEntry>, start: Int) {
             }
             else if (pic?.error != null) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(Dimens.xxl)) {
                 val fg = if (full) Color.White else MaterialTheme.colorScheme.onSurface
-                Text("打不开「${file.name}」", color = fg, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Text(tr(MR.strings.cant_open_2, file.name), color = fg, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 Text(pic.error, Modifier.padding(vertical = Dimens.md), color = fg.copy(alpha = 0.7f), textAlign = TextAlign.Center)
-                QuietButton({ session.retry() }) { Text("重试") }
+                QuietButton({ session.retry() }) { Text(tr(MR.strings.retry)) }
             }
             else if (slow) CircularProgressIndicator()
 
@@ -297,7 +298,7 @@ fun ImageScreen(app: AppState, root: Root, files: List<FileEntry>, start: Int) {
                     ) {
                         TipButton(
                             if (next) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                            if (next) "下一张（→）" else "上一张（←）", Modifier.size(48.dp), tint = Color.White,
+                            if (next) tr(MR.strings.next_2) else tr(MR.strings.previous_2), Modifier.size(48.dp), tint = Color.White,
                         ) { go(if (next) i + 1 else i - 1) }
                     }
                     // 到头时按钮消失，鼠标离开的事件也就收不到了
@@ -310,7 +311,7 @@ fun ImageScreen(app: AppState, root: Root, files: List<FileEntry>, start: Int) {
                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = Color(0xCC000000), contentColor = Color.White),
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Undo, null, Modifier.padding(end = Dimens.sm).size(18.dp))
-                    Text("回到第 ${before + 1} 张")
+                    Text(tr(MR.strings.back_to_picture, before + 1))
                     DisposableEffect(Unit) { onDispose { onBar = false } }
                 }
             }
@@ -320,7 +321,7 @@ fun ImageScreen(app: AppState, root: Root, files: List<FileEntry>, start: Int) {
                         .onPointerEvent(PointerEventType.Enter) { onBar = true }.onPointerEvent(PointerEventType.Exit) { onBar = false },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TipButton(Icons.AutoMirrored.Rounded.ArrowBack, "退出全屏（Esc）", tint = Color.White) { app.nav.fullscreen = false }
+                    TipButton(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.exit_full_screen_esc), tint = Color.White) { app.nav.fullscreen = false }
                     Column(Modifier.weight(1f).padding(start = Dimens.sm)) {
                         Text(file.name, color = Color.White, maxLines = 1)
                         Text(info, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall)

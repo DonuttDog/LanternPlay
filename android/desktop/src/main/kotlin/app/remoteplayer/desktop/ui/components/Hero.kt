@@ -49,6 +49,7 @@ import app.remoteplayer.desktop.storage.DesktopData
 import app.remoteplayer.desktop.ui.AppState
 import app.remoteplayer.desktop.ui.theme.Dimens
 import app.remoteplayer.desktop.ui.theme.LocalDark
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.Style
 import app.remoteplayer.ui.art.BookCover
 import app.remoteplayer.ui.art.SongSleeve
@@ -104,7 +105,7 @@ internal fun Hero(app: AppState, i: ShelfItem, note: String, data: DesktopData, 
                 Button(
                     onOpen, contentPadding = PaddingValues(start = 18.dp, end = 24.dp), modifier = Modifier.height(44.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(Style.LAMP), contentColor = Color(Style.dark.onAccent)),
-                ) { Icon(if (playing) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(Dimens.xs)); Text(if (playing) "正在播放" else goOn(i.type), style = MaterialTheme.typography.titleMedium) }
+                ) { Icon(if (playing) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(Dimens.xs)); Text(if (playing) tr(MR.strings.now_playing) else goOn(i.type), style = MaterialTheme.typography.titleMedium) }
                 i.progress?.let { PictureProgress(it, Modifier.width(200.dp)) }
             }
         }

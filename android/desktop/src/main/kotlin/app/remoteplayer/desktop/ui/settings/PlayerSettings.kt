@@ -1,4 +1,5 @@
 package app.remoteplayer.desktop.ui.settings
+import app.remoteplayer.desktop.win.shownHotkey
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Animation
@@ -25,6 +26,7 @@ import app.remoteplayer.desktop.ui.components.QuietButton
 import app.remoteplayer.desktop.ui.components.QuietText
 import app.remoteplayer.desktop.ui.components.RecordDialog
 import app.remoteplayer.desktop.ui.theme.ThemeChoice
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.ThinSlider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,12 +55,12 @@ import kotlin.math.roundToInt
 @Composable
 internal fun AppearancePage(app: AppState) {
     val data by app.store.data.collectAsState()
-    PageTitle("外观")
+    PageTitle(tr(MR.strings.appearance))
     SettingsGroup(null) {
-        SettingsCard(Icons.Rounded.DarkMode, "深色、浅色", "选「跟随 Windows」时随系统的应用模式变化") {
+        SettingsCard(Icons.Rounded.DarkMode, tr(MR.strings.dark_or_light), tr(MR.strings.same_as_windows_follows_the_app_mode_in)) {
             ThemeChoice.entries.forEach { c -> FilterChip(data.themeMode == c.name, { app.store.update { it.copy(themeMode = c.name) } }, label = { Text(c.title) }) }
         }
-        SwitchCard(Icons.Rounded.Animation, "减少动画", "换页、弹窗都直接切换，不播放过渡动画", data.reduceMotion) { on -> app.store.update { it.copy(reduceMotion = on) } }
+        SwitchCard(Icons.Rounded.Animation, tr(MR.strings.reduce_motion), tr(MR.strings.pages_and_dialogs_switch_directly), data.reduceMotion) { on -> app.store.update { it.copy(reduceMotion = on) } }
     }
 }
 
@@ -69,27 +71,27 @@ internal fun PlaybackPage(app: AppState) {
     val data by app.store.data.collectAsState()
     val d = data.desk
     fun desk(f: (DeskLyricsPrefs) -> DeskLyricsPrefs) = app.store.update { it.copy(desk = f(it.desk)) }
-    PageTitle("播放与歌词")
-    SettingsGroup("播放") {
-        SwitchCard(Icons.Rounded.Headphones, "离开视频画面后继续播放声音", "关着时，从播放页返回或收到后台，视频会暂停；音乐不受影响", data.videoBackground) { on ->
+    PageTitle(tr(MR.strings.playback_and_lyrics))
+    SettingsGroup(tr(MR.strings.playback)) {
+        SwitchCard(Icons.Rounded.Headphones, tr(MR.strings.keep_playing_sound_after_leaving_a), tr(MR.strings.when_off_videos_pause_if_you_leave_the), data.videoBackground) { on ->
             app.store.update { it.copy(videoBackground = on) }
         }
     }
-    SettingsGroup("桌面歌词", "放歌时把歌词浮在桌面最上层；私密库的歌默认不显示（见「隐私与私密库」）") {
-        SwitchCard(Icons.Rounded.Lyrics, "显示桌面歌词", "锁定时鼠标会直接穿过歌词，不挡下面的窗口和游戏", d.enabled) { on -> desk { it.copy(enabled = on, locked = true) } }
-        SettingsCard(Icons.Rounded.OpenWith, "位置", "解锁后拖动歌词到想要的地方，15 秒不动会自动锁回去", enabled = d.enabled) {
-            QuietButton({ desk { it.copy(locked = !it.locked) } }, enabled = d.enabled) { Text(if (d.locked) "移动歌词" else "完成") }
+    SettingsGroup(tr(MR.strings.desktop_lyrics), tr(MR.strings.shows_lyrics_on_top_of_the_desktop)) {
+        SwitchCard(Icons.Rounded.Lyrics, tr(MR.strings.show_desktop_lyrics), tr(MR.strings.while_locked_clicks_pass_straight), d.enabled) { on -> desk { it.copy(enabled = on, locked = true) } }
+        SettingsCard(Icons.Rounded.OpenWith, tr(MR.strings.position), tr(MR.strings.unlock_then_drag_the_lyrics_where_you), enabled = d.enabled) {
+            QuietButton({ desk { it.copy(locked = !it.locked) } }, enabled = d.enabled) { Text(if (d.locked) tr(MR.strings.move_lyrics) else tr(MR.strings.done_3)) }
         }
-        SwitchCard(Icons.Rounded.Fullscreen, "其他程序全屏时隐藏", "玩全屏游戏、看全屏视频时自动藏起来；按快捷键可以临时显示", d.hideOnFullscreen) { on -> desk { it.copy(hideOnFullscreen = on) } }
-        SwitchCard(Icons.Rounded.Pause, "暂停时隐藏", null, d.hideWhenPaused) { on -> desk { it.copy(hideWhenPaused = on) } }
-        SwitchCard(Icons.Rounded.Subject, "显示下一句", null, d.twoLines) { on -> desk { it.copy(twoLines = on) } }
-        SettingsCard(Icons.Rounded.FormatSize, "字号", "${d.sizeSp}") {
+        SwitchCard(Icons.Rounded.Fullscreen, tr(MR.strings.hide_while_another_program_is_full), tr(MR.strings.hides_during_full_screen_games_and), d.hideOnFullscreen) { on -> desk { it.copy(hideOnFullscreen = on) } }
+        SwitchCard(Icons.Rounded.Pause, tr(MR.strings.hide_while_paused), null, d.hideWhenPaused) { on -> desk { it.copy(hideWhenPaused = on) } }
+        SwitchCard(Icons.Rounded.Subject, tr(MR.strings.show_the_next_line), null, d.twoLines) { on -> desk { it.copy(twoLines = on) } }
+        SettingsCard(Icons.Rounded.FormatSize, tr(MR.strings.text_size), "${d.sizeSp}") {
             ThinSlider(d.sizeSp.toFloat(), { v -> desk { it.copy(sizeSp = v.roundToInt()) } }, Modifier.width(260.dp), valueRange = 16f..64f)
         }
-        SettingsCard(Icons.Rounded.SpaceBar, "宽度", "${d.width}") {
+        SettingsCard(Icons.Rounded.SpaceBar, tr(MR.strings.width), "${d.width}") {
             ThinSlider(d.width.toFloat(), { v -> desk { it.copy(width = (v / 20).roundToInt() * 20) } }, Modifier.width(260.dp), valueRange = 400f..1800f)
         }
-        SettingsCard(Icons.Rounded.Palette, "配色", null) {
+        SettingsCard(Icons.Rounded.Palette, tr(MR.strings.colors_2), null) {
             ChoiceButton(Presets.all, Presets.all.firstOrNull { it.id == d.presetId } ?: Presets.all.first(), { it.title }) { p -> desk { it.copy(presetId = p.id) } }
         }
     }
@@ -102,23 +104,23 @@ internal fun HotkeysPage(app: AppState) {
     val data by app.store.data.collectAsState()
     var recording by remember { mutableStateOf<HotAction?>(null) }
     val failed by app.hotkeyFailures.collectAsState()
-    PageTitle("快捷键") { QuietButton({ app.showShortcuts = true }) { Text("查看所有快捷键（F1）") } }
+    PageTitle(tr(MR.strings.keyboard_shortcuts)) { QuietButton({ app.showShortcuts = true }) { Text(tr(MR.strings.see_all_shortcuts_f1)) } }
     SettingsGroup(
-        "全局快捷键",
-        "在游戏里、在其他程序里也能用。键盘上的媒体键（播放、上一首、下一首）不用设置，Windows 会交给最近在播放的程序。",
+        tr(MR.strings.global_shortcuts),
+        tr(MR.strings.these_also_work_in_games_and_other),
     ) {
         HotAction.entries.forEach { a ->
             val k = data.hotkeys[a.id] ?: a.default
             SettingsCard(
                 null, a.title,
                 when {
-                    a in failed && k.isNotEmpty() -> "这个组合键被其他程序占用了，请换一个"
-                    a == HotAction.PANIC -> "「老板键」：在任何程序里按下，暂停播放、锁上私密库并把播放器收到后台"
+                    a in failed && k.isNotEmpty() -> tr(MR.strings.another_program_is_using_this)
+                    a == HotAction.PANIC -> tr(MR.strings.boss_key_in_any_program_pauses_playback)
                     else -> null
                 },
             ) {
-                QuietButton({ recording = a }) { Text(k.ifEmpty { "未设置" }) }
-                if (k.isNotEmpty()) QuietText({ app.store.update { it.copy(hotkeys = it.hotkeys + (a.id to "")) } }) { Text("清除") }
+                QuietButton({ recording = a }) { Text(shownHotkey(k).ifEmpty { tr(MR.strings.not_set) }) }
+                if (k.isNotEmpty()) QuietText({ app.store.update { it.copy(hotkeys = it.hotkeys + (a.id to "")) } }) { Text(tr(MR.strings.clear)) }
             }
         }
     }
@@ -132,24 +134,24 @@ internal fun SystemPage(app: AppState) {
     val data by app.store.data.collectAsState()
     val scope = rememberCoroutineScope()
     var openWith by remember { mutableStateOf(Shell.openWithRegistered()) }
-    PageTitle("窗口与系统")
-    SettingsGroup("窗口") {
-        SettingsCard(Icons.Rounded.Close, "点窗口的 X 时", "收到后台时音乐继续放，从任务栏右下角的图标找回来") {
-            listOf("每次询问", "收到后台", "退出播放器").forEachIndexed { i, t -> FilterChip(data.closeAction == i, { app.store.update { it.copy(closeAction = i) } }, label = { Text(t) }) }
+    PageTitle(tr(MR.strings.window_and_system))
+    SettingsGroup(tr(MR.strings.window)) {
+        SettingsCard(Icons.Rounded.Close, tr(MR.strings.when_clicking_the_windows_x), tr(MR.strings.in_the_background_music_keeps_playing)) {
+            listOf(tr(MR.strings.ask_every_time), tr(MR.strings.keep_in_background), tr(MR.strings.exit_player)).forEachIndexed { i, t -> FilterChip(data.closeAction == i, { app.store.update { it.copy(closeAction = i) } }, label = { Text(t) }) }
         }
     }
     SettingsGroup("Windows") {
-        if (Shell.playerExe == null) SettingsCard(Icons.Rounded.DesktopWindows, "桌面快捷方式、右键「打开方式」", "开发版不支持，安装版里才能设置")
+        if (Shell.playerExe == null) SettingsCard(Icons.Rounded.DesktopWindows, tr(MR.strings.desktop_shortcut_and_open_with), tr(MR.strings.not_available_in_development_builds))
         else {
-            SettingsCard(Icons.Rounded.Shortcut, "桌面快捷方式", "打开播放器时会自动启动服务，不用先开另一个程序") {
-                QuietButton({ scope.launch { app.toast(if (withContext(Dispatchers.IO) { Shell.createShortcut() }) "已放到桌面" else "创建失败") } }) { Text("创建") }
+            SettingsCard(Icons.Rounded.Shortcut, tr(MR.strings.desktop_shortcut), tr(MR.strings.opening_the_player_also_starts_the)) {
+                QuietButton({ scope.launch { app.toast(if (withContext(Dispatchers.IO) { Shell.createShortcut() }) tr(MR.strings.added_to_the_desktop) else tr(MR.strings.couldnt_create_it)) } }) { Text(tr(MR.strings.create)) }
             }
-            SwitchCard(Icons.Rounded.OpenWith, "加到右键「打开方式」", "视频、音乐、图片和小说可以直接用留灯打开；不会改变默认程序", openWith) { on ->
+            SwitchCard(Icons.Rounded.OpenWith, tr(MR.strings.add_to_open_with), tr(MR.strings.open_videos_music_pictures_and_books), openWith) { on ->
                 scope.launch {
                     val ok = withContext(Dispatchers.IO) { if (on) Shell.registerOpenWith() else Shell.unregisterOpenWith() }
                     openWith = Shell.openWithRegistered()
                     if (openWith) app.store.update { it.copy(openWith = Shell.OPEN_WITH_VERSION) }
-                    if (!ok) app.toast("设置失败")
+                    if (!ok) app.toast(tr(MR.strings.couldnt_change_the_setting))
                 }
             }
         }
@@ -162,19 +164,19 @@ internal fun SystemPage(app: AppState) {
 internal fun AboutPage(app: AppState) {
     var server by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { server = runCatching { app.api.info().version }.getOrNull() }
-    val version = System.getProperty("rp.version") ?: System.getProperty("jpackage.app-version") ?: "开发版"
-    PageTitle("关于")
+    val version = System.getProperty("rp.version") ?: System.getProperty("jpackage.app-version") ?: tr(MR.strings.development_build)
+    PageTitle(tr(MR.strings.about))
     SettingsGroup(null) {
         val staged = remember { Shell.stagedVersion() }
         SettingsCard(
-            Icons.Rounded.Info, "留灯播放器",
-            "版本 $version" + (staged?.let { "\n新版本 $it 已准备好：关掉播放器后，本机服务会在一分钟内换上，再打开就是新版本" } ?: ""),
+            Icons.Rounded.Info, tr(MR.strings.app_player),
+            tr(MR.strings.version, version) + (staged?.let { "\n" + tr(MR.strings.new_version_is_ready_once_you_close_the, it) } ?: ""),
         )
-        SettingsCard(Icons.Rounded.Dns, "本机服务", server?.let { "版本 $it · 在任务栏右下角的托盘里" } ?: "没有连上")
+        SettingsCard(Icons.Rounded.Dns, tr(MR.strings.app_service), server?.let { tr(MR.strings.version_in_the_tray_at_the_bottom_right, it) } ?: tr(MR.strings.not_connected_2))
         val dir = File(System.getenv("APPDATA") ?: System.getProperty("user.home"), "RemotePlayer")
-        SettingsCard(Icons.Rounded.Storage, "播放器的数据", "播放进度、最近播放、设置都在这里：${dir.path}") {
-            QuietButton({ runCatching { java.awt.Desktop.getDesktop().open(dir) }.onFailure { app.toast("打不开这个文件夹") } }) { Text("打开") }
+        SettingsCard(Icons.Rounded.Storage, tr(MR.strings.player_data), tr(MR.strings.playback_progress_recent_items_and, dir.path)) {
+            QuietButton({ runCatching { java.awt.Desktop.getDesktop().open(dir) }.onFailure { app.toast(tr(MR.strings.cant_open_this_folder)) } }) { Text(tr(MR.strings.open)) }
         }
-        SettingsCard(Icons.Rounded.Keyboard, "所有快捷键", "按 F1 随时查看", onClick = { app.showShortcuts = true })
+        SettingsCard(Icons.Rounded.Keyboard, tr(MR.strings.all_shortcuts), tr(MR.strings.press_f1_at_any_time), onClick = { app.showShortcuts = true })
     }
 }

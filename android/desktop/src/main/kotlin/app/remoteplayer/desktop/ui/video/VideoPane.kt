@@ -88,6 +88,7 @@ import app.remoteplayer.desktop.ui.player.QueuePane
 import app.remoteplayer.desktop.ui.theme.Dimens
 import app.remoteplayer.desktop.ui.theme.schemeOf
 import app.remoteplayer.desktop.win.Win32
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.Style
 import app.remoteplayer.ui.THIN_THUMB
 import app.remoteplayer.ui.ThinSlider
@@ -224,7 +225,7 @@ fun VideoPane(app: AppState, ui: PlaybackUi) {
         // 底是黑的，浅色主题里也得用浅色的字
         if (!full) MaterialTheme(remember { schemeOf(Style.dark, true) }) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                TopBar(Format.videoTitle(item.file.title), onBack = app.nav::back, subtitle = listOf("${ui.queue.index + 1} / ${ui.queue.size}", ui.folderName).filter { it.isNotEmpty() }.joinToString(" · "))
+                TopBar(Format.videoTitle(item.file.title), onBack = app.nav::back, subtitle = listOf("${ui.queue.index + 1} / ${ui.queue.size}", ui.queueName).filter { it.isNotEmpty() }.joinToString(" · "))
             }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -255,10 +256,10 @@ fun VideoPane(app: AppState, ui: PlaybackUi) {
             error?.let { msg ->
                 // 底是黑的，浅色主题里也用深色的按钮
                 MaterialTheme(remember { schemeOf(Style.dark, true) }) {
-                    EmptyState("放不了这个视频", Icons.Rounded.ErrorOutline, msg) {
-                        QuietButton({ app.nav.back() }) { Text("返回") }
-                        QuietButton({ pb.retry() }) { Text("重试") }
-                        if (ui.queue.size > 1) QuietButton({ pb.next() }) { Text("播放下一个") }
+                    EmptyState(tr(MR.strings.cant_play_this_video), Icons.Rounded.ErrorOutline, msg) {
+                        QuietButton({ app.nav.back() }) { Text(tr(MR.strings.back)) }
+                        QuietButton({ pb.retry() }) { Text(tr(MR.strings.retry)) }
+                        if (ui.queue.size > 1) QuietButton({ pb.next() }) { Text(tr(MR.strings.play_the_next_one)) }
                     }
                 }
             }
@@ -363,9 +364,9 @@ private fun Controls(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TipButton(Icons.Rounded.SkipPrevious, "上一个（P）", enabled = many, onClick = pb::previous)
-            TipButton(if (st.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (st.paused) "播放（空格）" else "暂停（空格）", Modifier.size(52.dp), iconSize = 34.dp, onClick = pb::togglePause)
-            TipButton(Icons.Rounded.SkipNext, "下一个（N）", enabled = many, onClick = pb::next)
+            TipButton(Icons.Rounded.SkipPrevious, tr(MR.strings.previous_p), enabled = many, onClick = pb::previous)
+            TipButton(if (st.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (st.paused) tr(MR.strings.play_space) else tr(MR.strings.pause_space), Modifier.size(52.dp), iconSize = 34.dp, onClick = pb::togglePause)
+            TipButton(Icons.Rounded.SkipNext, tr(MR.strings.next_n), enabled = many, onClick = pb::next)
             Text(
                 "${Format.time(dragging?.let { (it * dur).toLong() } ?: st.posMs)} / ${Format.time(st.durMs)}",
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = Dimens.sm),
@@ -376,12 +377,12 @@ private fun Controls(
                 TrackMenu(app, st, onMenu)
                 SubtitleMenu(app, st, onMenu)
                 SpeedMenu(s, st, onMenu)
-                showQueue?.let { TipButton(Icons.AutoMirrored.Rounded.QueueMusic, "播放队列", onClick = it) }
+                showQueue?.let { TipButton(Icons.AutoMirrored.Rounded.QueueMusic, tr(MR.strings.queue), onClick = it) }
             }
-            TipButton(if (st.volume == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, if (st.volume == 0) "取消静音（M）" else "静音（M）", onClick = s::toggleMute)
+            TipButton(if (st.volume == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, if (st.volume == 0) tr(MR.strings.unmute_m) else tr(MR.strings.mute_m), onClick = s::toggleMute)
             if (!small) VolumeSlider(st.volume, Modifier.width(100.dp).padding(end = Dimens.sm), pb::setVolume)
-            TipButton(Icons.Rounded.PictureInPictureAlt, if (app.nav.mini) "退出小窗（T）" else "小窗置顶（T）") { app.nav.toggleMini() }
-            TipButton(if (app.nav.fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (app.nav.fullscreen) "退出全屏（F）" else "全屏（F）") { app.nav.mini = false; app.nav.fullscreen = !app.nav.fullscreen }
+            TipButton(Icons.Rounded.PictureInPictureAlt, if (app.nav.mini) tr(MR.strings.exit_mini_window_t) else tr(MR.strings.mini_window_on_top_t)) { app.nav.toggleMini() }
+            TipButton(if (app.nav.fullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (app.nav.fullscreen) tr(MR.strings.exit_full_screen_f) else tr(MR.strings.full_screen_f)) { app.nav.mini = false; app.nav.fullscreen = !app.nav.fullscreen }
         }
     }
 }
@@ -433,7 +434,7 @@ private fun TrackMenu(app: AppState, st: MpvState, onMenu: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     TrackOpen(open, onMenu)
     Box {
-        TipButton(Icons.Rounded.Audiotrack, "音轨", tip = !open) { open = true }
+        TipButton(Icons.Rounded.Audiotrack, tr(MR.strings.audio), tip = !open) { open = true }
         DropdownMenu(open, { open = false }) {
             audios.forEach { t ->
                 PickItem(t.label, st.aid == t.id.toString()) { app.playback.setAudio(t.id.toString()); open = false }
@@ -449,22 +450,22 @@ private fun SubtitleMenu(app: AppState, st: MpvState, onMenu: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     TrackOpen(open, onMenu)
     Box {
-        TipButton(Icons.Rounded.Subtitles, "字幕", tip = !open) { open = true }
+        TipButton(Icons.Rounded.Subtitles, tr(MR.strings.subtitles_2), tip = !open) { open = true }
         DropdownMenu(open, { open = false }) {
-            PickItem("关闭字幕", st.sid == "no") { app.playback.setSub("no"); open = false }
+            PickItem(tr(MR.strings.turn_off_subtitles), st.sid == "no") { app.playback.setSub("no"); open = false }
             subs.forEach { t ->
                 PickItem(t.label, st.sid == t.id.toString()) { app.playback.setSub(t.id.toString()); open = false }
             }
-            PickItem("加载字幕文件…", false) { open = false; s.chooseSub() }
+            PickItem(tr(MR.strings.load_subtitle_file), false) { open = false; s.chooseSub() }
             HorizontalDivider()
-            PickItem("字幕变大（]）", false) { s.subScaleBy(0.1f) }
-            PickItem("字幕变小（[）", false) { s.subScaleBy(-0.1f) }
-            PickItem("字幕上移", false) { s.subPosBy(-5) }
-            PickItem("字幕下移", false) { s.subPosBy(5) }
+            PickItem(tr(MR.strings.larger_subtitles), false) { s.subScaleBy(0.1f) }
+            PickItem(tr(MR.strings.smaller_subtitles), false) { s.subScaleBy(-0.1f) }
+            PickItem(tr(MR.strings.move_subtitles_up), false) { s.subPosBy(-5) }
+            PickItem(tr(MR.strings.move_subtitles_down), false) { s.subPosBy(5) }
             HorizontalDivider()
-            PickItem("字幕提前 0.1 秒（Z）", false) { s.subDelayBy(-100) }
-            PickItem("字幕延后 0.1 秒（X）", false) { s.subDelayBy(100) }
-            PickItem("重置字幕延迟（当前 ${"%+.1f".format(st.subDelayMs / 1000.0)} 秒）", false) { s.resetSubDelay() }
+            PickItem(tr(MR.strings.subtitles_0_1_s_earlier_z), false) { s.subDelayBy(-100) }
+            PickItem(tr(MR.strings.subtitles_0_1_s_later_x), false) { s.subDelayBy(100) }
+            PickItem(tr(MR.strings.reset_subtitle_delay_now_s, "%+.1f".format(st.subDelayMs / 1000.0)), false) { s.resetSubDelay() }
         }
     }
 }
@@ -474,7 +475,7 @@ private fun SpeedMenu(s: PictureControl, st: MpvState, onMenu: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     TrackOpen(open, onMenu)
     Box {
-        TipButton(Icons.Rounded.Speed, "倍速", tint = if (kotlin.math.abs(st.speed - 1) < 0.01) Color.Unspecified else MaterialTheme.colorScheme.primary, tip = !open) { open = true }
+        TipButton(Icons.Rounded.Speed, tr(MR.strings.speed), tint = if (kotlin.math.abs(st.speed - 1) < 0.01) Color.Unspecified else MaterialTheme.colorScheme.primary, tip = !open) { open = true }
         DropdownMenu(open, { open = false }) {
             listOf(0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0).forEach { v ->
                 PickItem("${v}×", kotlin.math.abs(st.speed - v) < 0.01) { s.setSpeed(v); open = false }

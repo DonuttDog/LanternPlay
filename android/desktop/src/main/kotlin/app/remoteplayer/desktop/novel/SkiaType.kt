@@ -1,5 +1,6 @@
 package app.remoteplayer.desktop.novel
 
+import dev.icerock.moko.resources.StringResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -11,6 +12,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.GlyphMeasurer
 import app.remoteplayer.novel.NovelStyle
 import app.remoteplayer.novel.NovelType
@@ -39,13 +41,17 @@ val Paper.ink get() = Color(seeds.fg)
 /** 电脑上装着的字体 */
 object DeskFonts {
     /** 装了思源宋体的优先用它，屏幕上比中易宋体清楚 */
-    private val serif = listOf("Source Han Serif SC", "思源宋体", "Noto Serif CJK SC", "Noto Serif SC", "SimSun", "宋体", "NSimSun")
-    private val sans = listOf("Microsoft YaHei", "微软雅黑", "Source Han Sans SC", "Noto Sans CJK SC", "SimHei")
+    private val serif = listOf("Source Han Serif SC", "思源宋体", "Noto Serif CJK SC", "Noto Serif SC", "SimSun", "宋体", "NSimSun") // 不翻：字体名
+    private val sans = listOf("Microsoft YaHei", "微软雅黑", "Source Han Sans SC", "Noto Sans CJK SC", "SimHei") // 不翻：字体名
     private val lang = arrayOf("zh-Hans", "zh-CN")
 
     /** 不用翻列表就能选的几种：显示的名字和字体名 */
-    val common: List<Pair<String, String>> by lazy {
-        listOf("楷体" to listOf("KaiTi", "楷体"), "仿宋" to listOf("FangSong", "仿宋"), "等线" to listOf("DengXian", "等线"))
+    val common: List<Pair<StringResource, String>> by lazy {
+        listOf(
+            MR.strings.font_kai to listOf("KaiTi", "楷体"), // 不翻：字体名
+            MR.strings.font_fangsong to listOf("FangSong", "仿宋"), // 不翻：字体名
+            MR.strings.font_dengxian to listOf("DengXian", "等线"), // 不翻：字体名
+        )
             .mapNotNull { (title, names) -> names.firstOrNull { find(it, FontStyle.NORMAL) != null }?.let { title to it } }
     }
 
@@ -59,7 +65,7 @@ object DeskFonts {
     /** [font] 是 [NovelStyle.font]；没装的字体退回宋体，再不行用系统给的 */
     fun face(font: String, style: FontStyle): Typeface {
         val names = when (font) { NovelStyle.SERIF -> serif; NovelStyle.SANS -> sans; else -> listOf(font) + serif }
-        return names.firstNotNullOfOrNull { find(it, style) } ?: fallback('中'.code, style) ?: Typeface.makeEmpty()
+        return names.firstNotNullOfOrNull { find(it, style) } ?: fallback('中'.code, style) ?: Typeface.makeEmpty() // 不翻：按这个字找能写中文的字体
     }
 
     /** 字体里没有这个字时，找一个有的 */

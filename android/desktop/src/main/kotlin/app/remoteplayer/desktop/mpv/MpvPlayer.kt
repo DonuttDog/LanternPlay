@@ -4,6 +4,7 @@ import app.remoteplayer.desktop.mpv.LibMpv.Companion.FORMAT_DOUBLE
 import app.remoteplayer.desktop.mpv.LibMpv.Companion.FORMAT_FLAG
 import app.remoteplayer.desktop.mpv.LibMpv.Companion.FORMAT_INT64
 import app.remoteplayer.desktop.mpv.LibMpv.Companion.FORMAT_STRING
+import app.remoteplayer.i18n.*
 import com.sun.jna.Pointer
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +25,8 @@ data class Track(
     val external: Boolean,
 ) {
     val label: String
-        get() = listOf(title, lang.uppercase(), codec, if (external) "外挂" else "")
-            .filter { it.isNotBlank() }.distinct().joinToString(" · ").ifEmpty { "轨道 $id" }
+        get() = listOf(title, lang.uppercase(), codec, if (external) tr(MR.strings.external) else "")
+            .filter { it.isNotBlank() }.distinct().joinToString(" · ").ifEmpty { tr(MR.strings.track, id) }
 }
 
 data class MpvState(
@@ -57,7 +58,7 @@ sealed interface MpvEvent {
  */
 class MpvPlayer(wid: Long?) : PlayerOutput {
     private val mpv = LibMpv.instance
-    private val ctx: Pointer = mpv.mpv_create() ?: error("无法创建 mpv")
+    private val ctx: Pointer = mpv.mpv_create() ?: error("无法创建 mpv") // 不翻：内部错误，只进日志
     private val _state = MutableStateFlow(MpvState())
     override val state: StateFlow<MpvState> = _state.asStateFlow()
     private val _events = MutableSharedFlow<MpvEvent>(extraBufferCapacity = 16)
@@ -89,7 +90,7 @@ class MpvPlayer(wid: Long?) : PlayerOutput {
         }
         if (wid != null) opts["wid"] = wid.toString()
         opts.forEach { (k, v) -> mpv.mpv_set_option_string(ctx, k, v) }
-        check(mpv.mpv_initialize(ctx) >= 0) { "mpv 初始化失败" }
+        check(mpv.mpv_initialize(ctx) >= 0) { "mpv 初始化失败" } // 不翻：内部错误，只进日志
         observe(1, "time-pos", FORMAT_DOUBLE)
         observe(2, "duration", FORMAT_DOUBLE)
         observe(3, "pause", FORMAT_FLAG)
@@ -244,11 +245,11 @@ class MpvPlayer(wid: Long?) : PlayerOutput {
     }
 
     private fun errorText(e: Int): String = when (e) {
-        -13 -> "打不开这个文件，可能已被移动、删除，或没有权限"
-        -14 -> "声音设备打不开，请检查 Windows 的输出设备"
-        -15 -> "画面初始化失败"
-        -16 -> "文件里没有可以播放的画面或声音"
-        -17 -> "无法识别的格式，文件可能已损坏"
+        -13 -> tr(MR.strings.cant_open_this_file_it_may_have_been)
+        -14 -> tr(MR.strings.cant_open_the_audio_device_check_the)
+        -15 -> tr(MR.strings.couldnt_start_the_video_output)
+        -16 -> tr(MR.strings.theres_no_picture_or_sound_to_play_in)
+        -17 -> tr(MR.strings.unknown_format_the_file_may_be_damaged)
         else -> mpv.mpv_error_string(e)
     }
 

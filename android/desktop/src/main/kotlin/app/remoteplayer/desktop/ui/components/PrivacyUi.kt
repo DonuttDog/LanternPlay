@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.remoteplayer.data.PinHasher
 import app.remoteplayer.desktop.ui.AppState
 import app.remoteplayer.desktop.ui.theme.Dimens
+import app.remoteplayer.i18n.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,7 +47,7 @@ private fun PinField(value: String, label: String, modifier: Modifier = Modifier
 
 /** 输入密码解锁 */
 @Composable
-fun UnlockDialog(app: AppState, title: String = "解锁私密媒体库", onDismiss: () -> Unit, onOk: () -> Unit) {
+fun UnlockDialog(app: AppState, title: String = tr(MR.strings.unlock_private_libraries), onDismiss: () -> Unit, onOk: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -64,12 +65,12 @@ fun UnlockDialog(app: AppState, title: String = "解锁私密媒体库", onDismi
         onDismiss, title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                PinField(pin, "密码", Modifier.focusRequester(autoFocus()), ::submit) { pin = it }
-                Text(error ?: "4 到 12 位数字", color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                PinField(pin, tr(MR.strings.pin), Modifier.focusRequester(autoFocus()), ::submit) { pin = it }
+                Text(error ?: tr(MR.strings.n4_to_12_digits), color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(::submit, enabled = PinHasher.valid(pin) && !busy) { Text("解锁") } },
-        dismissButton = { TextButton(onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(::submit, enabled = PinHasher.valid(pin) && !busy) { Text(tr(MR.strings.unlock)) } },
+        dismissButton = { TextButton(onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }
 
@@ -82,17 +83,17 @@ fun SetPinDialog(app: AppState, onDismiss: () -> Unit, onOk: () -> Unit) {
     val ok = PinHasher.valid(a) && a == b
     fun submit() { if (ok) { app.privacy.setPin(a); onDismiss(); onOk() } }
     AppDialog(
-        onDismiss, title = { Text("设置密码") },
+        onDismiss, title = { Text(tr(MR.strings.set_a_pin)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                Text("用来解锁这台电脑上的私密媒体库，4 到 12 位数字。和手机上的密码互不相干。", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                PinField(a, "新密码", Modifier.focusRequester(autoFocus()), { second.requestFocus() }) { a = it }
-                PinField(b, "再输一次", Modifier.focusRequester(second), ::submit) { b = it }
-                if (b.length >= a.length && b.isNotEmpty() && a != b) Text("两次输入的不一样", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(tr(MR.strings.unlocks_private_libraries_on_this_pc_4), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                PinField(a, tr(MR.strings.new_pin), Modifier.focusRequester(autoFocus()), { second.requestFocus() }) { a = it }
+                PinField(b, tr(MR.strings.enter_it_again), Modifier.focusRequester(second), ::submit) { b = it }
+                if (b.length >= a.length && b.isNotEmpty() && a != b) Text(tr(MR.strings.the_two_entries_dont_match), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(::submit, enabled = ok) { Text("确定") } },
-        dismissButton = { TextButton(onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(::submit, enabled = ok) { Text(tr(MR.strings.ok_2)) } },
+        dismissButton = { TextButton(onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }
 
@@ -100,11 +101,11 @@ fun SetPinDialog(app: AppState, onDismiss: () -> Unit, onOk: () -> Unit) {
 @Composable
 fun LockedScreen(app: AppState) {
     Column(Modifier.fillMaxSize()) {
-        TopBar("私密媒体库", onBack = app.nav::back)
+        TopBar(tr(MR.strings.private_libraries_2), onBack = app.nav::back)
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(Icons.Rounded.Lock, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Dimens.lg))
-            Button({ app.requireUnlock {} }) { Text("解锁") }
+            Button({ app.requireUnlock {} }) { Text(tr(MR.strings.unlock)) }
         }
     }
 }

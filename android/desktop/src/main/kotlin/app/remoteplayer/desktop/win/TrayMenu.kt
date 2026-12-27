@@ -1,5 +1,6 @@
 package app.remoteplayer.desktop.win
 
+import app.remoteplayer.i18n.*
 import java.awt.Font
 import java.awt.Image
 import java.awt.MouseInfo
@@ -38,7 +39,7 @@ class TrayMenu(image: Image, private val onOpen: () -> Unit) {
             override fun windowLostFocus(e: WindowEvent) { popup.isVisible = false }
         })
     }
-    private val icon = TrayIcon(image, "留灯")
+    private val icon = TrayIcon(image, tr(MR.strings.app))
     private var shown = false
 
     init {

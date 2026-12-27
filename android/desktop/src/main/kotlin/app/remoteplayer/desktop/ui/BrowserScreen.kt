@@ -112,6 +112,7 @@ import app.remoteplayer.desktop.ui.components.TopBar
 import app.remoteplayer.desktop.ui.components.entryMenu
 import app.remoteplayer.desktop.ui.components.widthAt
 import app.remoteplayer.desktop.ui.theme.Dimens
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.NovelRecord
 import app.remoteplayer.novel.percent
 import app.remoteplayer.ui.art.BookCover
@@ -139,21 +140,21 @@ fun BrowserScreen(app: AppState, root: Root, path: String) {
             val fresh = async { withTimeoutOrNull(500) { app.fresh.inFolder(root, path) } }
             runCatching { app.folders.list(root, path) }
                 .onSuccess { val f = fresh.await().orEmpty(); news = f; listing = it; error = null }
-                .onFailure { error = it.message ?: "读取文件夹失败" }
+                .onFailure { error = it.message ?: tr(MR.strings.couldnt_read_the_folder) }
         }
     }
     val title = listing?.name?.takeIf { path.isNotEmpty() } ?: root.title
     Column(Modifier.fillMaxSize()) {
         TopBar(title, onBack = app.nav::back, subtitle = listing?.let { Format.counts(it.items.count { f -> f.isVideo }, it.items.count { f -> f.isAudio }, it.items.count { f -> f.isImage }, it.folders.size, it.items.count { f -> f.isBook }) }) {
             SortMenu(sort) { app.store.setSort(root, it) }
-            TipButton(Icons.Rounded.Refresh, "刷新") { attempt++ }
-            if (!root.isExternal) TipButton(Icons.Rounded.Search, "搜索（Ctrl+F）") { app.nav.open(Screen.Search(root)) }
+            TipButton(Icons.Rounded.Refresh, tr(MR.strings.refresh)) { attempt++ }
+            if (!root.isExternal) TipButton(Icons.Rounded.Search, tr(MR.strings.search_ctrl_f)) { app.nav.open(Screen.Search(root)) }
         }
         val l = listing
         when {
             error != null && l == null -> ErrorState(error!!) { attempt++ }
             l == null -> Loading()
-            l.isEmpty && l.notes.isEmpty() -> EmptyState("这个文件夹是空的")
+            l.isEmpty && l.notes.isEmpty() -> EmptyState(tr(MR.strings.this_folder_is_empty))
             else -> ListingGrid(app, root, l.folders, l.items, if (path.isEmpty()) root.title else l.name, l.notes, data.history.reading[root.itemKey(path)],
                 fresh = freshRow(app, root, path, news) { app.fresh.inFolder(root, path)?.let { news = it } },
             ) { RandomBelow(app, root, path, title, l) }
@@ -171,18 +172,18 @@ private fun freshRow(app: AppState, root: Root, path: String, news: List<FreshGr
     val scope = rememberCoroutineScope()
     val items = remember(news, data, novels, priv) { Fresh.withoutChased(root, Fresh.tidy(news, books = true), homeShelf(priv, data, novels).going, path) }
     var confirm by remember { mutableStateOf(false) }
-    fun forget(f: suspend () -> Boolean) { scope.launch { if (f()) reload() else app.toast("连不上本机服务，没有去掉") } }
+    fun forget(f: suspend () -> Boolean) { scope.launch { if (f()) reload() else app.toast(tr(MR.strings.cant_reach_the_app_service_so_nothing)) } }
     fun open(g: FreshGroup) { Fresh.fileOf(g)?.let { scope.launch { app.openIn(root, it) } } ?: app.nav.open(Screen.Browse(root, g.path)) }
-    if (confirm) Confirm("都当作看过？", "只是不再列在「新加的」里，文件不动，看到哪也不变。", "全部看过", { confirm = false }) { forget { app.fresh.clear(root, path) } }
+    if (confirm) Confirm(tr(MR.strings.mark_all_as_seen_2), tr(MR.strings.they_just_wont_be_listed_in_new_anymore), tr(MR.strings.mark_all), { confirm = false }) { forget { app.fresh.clear(root, path) } }
     if (items.isEmpty()) return null
     return {
         Column(Modifier.padding(bottom = Dimens.lg)) {
-            SectionTitle("新加的", "全部看过") { confirm = true }
+            SectionTitle(tr(MR.strings.new__2), tr(MR.strings.mark_all_as_seen)) { confirm = true }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(Dimens.lg)) {
                 items(items, key = { it.first }) { g ->
                     val card = Fresh.card(root, g)
                     ItemCard(app, card, Fresh.note(g), true, Modifier.width(widthAt(CONTINUE_HEIGHT, g.type)), { open(g) }) {
-                        entryMenu(app, root, card.path, g.type, "从「新加的」去掉", { open(g) }, goFolder = (if (g.folder) g.path else Format.parentOf(g.first)) != path) { forget { app.fresh.dismiss(root, g) } }
+                        entryMenu(app, root, card.path, g.type, tr(MR.strings.remove_from_new), { open(g) }, goFolder = (if (g.folder) g.path else Format.parentOf(g.first)) != path) { forget { app.fresh.dismiss(root, g) } }
                     }
                 }
             }
@@ -194,7 +195,7 @@ private fun freshRow(app: AppState, root: Root, path: String, news: List<FreshGr
 private fun SortMenu(sort: SortOrder, onChange: (SortOrder) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Tip("排序") {
+        Tip(tr(MR.strings.sort)) {
             QuietText({ open = true }) { IconLabel(if (sort.desc) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, sort.by.title) }
         }
         DropdownMenu(open, { open = false }) {
@@ -250,33 +251,33 @@ fun ListingGrid(app: AppState, root: Root, folders: List<FolderEntry>, items: Li
         if (fresh != null && filter == null) item(key = "fresh", span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 fresh()
-                if (!bar) Text("全部", Modifier.padding(bottom = Dimens.md), style = MaterialTheme.typography.titleMedium) // 有按钮那一行时，它就把下面隔开了
+                if (!bar) Text(tr(MR.strings.all), Modifier.padding(bottom = Dimens.md), style = MaterialTheme.typography.titleMedium) // 有按钮那一行时，它就把下面隔开了
             }
         }
         if (bar) item(key = "bar", span = { GridItemSpan(maxLineSpan) }) {
             // 只有一个主要的按钮：看过图的是「接着看」，其他是「顺序播放」
             Row(Modifier.fillMaxWidth().padding(bottom = Dimens.lg), horizontalArrangement = Arrangement.spacedBy(Dimens.md), verticalAlignment = Alignment.CenterVertically) {
                 if (types.size > 1) Row(Modifier.padding(end = Dimens.sm), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    FilterChip(filter == null, { picked = null }, label = { Text("全部") })
+                    FilterChip(filter == null, { picked = null }, label = { Text(tr(MR.strings.all)) })
                     types.forEach { t -> FilterChip(filter == t, { picked = t }, label = { Text("${t.title} ${items.count { it.type == t }}") }) }
                 }
                 val images = shown.only(MediaType.IMAGE)
                 if (at >= 0) {
                     val done = at == images.lastIndex
-                    Button({ app.nav.open(Screen.Image(root, images, if (done) 0 else at)) }) { IconLabel(Icons.Rounded.Image, if (done) "从头看" else "接着看第 ${at + 1} 张") }
+                    Button({ app.nav.open(Screen.Image(root, images, if (done) 0 else at)) }) { IconLabel(Icons.Rounded.Image, if (done) tr(MR.strings.start_over_2) else trn(MR.plurals.continue_from_picture, at + 1, at + 1)) }
                     // 刚才点开了别的图：原来看到的那张还回得去
-                    spot?.before?.takeIf { it in images.indices }?.let { b -> QuietButton({ app.nav.open(Screen.Image(root, images, b)) }) { IconLabel(Icons.AutoMirrored.Rounded.Undo, "回到第 ${b + 1} 张") } }
+                    spot?.before?.takeIf { it in images.indices }?.let { b -> QuietButton({ app.nav.open(Screen.Image(root, images, b)) }) { IconLabel(Icons.AutoMirrored.Rounded.Undo, tr(MR.strings.back_to_picture, b + 1)) } }
                 }
                 if (playable.isNotEmpty()) {
                     val inOrder: () -> Unit = { app.play(root, playable, null, folderName, shuffle = false) }
                     if (resume != null) {
                         // 放连续剧的文件夹：主按钮接着看那一集，不从第 1 集重来
                         val goOn = { start(playable.first { it.path == resume.first }) }
-                        if (at >= 0) QuietButton(goOn) { IconLabel(Icons.Rounded.PlayArrow, "继续看${resume.second}") } else Button(goOn) { IconLabel(Icons.Rounded.PlayArrow, "继续看${resume.second}") }
-                        QuietButton(inOrder) { IconLabel(Icons.Rounded.Replay, "从头播放") }
-                    } else if (at >= 0) QuietButton(inOrder) { IconLabel(Icons.Rounded.PlayArrow, "顺序播放") } else Button(inOrder) { IconLabel(Icons.Rounded.PlayArrow, "顺序播放") }
-                    QuietButton({ app.play(root, playable, null, folderName, shuffle = true) }) { IconLabel(Icons.Rounded.Shuffle, "随机播放") }
-                    QuietButton({ app.playback.enqueue(root, playable, next = false) }) { IconLabel(Icons.AutoMirrored.Rounded.PlaylistAdd, "全部加入队列") }
+                        if (at >= 0) QuietButton(goOn) { IconLabel(Icons.Rounded.PlayArrow, tr(MR.strings.continue__2, resume.second)) } else Button(goOn) { IconLabel(Icons.Rounded.PlayArrow, tr(MR.strings.continue__2, resume.second)) }
+                        QuietButton(inOrder) { IconLabel(Icons.Rounded.Replay, tr(MR.strings.from_the_start)) }
+                    } else if (at >= 0) QuietButton(inOrder) { IconLabel(Icons.Rounded.PlayArrow, tr(MR.strings.play_in_order)) } else Button(inOrder) { IconLabel(Icons.Rounded.PlayArrow, tr(MR.strings.play_in_order)) }
+                    QuietButton({ app.play(root, playable, null, folderName, shuffle = true) }) { IconLabel(Icons.Rounded.Shuffle, tr(MR.strings.shuffle)) }
+                    QuietButton({ app.playback.enqueue(root, playable, next = false) }) { IconLabel(Icons.AutoMirrored.Rounded.PlaylistAdd, tr(MR.strings.add_all_to_the_queue)) }
                 }
             }
         }
@@ -305,7 +306,7 @@ fun ListingGrid(app: AppState, root: Root, folders: List<FolderEntry>, items: Li
         if (notes.isNotEmpty() && (filter == null || filter == MediaType.BOOK)) {
             item(key = "nh", span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.padding(top = Dimens.md)) {
-                    QuietText({ showNotes = !showNotes }) { IconLabel(if (showNotes) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, "${notes.size} 个说明类文本") }
+                    QuietText({ showNotes = !showNotes }) { IconLabel(if (showNotes) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, trn(MR.plurals.info_text_files, notes.size, notes.size)) }
                 }
             }
             if (showNotes) items(notes, key = { "n:" + it.path }, span = { GridItemSpan(maxLineSpan) }) { f -> BookRow(app, root, f, null) }
@@ -334,11 +335,11 @@ private fun pictureOf(app: AppState, root: Root, f: FolderEntry) = when {
 /** 一个文件夹。[shape] 是图的宽高比（见 [folderShape]），图的上面露出一条边，看得出是一叠 */
 @Composable
 private fun FolderCard(app: AppState, root: Root, f: FolderEntry, shape: Float?) = ContextMenuArea({
-    listOfNotNull(ContextMenuItem("打开") { app.nav.open(Screen.Browse(root, f.path)) }, favoriteItem(app, root, f.path, f.name, folder = true), if (f.images > 0) shelfItem(app, root, f.path, f.name, MediaType.IMAGE) else null)
+    listOfNotNull(ContextMenuItem(tr(MR.strings.open)) { app.nav.open(Screen.Browse(root, f.path)) }, favoriteItem(app, root, f.path, f.name, folder = true), if (f.images > 0) shelfItem(app, root, f.path, f.name, MediaType.IMAGE) else null)
 }) {
     val data by app.store.data.collectAsState()
     val read = data.history.reading[root.itemKey(f.path)]
-    val note = listOfNotNull(Format.counts(f, books = true).ifEmpty { null }, read?.let { "看到 ${it.index + 1}/${it.count}" }).joinToString(" · ")
+    val note = listOfNotNull(Format.counts(f, books = true).ifEmpty { null }, read?.let { tr(MR.strings.at, it.index + 1, it.count) }).joinToString(" · ")
     val picture = pictureOf(app, root, f)
     @Composable
     fun words(modifier: Modifier) = Column(modifier) {
@@ -369,9 +370,9 @@ private fun FolderCard(app: AppState, root: Root, f: FolderEntry, shape: Float?)
 private fun favoriteItem(app: AppState, root: Root, path: String, name: String, folder: Boolean = false): ContextMenuItem? {
     if (root.isExternal) return null
     val on = app.store.records.isFavorite(root, path)
-    return ContextMenuItem(if (on) "取消收藏" else "收藏") {
+    return ContextMenuItem(if (on) tr(MR.strings.remove_from_favorites) else tr(MR.strings.favorites)) {
         app.store.records.toggleFavorite(root, path, name, folder)
-        app.toast(if (on) "已取消收藏" else if (app.privacy.isPrivate(root.key)) "已收藏到私密库页面" else "已收藏到首页")
+        app.toast(if (on) tr(MR.strings.removed_from_favorites) else if (app.privacy.isPrivate(root.key)) tr(MR.strings.added_to_favorites_on_the_private_page) else tr(MR.strings.added_to_favorites_on_home))
     }
 }
 
@@ -381,9 +382,9 @@ private fun shelfItem(app: AppState, root: Root, path: String, name: String, typ
     val roots = setOf(root.key)
     val key = root.itemKey(path)
     val on = Shelf.shelf(roots::contains, Shelf.read(roots::contains, app.store.history.reading, app.store.novels.data.value), app.store.shelf.data.value).any { it.key == key }
-    return ContextMenuItem(if (on) "从书架移除" else "加入书架") {
+    return ContextMenuItem(if (on) tr(MR.strings.remove_from_bookshelf) else tr(MR.strings.add_to_bookshelf)) {
         if (on) app.store.shelf.removeFromShelf(key) else app.store.shelf.addToShelf(root, path, name, type)
-        app.toast(if (on) "已从书架移除" else "已加入私密库页面的书架")
+        app.toast(if (on) tr(MR.strings.removed_from_the_bookshelf) else tr(MR.strings.added_to_the_bookshelf_on_the_private_2))
     }
 }
 
@@ -391,10 +392,10 @@ private fun shelfItem(app: AppState, root: Root, path: String, name: String, typ
 @Composable
 private fun BookRow(app: AppState, root: Root, f: FileEntry, record: NovelRecord?) = ContextMenuArea({
     listOfNotNull(
-        ContextMenuItem("看") { app.openBook(root, f.path, f.isNote) },
+        ContextMenuItem(tr(MR.strings.read_2)) { app.openBook(root, f.path, f.isNote) },
         favoriteItem(app, root, f.path, f.name),
         if (f.isNote) null else shelfItem(app, root, f.path, f.name, MediaType.BOOK),
-        ContextMenuItem("在文件夹中显示") { app.reveal(root, f.path) },
+        ContextMenuItem(tr(MR.strings.show_in_folder)) { app.reveal(root, f.path) },
     )
 }) {
     Row(
@@ -406,7 +407,7 @@ private fun BookRow(app: AppState, root: Root, f: FileEntry, record: NovelRecord
         Column(Modifier.padding(start = Dimens.md).weight(1f)) {
             Text(f.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                listOfNotNull(Format.ext(f.name).uppercase(), Format.size(f.size), read?.let { if (it.progress >= 0.999f) "看完了" else "看到 ${percent(it.progress)}" }, read?.chapter?.ifEmpty { null }).joinToString(" · "),
+                listOfNotNull(Format.ext(f.name).uppercase(), Format.size(f.size), read?.let { if (it.progress >= 0.999f) tr(MR.strings.finished_2) else tr(MR.strings.at_2, percent(it.progress)) }, read?.chapter?.ifEmpty { null }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -419,7 +420,7 @@ internal fun BookTile(title: String) = BookCover(title, Modifier.width(38.dp))
 
 @Composable
 private fun ImageCard(app: AppState, root: Root, f: FileEntry, onClick: () -> Unit) = ContextMenuArea({
-    listOfNotNull(ContextMenuItem("查看", onClick), favoriteItem(app, root, f.path, f.name), ContextMenuItem("在文件夹中显示") { app.reveal(root, f.path) })
+    listOfNotNull(ContextMenuItem(tr(MR.strings.view), onClick), favoriteItem(app, root, f.path, f.name), ContextMenuItem(tr(MR.strings.show_in_folder)) { app.reveal(root, f.path) })
 }) {
     Column(Modifier.padding(bottom = Dimens.md).clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
@@ -433,12 +434,12 @@ private fun ImageCard(app: AppState, root: Root, f: FileEntry, onClick: () -> Un
 @Composable
 private fun VideoCard(app: AppState, root: Root, f: FileEntry, title: String, progress: Float?, left: String?, watched: Boolean, onClick: () -> Unit) = ContextMenuArea({
     listOfNotNull(
-        ContextMenuItem("播放", onClick),
-        ContextMenuItem("下一个播放") { app.playback.enqueue(root, listOf(f), next = true) },
-        ContextMenuItem("加入队列") { app.playback.enqueue(root, listOf(f), next = false) },
+        ContextMenuItem(tr(MR.strings.play), onClick),
+        ContextMenuItem(tr(MR.strings.play_next_2)) { app.playback.enqueue(root, listOf(f), next = true) },
+        ContextMenuItem(tr(MR.strings.add_to_queue)) { app.playback.enqueue(root, listOf(f), next = false) },
         favoriteItem(app, root, f.path, f.name),
-        if (!app.store.rules.keepsProgress(root, f.path)) null else ContextMenuItem(if (watched) "标为没看过" else "标为看过") { app.store.records.setWatched(root, f.path, !watched) },
-        ContextMenuItem("在文件夹中显示") { app.reveal(root, f.path) },
+        if (!app.store.rules.keepsProgress(root, f.path)) null else ContextMenuItem(if (watched) tr(MR.strings.mark_as_unwatched) else tr(MR.strings.mark_as_watched)) { app.store.records.setWatched(root, f.path, !watched) },
+        ContextMenuItem(tr(MR.strings.show_in_folder)) { app.reveal(root, f.path) },
     )
 }) {
     Column(Modifier.padding(bottom = Dimens.md).clip(MaterialTheme.shapes.medium).clickable(onClick = onClick)) {
@@ -452,13 +453,13 @@ private fun VideoCard(app: AppState, root: Root, f: FileEntry, title: String, pr
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Rounded.Check, null, Modifier.size(14.dp), tint = Color.White)
-                    Text("看过", Modifier.padding(start = 2.dp), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                    Text(tr(MR.strings.watched), Modifier.padding(start = 2.dp), color = Color.White, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
         Text(title, Modifier.padding(start = Dimens.xs, end = Dimens.xs, top = Dimens.sm, bottom = 2.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
         Text(
-            listOfNotNull(left, Format.size(f.size), "字幕".takeIf { f.subs.isNotEmpty() }).joinToString(" · "),
+            listOfNotNull(left, Format.size(f.size), tr(MR.strings.subtitles_2).takeIf { f.subs.isNotEmpty() }).joinToString(" · "),
             Modifier.padding(start = Dimens.xs, bottom = Dimens.sm), maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -469,11 +470,11 @@ private fun VideoCard(app: AppState, root: Root, f: FileEntry, title: String, pr
 @Composable
 fun SongRow(app: AppState, root: Root, f: FileEntry, playing: Boolean, onClick: () -> Unit) = ContextMenuArea({
     listOfNotNull(
-        ContextMenuItem("播放", onClick),
-        ContextMenuItem("下一个播放") { app.playback.enqueue(root, listOf(f), next = true) },
-        ContextMenuItem("加入队列") { app.playback.enqueue(root, listOf(f), next = false) },
+        ContextMenuItem(tr(MR.strings.play), onClick),
+        ContextMenuItem(tr(MR.strings.play_next_2)) { app.playback.enqueue(root, listOf(f), next = true) },
+        ContextMenuItem(tr(MR.strings.add_to_queue)) { app.playback.enqueue(root, listOf(f), next = false) },
         favoriteItem(app, root, f.path, f.name),
-        ContextMenuItem("在文件夹中显示") { app.reveal(root, f.path) },
+        ContextMenuItem(tr(MR.strings.show_in_folder)) { app.reveal(root, f.path) },
     )
 }) {
     var hover by remember { mutableStateOf(false) }
@@ -490,15 +491,15 @@ fun SongRow(app: AppState, root: Root, f: FileEntry, playing: Boolean, onClick: 
         Column(Modifier.padding(start = Dimens.md).weight(1f)) {
             Text(f.title, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             Text(
-                listOfNotNull(Format.ext(f.name).uppercase(), Format.size(f.size), "歌词".takeIf { f.lyrics != null }).joinToString(" · "),
+                listOfNotNull(Format.ext(f.name).uppercase(), Format.size(f.size), tr(MR.strings.lyrics).takeIf { f.lyrics != null }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (playing) Icon(Icons.Rounded.GraphicEq, "正在播放", Modifier.padding(horizontal = Dimens.md), tint = MaterialTheme.colorScheme.primary)
+        if (playing) Icon(Icons.Rounded.GraphicEq, tr(MR.strings.now_playing), Modifier.padding(horizontal = Dimens.md), tint = MaterialTheme.colorScheme.primary)
         // 鼠标移到这一行才出现，右键菜单里也有
         if (hover) {
-            TipButton(Icons.AutoMirrored.Rounded.PlaylistPlay, "下一个播放", Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) { app.playback.enqueue(root, listOf(f), next = true) }
-            TipButton(Icons.AutoMirrored.Rounded.PlaylistAdd, "加入队列", Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) { app.playback.enqueue(root, listOf(f), next = false) }
+            TipButton(Icons.AutoMirrored.Rounded.PlaylistPlay, tr(MR.strings.play_next_2), Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) { app.playback.enqueue(root, listOf(f), next = true) }
+            TipButton(Icons.AutoMirrored.Rounded.PlaylistAdd, tr(MR.strings.add_to_queue), Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) { app.playback.enqueue(root, listOf(f), next = false) }
         }
     }
 }
@@ -524,23 +525,23 @@ fun SearchScreen(app: AppState, root: Root?) {
             all.mapNotNull { it.getOrNull() }.ifEmpty { all.firstOrNull()?.getOrThrow(); emptyList() }
         }
             .onSuccess { found -> result = found.filterNot { it.second.isEmpty } }
-            .onFailure { if (it is CancellationException) throw it else searchError = it.message ?: "搜索失败" }
+            .onFailure { if (it is CancellationException) throw it else searchError = it.message ?: tr(MR.strings.search_failed) }
     }
     Column(Modifier.fillMaxSize()) {
-        TopBar(if (root == null) "搜索所有媒体库" else "搜索「${root.title}」", onBack = app.nav::back)
-        SearchField(q, { q = it }, "文件或文件夹名", Modifier.padding(horizontal = Dimens.lg).widthIn(max = 720.dp).fillMaxWidth().focusRequester(focus))
+        TopBar(if (root == null) tr(MR.strings.search_all_libraries) else tr(MR.strings.search_3, root.title), onBack = app.nav::back)
+        SearchField(q, { q = it }, tr(MR.strings.file_or_folder_name), Modifier.padding(horizontal = Dimens.lg).widthIn(max = 720.dp).fillMaxWidth().focusRequester(focus))
         val r = result
         when {
-            q.isBlank() -> EmptyState("找文件和文件夹", Icons.Rounded.Search, "输入名字里的几个字就行")
+            q.isBlank() -> EmptyState(tr(MR.strings.find_files_and_folders), Icons.Rounded.Search, tr(MR.strings.type_a_few_letters_of_the_name))
             searchError != null -> ErrorState(searchError!!) { attempt++ }
             r == null -> Loading()
-            r.isEmpty() -> EmptyState("没有找到「${q.trim()}」", Icons.Rounded.SearchOff, "换个短一点的词试试")
+            r.isEmpty() -> EmptyState(tr(MR.strings.nothing_found_for, q.trim()), Icons.Rounded.SearchOff, tr(MR.strings.try_a_shorter_word))
             else -> {
                 val (at, found) = r.firstOrNull { it.first.key == picked } ?: r.first()
                 if (r.size > 1) Row(Modifier.padding(start = Dimens.lg, top = Dimens.sm, end = Dimens.lg).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                     r.forEach { (lib, x) -> FilterChip(lib.key == at.key, { picked = lib.key }, label = { Text("${lib.title} ${x.folders.size + x.items.size}") }) }
                 }
-                key(at.key) { ListingGrid(app, at, found.folders, found.items, "搜索结果") }
+                key(at.key) { ListingGrid(app, at, found.folders, found.items, tr(MR.strings.search_results)) }
             }
         }
     }

@@ -26,6 +26,7 @@ import app.remoteplayer.data.MediaType
 import app.remoteplayer.data.Root
 import app.remoteplayer.desktop.ui.AppState
 import app.remoteplayer.desktop.ui.theme.Dimens
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.RandomPick
 import app.remoteplayer.util.RandomPlay
 import app.remoteplayer.util.RandomWay
@@ -48,20 +49,20 @@ fun RandomBelow(app: AppState, root: Root, path: String, title: String, l: Listi
                     root, path, title, type, way, app.api.below(root, path) { app.folders.byName(root, it).items },
                     RandomPlay.Records(app.store.history),
                 )
-                if (r == null) { app.toast("子文件夹里没有${type.title}了，刷新看看"); return@launch }
+                if (r == null) { app.toast(tr(MR.strings.nothing_left_in_the_subfolders_try, type.title)); return@launch }
                 val opened = if (type == MediaType.IMAGE) app.showImages(root, r.files, r.files.indexOf(r.start)) else app.play(root, r.files, r.start, r.title, shuffle = r.start == null)
                 if (opened) r.note?.let(app::toast) // 提示里有名字：挑的时候锁上了就不弹
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                app.toast(e.message ?: "没读到子文件夹")
+                app.toast(e.message ?: tr(MR.strings.couldnt_read_the_subfolders))
             } finally { busy = false }
         }
     }
     Row(Modifier.fillMaxWidth().padding(bottom = Dimens.lg), horizontalArrangement = Arrangement.spacedBy(Dimens.md), verticalAlignment = Alignment.CenterVertically) {
-        Text("连同子文件夹", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr(MR.strings.with_subfolders), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         // 里面就是一部剧的几季时，没有别的系列可挑
-        if (!RandomPick.single(l.folders.map { it.name }, l.items.any { it.playable })) WayButton(Icons.Rounded.Casino, "随机一个系列", types) { go(it, RandomWay.SERIES) }
-        WayButton(Icons.Rounded.Shuffle, if (types == listOf(MediaType.IMAGE)) "随便一本" else "全部打乱", types) { go(it, RandomWay.ALL) }
+        if (!RandomPick.single(l.folders.map { it.name }, l.items.any { it.playable })) WayButton(Icons.Rounded.Casino, tr(MR.strings.random_series), types) { go(it, RandomWay.SERIES) }
+        WayButton(Icons.Rounded.Shuffle, if (types == listOf(MediaType.IMAGE)) tr(MR.strings.random_one) else tr(MR.strings.shuffle_all), types) { go(it, RandomWay.ALL) }
     }
 }
 

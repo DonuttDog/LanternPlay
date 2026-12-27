@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.remoteplayer.desktop.net.AdminDevice
 import app.remoteplayer.desktop.net.AdminState
+import app.remoteplayer.i18n.*
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import java.text.SimpleDateFormat
@@ -42,50 +43,50 @@ import app.remoteplayer.desktop.ui.theme.iconOf
 // 设置 → 手机、在外面访问
 
 internal fun lastSeenText(d: AdminDevice) =
-    if (d.lastSeen > 0) "最近访问 ${SimpleDateFormat("MM-dd HH:mm").format(Date(d.lastSeen * 1000))}" + (if (d.lastIp.isNotEmpty()) " · ${d.lastIp}" else "") else "还没有访问过"
+    if (d.lastSeen > 0) tr(MR.strings.last_seen, SimpleDateFormat("MM-dd HH:mm").format(Date(d.lastSeen * 1000))) + (if (d.lastIp.isNotEmpty()) " · ${d.lastIp}" else "") else tr(MR.strings.never_connected)
 
 // ---------- 手机 ----------
 
 @Composable
 internal fun DevicesPage(app: AppState, admin: AdminModel, s: AdminState, openLibraries: () -> Unit) {
     val priv by app.privacy.state.collectAsState()
-    PageTitle("手机")
+    PageTitle(tr(MR.strings.phones))
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer).padding(Dimens.xl),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("配对码", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(MR.strings.pairing_code), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(s.pairCode.chunked(3).joinToString(" "), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp)
             Text(
-                "在手机上打开留灯 →「连接电脑」，选这台电脑后输入配对码。手机和电脑要连同一个 Wi-Fi；配对过的手机出门后也能连（见「在外面访问」）。",
+                tr(MR.strings.on_the_phone_open_app_connect_to_your),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         QuietButton({
             runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(s.pairCode), null) }
-            app.toast("配对码已复制")
-        }) { Icon(Icons.Rounded.ContentCopy, null); Spacer(Modifier.width(Dimens.xs)); Text("复制") }
+            app.toast(tr(MR.strings.pairing_code_copied))
+        }) { Icon(Icons.Rounded.ContentCopy, null); Spacer(Modifier.width(Dimens.xs)); Text(tr(MR.strings.copy)) }
     }
-    SettingsGroup("已配对的手机", if (s.devices.isEmpty()) null else "点开可以设置每台手机能做什么") {
-        if (s.devices.isEmpty()) SettingsCard(Icons.Rounded.PhoneAndroid, "还没有配对的手机", "按上面的说明在手机上输入配对码")
+    SettingsGroup(tr(MR.strings.paired_phones), if (s.devices.isEmpty()) null else tr(MR.strings.expand_a_phone_to_set_what_it_can_do)) {
+        if (s.devices.isEmpty()) SettingsCard(Icons.Rounded.PhoneAndroid, tr(MR.strings.no_paired_phones_yet), tr(MR.strings.follow_the_steps_above_and_enter_the))
         s.devices.forEach { d ->
             var confirm by remember(d.id) { mutableStateOf(false) }
             // 开了「藏起私密库」且锁着：个数里不算私密库，免得和首页对不上露了馅
             val libs = s.libraries.count { (it.shareAll || d.id in it.shareWith) && !(priv.concealed && priv.isPrivateLibrary(it.id)) }
             SettingsExpander(Icons.Rounded.PhoneAndroid, d.name, lastSeenText(d)) {
-                ExpanderRow("可以看的媒体库", if (libs == 0) "还没有共享给它的库" else "$libs 个") { QuietText(openLibraries) { Text("去设置") } }
-                ExpanderRow("允许在外网访问", "不在家里的网络时也能连（还要在库上打开「允许在外网访问」）") {
+                ExpanderRow(tr(MR.strings.libraries_it_can_see), if (libs == 0) tr(MR.strings.no_library_is_shared_with_it_yet) else trn(MR.plurals.libraries, libs, libs)) { QuietText(openLibraries) { Text(tr(MR.strings.set_up)) } }
+                ExpanderRow(tr(MR.strings.allow_internet_access), tr(MR.strings.it_can_also_connect_when_its_not_on)) {
                     Switch(d.remote, { v -> admin.updateDevice(d, buildJsonObject { put("remote", JsonPrimitive(v)) }) })
                 }
-                ExpanderRow("允许修改歌词", "在手机上改的歌词会写回电脑上的歌词文件") {
+                ExpanderRow(tr(MR.strings.allow_editing_lyrics), tr(MR.strings.lyrics_edited_on_the_phone_are_written)) {
                     Switch(d.editLyrics, { v -> admin.updateDevice(d, buildJsonObject { put("editLyrics", JsonPrimitive(v)) }) })
                 }
-                ExpanderRow("移除这台手机", "它立即无法再访问；配对码会同时更换") {
-                    TextButton({ confirm = true }) { Text("移除", color = MaterialTheme.colorScheme.error) }
+                ExpanderRow(tr(MR.strings.remove_this_phone), tr(MR.strings.it_loses_access_right_away_and_the)) {
+                    TextButton({ confirm = true }) { Text(tr(MR.strings.remove_2), color = MaterialTheme.colorScheme.error) }
                 }
             }
-            if (confirm) Confirm("移除「${d.name}」？", "这台手机立即无法再访问。配对码会同时更换（防止它用旧码重新配对），其他手机不受影响。", "移除", { confirm = false }) {
+            if (confirm) Confirm(tr(MR.strings.remove, d.name), tr(MR.strings.this_phone_loses_access_right_away_the), tr(MR.strings.remove_2), { confirm = false }) {
                 admin.act { app.api.removeDevice(d.id) }
             }
         }
@@ -96,15 +97,15 @@ internal fun DevicesPage(app: AppState, admin: AdminModel, s: AdminState, openLi
 
 @Composable
 internal fun RemotePage(app: AppState, admin: AdminModel, s: AdminState) {
-    PageTitle("在外面访问")
+    PageTitle(tr(MR.strings.access_away_from_home))
     TailnetPanel(app)
     val priv by app.privacy.state.collectAsState()
-    SettingsGroup("允许在外网访问的媒体库", "只有打开的库，手机不在家里的网络时才看得到") {
+    SettingsGroup(tr(MR.strings.libraries_with_internet_access), tr(MR.strings.phones_only_see_these_libraries_when)) {
         s.libraries.filterNot { priv.hidden(it.id, "") }.forEach { lib ->
             SwitchCard(iconOf(lib), lib.name, shareText(lib, s.devices), lib.remote) { on -> admin.updateLibrary(lib, buildJsonObject { put("remote", JsonPrimitive(on)) }) }
         }
     }
-    if (s.devices.isNotEmpty()) SettingsGroup("允许在外网访问的手机") {
+    if (s.devices.isNotEmpty()) SettingsGroup(tr(MR.strings.phones_with_internet_access)) {
         s.devices.forEach { d ->
             SwitchCard(Icons.Rounded.PhoneAndroid, d.name, lastSeenText(d), d.remote) { on -> admin.updateDevice(d, buildJsonObject { put("remote", JsonPrimitive(on)) }) }
         }

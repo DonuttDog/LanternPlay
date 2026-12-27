@@ -4,6 +4,7 @@ import app.remoteplayer.data.Root
 import app.remoteplayer.desktop.net.ApiException
 import app.remoteplayer.desktop.net.LocalApi
 import app.remoteplayer.desktop.storage.DesktopStore
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.NovelHost
 import app.remoteplayer.novel.NovelStyle
 import app.remoteplayer.novel.TextRule
@@ -30,7 +31,7 @@ class DeskNovelHost(private val api: LocalApi, private val store: DesktopStore, 
         val abs = api.localPath(root, path)
         return withContext(Dispatchers.IO) {
             val f = File(abs)
-            if (f.length() > MAX_BOOK) throw IOException("文件太大，打不开")
+            if (f.length() > MAX_BOOK) throw IOException(tr(MR.strings.the_file_is_too_large_to_open))
             f.readBytes()
         }
     }
@@ -39,9 +40,9 @@ class DeskNovelHost(private val api: LocalApi, private val store: DesktopStore, 
     override fun imageSize(input: InputStream) = measureImage(input)
 
     override fun explain(e: Exception) = when {
-        e is ApiException && e.code == 404 || e is java.nio.file.NoSuchFileException || e is java.io.FileNotFoundException -> "没有找到这个文件，可能已经删除或移走"
-        e is java.net.ConnectException || e is java.net.SocketTimeoutException -> "连不上本机的留灯服务"
-        else -> e.message ?: "没有读到这个文件，请再试一次"
+        e is ApiException && e.code == 404 || e is java.nio.file.NoSuchFileException || e is java.io.FileNotFoundException -> tr(MR.strings.this_file_wasnt_found_it_may_have_been)
+        e is java.net.ConnectException || e is java.net.SocketTimeoutException -> tr(MR.strings.cant_reach_the_app_service_on_this_pc)
+        else -> e.message ?: tr(MR.strings.couldnt_read_this_file_please_try_again)
     }
 
     private companion object { const val MAX_BOOK = 64L * 1024 * 1024 }

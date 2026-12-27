@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import app.remoteplayer.desktop.ui.components.PickItem
 import app.remoteplayer.desktop.ui.components.QuietButton
 import app.remoteplayer.desktop.ui.theme.Dimens
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.Style
 
 /*
@@ -146,7 +147,7 @@ fun SettingsExpander(
     Column(Modifier.fillMaxWidth().clip(CardShape).animateContentSize()) {
         SettingsCard(icon, title, description, onClick = { open = !open }) {
             trailing?.invoke(this)
-            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) "收起" else "展开", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) tr(MR.strings.collapse) else tr(MR.strings.show), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (open) Column(Modifier.fillMaxWidth().padding(top = 1.dp), verticalArrangement = Arrangement.spacedBy(1.dp), content = content)
     }

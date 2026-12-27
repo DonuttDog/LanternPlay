@@ -1,6 +1,7 @@
 package app.remoteplayer.desktop
 
 import app.remoteplayer.desktop.ui.SettingsPage
+import app.remoteplayer.i18n.*
 import kotlinx.coroutines.launch
 import app.remoteplayer.data.Root
 import app.remoteplayer.desktop.util.Log
@@ -70,7 +71,7 @@ internal suspend fun openFromArgs(app: AppState, args: Array<String>) {
     val i = args.indexOfFirst { it == "--browse" || it == "--play" }
     if (i < 0 || i + 2 >= args.size) return
     val root = runCatching { app.api.libraries().firstOrNull { it.id == args[i + 1] || it.name == args[i + 1] } }.getOrNull()?.let(Root::of)
-    if (root == null) { app.toast("没有「${args[i + 1]}」这个媒体库"); return }
+    if (root == null) { app.toast(tr(MR.strings.theres_no_library_named, args[i + 1])); return }
     val path = args[i + 2].replace('\\', '/')
     val go = { if (args[i] == "--browse") app.nav.open(Screen.Browse(root, path)) else app.scope.launch { app.openIn(root, path) } }
     // 私密库：和在界面里点开一样，要先输密码

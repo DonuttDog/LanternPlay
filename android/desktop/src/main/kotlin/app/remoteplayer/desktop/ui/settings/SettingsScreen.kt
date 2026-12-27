@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.remoteplayer.desktop.net.AdminDevice
 import app.remoteplayer.desktop.net.AdminLibrary
 import app.remoteplayer.desktop.net.AdminState
+import app.remoteplayer.i18n.*
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import java.io.File
@@ -58,7 +59,7 @@ class AdminModel(val app: AppState) {
     /** 执行一次修改，失败时提示，最后刷新 */
     fun act(block: suspend () -> Unit) {
         app.scope.launch {
-            runCatching { block() }.onFailure { app.toast(it.message ?: "操作失败") }
+            runCatching { block() }.onFailure { app.toast(it.message ?: tr(MR.strings.something_went_wrong)) }
             reload++
         }
     }
@@ -77,7 +78,7 @@ fun SettingsScreen(app: AppState, initial: SettingsPage, lib: String?) {
     var query by rememberSaveable { mutableStateOf("") }
     val admin = remember { AdminModel(app) }
     LaunchedEffect(admin.reload) {
-        runCatching { app.api.adminState() }.onSuccess { admin.state = it; admin.error = null }.onFailure { admin.error = it.message ?: "读取设置失败" }
+        runCatching { app.api.adminState() }.onSuccess { admin.state = it; admin.error = null }.onFailure { admin.error = it.message ?: tr(MR.strings.couldnt_read_the_settings) }
     }
     var adding by remember { mutableStateOf<File?>(null) }
     LaunchedEffect(app.folderToAdd) { app.folderToAdd?.let { adding = it; app.folderToAdd = null } }
@@ -94,10 +95,10 @@ fun SettingsScreen(app: AppState, initial: SettingsPage, lib: String?) {
         // 左边：返回、搜索、分类
         Column(Modifier.width(264.dp).fillMaxHeight().padding(start = Dimens.sm, end = Dimens.md)) {
             Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-                TipButton(Icons.AutoMirrored.Rounded.ArrowBack, "返回（Esc）", onClick = app.nav::back)
-                Text("设置", Modifier.padding(start = Dimens.sm), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                TipButton(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back_esc), onClick = app.nav::back)
+                Text(tr(MR.strings.settings), Modifier.padding(start = Dimens.sm), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             }
-            SearchField(query, { query = it }, "搜索设置", Modifier.fillMaxWidth().padding(start = Dimens.xs, bottom = Dimens.md))
+            SearchField(query, { query = it }, tr(MR.strings.search_settings), Modifier.fillMaxWidth().padding(start = Dimens.xs, bottom = Dimens.md))
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = Dimens.xs), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SettingsPage.entries.forEach { p -> NavItem(p.icon, p.title, p == shownPage && query.isBlank()) { go(p) } }
             }
@@ -135,7 +136,7 @@ fun SettingsScreen(app: AppState, initial: SettingsPage, lib: String?) {
     adding?.let { dir ->
         AddLibraryDialog(dir, onDismiss = { adding = null }) { name ->
             adding = null
-            admin.act { app.api.addLibrary(name, dir.absolutePath, shareAll = false); app.toast("已添加「$name」，正在扫描") }
+            admin.act { app.api.addLibrary(name, dir.absolutePath, shareAll = false); app.toast(tr(MR.strings.added_scanning, name)) }
         }
     }
 }
@@ -162,34 +163,34 @@ internal fun Note(text: String) = Text(text, Modifier.padding(bottom = Dimens.md
 
 private class Hit(val page: SettingsPage, val title: String, val words: String = "")
 
-private val INDEX = listOf(
-    Hit(SettingsPage.LIBRARIES, "添加媒体库", "添加文件夹 新建 加入"),
-    Hit(SettingsPage.LIBRARIES, "媒体库改名", "名称 重命名"),
-    Hit(SettingsPage.LIBRARIES, "共享给手机", "分享 设备 共享"),
-    Hit(SettingsPage.LIBRARIES, "只在这台电脑可见的子文件夹", "隐藏 子文件夹 不给手机"),
-    Hit(SettingsPage.LIBRARIES, "移除媒体库", "删除"),
-    Hit(SettingsPage.DEVICES, "配对码", "配对 连接 手机"),
-    Hit(SettingsPage.DEVICES, "已配对的手机", "设备 移除 手机"),
-    Hit(SettingsPage.DEVICES, "允许手机修改歌词", "歌词 编辑"),
-    Hit(SettingsPage.REMOTE, "内置组网（Tailscale）", "外网 远程 在外面 出门 tailscale"),
-    Hit(SettingsPage.REMOTE, "允许在外网访问的媒体库和手机", "外网 远程"),
-    Hit(SettingsPage.PRIVACY, "私密媒体库和密码", "密码 锁 私密 隐藏"),
-    Hit(SettingsPage.PRIVACY, "自动锁上", "锁定 时间 最小化 后台"),
-    Hit(SettingsPage.PRIVACY, "老板键：暂停、锁上并隐藏窗口", "快捷键 隐藏 锁上 紧急"),
-    Hit(SettingsPage.PRIVACY, "私密库里记住进度、最近列表", "进度 历史 最近"),
-    Hit(SettingsPage.PRIVACY, "截屏、录屏和屏幕共享", "截图 录屏 共享屏幕 会议"),
-    Hit(SettingsPage.PRIVACY, "记录最近看过、听过", "不保存 历史 进度"),
-    Hit(SettingsPage.PRIVACY, "清除播放记录", "清除 历史 进度 最近"),
-    Hit(SettingsPage.APPEARANCE, "深色、浅色", "深色 浅色 暗色 跟随 windows 主题"),
-    Hit(SettingsPage.APPEARANCE, "减少动画", "动画 过渡"),
-    Hit(SettingsPage.PLAYBACK, "离开视频画面后继续播放声音", "后台 播放 声音"),
-    Hit(SettingsPage.PLAYBACK, "桌面歌词", "歌词 字号 配色 位置 全屏 游戏"),
-    Hit(SettingsPage.HOTKEYS, "全局快捷键", "热键 按键 媒体键 快捷键"),
-    Hit(SettingsPage.HOTKEYS, "所有快捷键一览", "F1 快捷键"),
-    Hit(SettingsPage.SYSTEM, "点窗口的 X 时", "关闭 托盘 后台 退出"),
-    Hit(SettingsPage.SYSTEM, "桌面快捷方式", "图标 快捷方式"),
-    Hit(SettingsPage.SYSTEM, "右键「打开方式」", "打开方式 关联 右键"),
-    Hit(SettingsPage.ABOUT, "版本和数据文件夹", "关于 版本 数据 日志"),
+private val INDEX get() = listOf(
+    Hit(SettingsPage.LIBRARIES, tr(MR.strings.add_library), tr(MR.strings.add_folder_new_library)),
+    Hit(SettingsPage.LIBRARIES, tr(MR.strings.rename_library), tr(MR.strings.name_rename_title)),
+    Hit(SettingsPage.LIBRARIES, tr(MR.strings.share_with_phones), tr(MR.strings.share_device_phone)),
+    Hit(SettingsPage.LIBRARIES, tr(MR.strings.subfolders_only_visible_on_this_pc), tr(MR.strings.hide_subfolder_private_phone)),
+    Hit(SettingsPage.LIBRARIES, tr(MR.strings.remove_library), tr(MR.strings.delete_remove)),
+    Hit(SettingsPage.DEVICES, tr(MR.strings.pairing_code), tr(MR.strings.pair_connect_phone_code)),
+    Hit(SettingsPage.DEVICES, tr(MR.strings.paired_phones), tr(MR.strings.device_remove_phone)),
+    Hit(SettingsPage.DEVICES, tr(MR.strings.allow_phones_to_edit_lyrics), tr(MR.strings.lyrics_edit)),
+    Hit(SettingsPage.REMOTE, tr(MR.strings.built_in_network_tailscale), tr(MR.strings.internet_remote_away_outside_tailscale)),
+    Hit(SettingsPage.REMOTE, tr(MR.strings.libraries_and_phones_with_internet), tr(MR.strings.internet_remote)),
+    Hit(SettingsPage.PRIVACY, tr(MR.strings.private_libraries_and_pin), tr(MR.strings.password_pin_lock_private_hide)),
+    Hit(SettingsPage.PRIVACY, tr(MR.strings.lock_automatically), tr(MR.strings.lock_time_minimize_background)),
+    Hit(SettingsPage.PRIVACY, tr(MR.strings.boss_key_pause_lock_and_hide_the_window), tr(MR.strings.shortcut_hotkey_hide_lock_panic)),
+    Hit(SettingsPage.PRIVACY, tr(MR.strings.progress_and_recent_items_in_private), tr(MR.strings.progress_history_recent)),
+    Hit(SettingsPage.PRIVACY, tr(MR.strings.screenshots_recordings_and_screen), tr(MR.strings.screenshot_recording_share_screen)),
+    Hit(SettingsPage.PRIVACY, tr(MR.strings.record_recently_watched_and_listened), tr(MR.strings.dont_save_history_progress)),
+    Hit(SettingsPage.PRIVACY, tr(MR.strings.clear_playback_history), tr(MR.strings.clear_delete_history_progress_recent)),
+    Hit(SettingsPage.APPEARANCE, tr(MR.strings.dark_or_light), tr(MR.strings.dark_light_theme_follow_windows)),
+    Hit(SettingsPage.APPEARANCE, tr(MR.strings.reduce_motion), tr(MR.strings.animation_transition_motion)),
+    Hit(SettingsPage.PLAYBACK, tr(MR.strings.keep_playing_sound_after_leaving_a), tr(MR.strings.background_play_sound_audio)),
+    Hit(SettingsPage.PLAYBACK, tr(MR.strings.desktop_lyrics), tr(MR.strings.lyrics_text_size_color_position_full)),
+    Hit(SettingsPage.HOTKEYS, tr(MR.strings.global_shortcuts), tr(MR.strings.hotkey_key_media_keys_shortcut)),
+    Hit(SettingsPage.HOTKEYS, tr(MR.strings.list_of_all_shortcuts), tr(MR.strings.f1_shortcut_keyboard)),
+    Hit(SettingsPage.SYSTEM, tr(MR.strings.when_clicking_the_windows_x), tr(MR.strings.close_tray_background_exit_quit)),
+    Hit(SettingsPage.SYSTEM, tr(MR.strings.desktop_shortcut), tr(MR.strings.icon_shortcut)),
+    Hit(SettingsPage.SYSTEM, tr(MR.strings.open_with_menu), tr(MR.strings.open_with_file_association_right_click)),
+    Hit(SettingsPage.ABOUT, tr(MR.strings.version_and_data_folder), tr(MR.strings.about_version_data_log)),
 )
 
 @Composable
@@ -198,8 +199,8 @@ private fun SearchResults(query: String, onOpen: (SettingsPage) -> Unit) {
     // 先按设置项本身找；都没有时再按分类名找（例如搜「外观」）
     val hits = INDEX.filter { h -> listOf(h.title, h.words).any { it.lowercase().contains(q) } }
         .ifEmpty { INDEX.filter { it.page.title.lowercase().contains(q) } }
-    PageTitle("搜索「${query.trim()}」")
-    if (hits.isEmpty()) { Note("没有找到相关的设置，换个说法试试"); return }
+    PageTitle(tr(MR.strings.search_3, query.trim()))
+    if (hits.isEmpty()) { Note(tr(MR.strings.no_matching_settings_try_other_words)); return }
     SettingsGroup(null) {
         hits.forEach { h -> SettingsCard(h.page.icon, h.title, h.page.title, onClick = { onOpen(h.page) }) }
     }

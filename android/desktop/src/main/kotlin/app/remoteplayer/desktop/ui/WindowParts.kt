@@ -1,5 +1,6 @@
 package app.remoteplayer.desktop.ui
 
+import app.remoteplayer.desktop.win.shownHotkey
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Checkbox
@@ -26,6 +27,7 @@ import app.remoteplayer.desktop.ui.video.VideoCanvas
 import app.remoteplayer.desktop.win.HotAction
 import app.remoteplayer.desktop.win.TrayMenu
 import app.remoteplayer.desktop.win.Win32
+import app.remoteplayer.i18n.*
 
 // 主窗口用到的小部件：快捷键、窗口位置判断、关闭时的询问、深浅色
 
@@ -68,18 +70,21 @@ internal fun CloseDialog(app: AppState, onDismiss: () -> Unit, onBackground: () 
     var always by remember { mutableStateOf(false) }
     fun choose(v: Int, f: () -> Unit) { onDismiss(); if (always) app.store.update { it.copy(closeAction = v) }; f() }
     AppDialog(
-        onDismiss, title = { Text("关闭窗口") },
+        onDismiss, title = { Text(tr(MR.strings.close_window)) },
         text = {
             Column {
-                val video = if (app.store.data.collectAsState().value.videoBackground) "视频也只放声音" else "视频会暂停"
-                Text("收到后台：音乐继续放（$video），从任务栏右下角的图标找回来。\n退出：停止播放并关闭播放器（手机连接的服务不受影响）。")
+                val sound = app.store.data.collectAsState().value.videoBackground
+                Text(
+                    (if (sound) tr(MR.strings.background_music_keeps_playing_videos) else tr(MR.strings.background_music_keeps_playing_videos_2)) +
+                        "\n" + tr(MR.strings.exit_stops_playback_and_closes_the),
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(always, { always = it }); Text("以后都这样，不再询问（可在播放器设置里改）")
+                    Checkbox(always, { always = it }); Text(tr(MR.strings.always_do_this_and_dont_ask_again_you))
                 }
             }
         },
-        confirmButton = { TextButton({ choose(1, onBackground) }) { Text("收到后台") } },
-        dismissButton = { Row { QuietText(onDismiss) { Text("取消") }; TextButton({ choose(2, onQuit) }) { Text("退出播放器") } } },
+        confirmButton = { TextButton({ choose(1, onBackground) }) { Text(tr(MR.strings.keep_in_background)) } },
+        dismissButton = { Row { QuietText(onDismiss) { Text(tr(MR.strings.cancel)) }; TextButton({ choose(2, onQuit) }) { Text(tr(MR.strings.exit_player)) } } },
     )
 }
 
@@ -116,24 +121,24 @@ internal fun updateTray(
     tray: TrayMenu, app: AppState, song: String?, paused: Boolean, data: app.remoteplayer.desktop.storage.DesktopData,
     canLock: Boolean, show: Boolean, quit: () -> Unit,
 ) {
-    fun key(a: HotAction) = app.hotkey(a).let { if (it.isEmpty()) "" else "    $it" }
+    fun key(a: HotAction) = app.hotkey(a).let { if (it.isEmpty()) "" else "    ${shownHotkey(it)}" }
     tray.set(
-        if (song != null) "留灯：$song" else "留灯播放器",
+        if (song != null) tr(MR.strings.app_2, song) else tr(MR.strings.app_player),
         listOfNotNull(
-            song?.let { TrayMenu.Item((if (paused) "已暂停：" else "正在播放：") + it.take(40), enabled = false) },
-            TrayMenu.Item("显示播放器") { app.showRequests++ },
+            song?.let { TrayMenu.Item(it.take(40).let { s -> if (paused) tr(MR.strings.paused_2, s) else tr(MR.strings.now_playing_2, s) }, enabled = false) },
+            TrayMenu.Item(tr(MR.strings.show_player)) { app.showRequests++ },
             TrayMenu.Separator,
-            TrayMenu.Item(if (paused) "播放" else "暂停") { app.playback.togglePause() },
-            TrayMenu.Item("上一个") { app.playback.previous() },
-            TrayMenu.Item("下一个") { app.playback.next() },
+            TrayMenu.Item(if (paused) tr(MR.strings.play) else tr(MR.strings.pause)) { app.playback.togglePause() },
+            TrayMenu.Item(tr(MR.strings.previous)) { app.playback.previous() },
+            TrayMenu.Item(tr(MR.strings.next)) { app.playback.next() },
             TrayMenu.Separator,
-            TrayMenu.Item((if (data.desk.enabled) "关闭桌面歌词" else "打开桌面歌词") + key(HotAction.LYRICS)) {
+            TrayMenu.Item((if (data.desk.enabled) tr(MR.strings.turn_off_desktop_lyrics) else tr(MR.strings.turn_on_desktop_lyrics)) + key(HotAction.LYRICS)) {
                 app.store.update { it.copy(desk = it.desk.copy(enabled = !it.desk.enabled, locked = true)) }
             },
-            if (data.desk.enabled) TrayMenu.Item((if (data.desk.locked) "移动桌面歌词" else "锁定桌面歌词") + key(HotAction.LYRICS_LOCK)) { app.toggleLyricsLock() } else null,
+            if (data.desk.enabled) TrayMenu.Item((if (data.desk.locked) tr(MR.strings.move_desktop_lyrics) else tr(MR.strings.lock_desktop_lyrics)) + key(HotAction.LYRICS_LOCK)) { app.toggleLyricsLock() } else null,
             TrayMenu.Separator,
-            if (canLock) TrayMenu.Item("锁上私密库") { app.lockPrivate() } else null,
-            TrayMenu.Item("退出播放器") { quit() },
+            if (canLock) TrayMenu.Item(tr(MR.strings.lock_private_libraries_2)) { app.lockPrivate() } else null,
+            TrayMenu.Item(tr(MR.strings.exit_player)) { quit() },
         ),
     )
     tray.show(show)

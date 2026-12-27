@@ -1,11 +1,13 @@
 package app.remoteplayer.desktop.win
 
 import app.remoteplayer.desktop.util.Log
+import app.remoteplayer.i18n.*
 import com.sun.jna.platform.win32.Kernel32
 import com.sun.jna.platform.win32.User32
 import com.sun.jna.platform.win32.WinDef.LPARAM
 import com.sun.jna.platform.win32.WinDef.WPARAM
 import com.sun.jna.platform.win32.WinUser
+import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,17 +15,24 @@ import java.awt.event.KeyEvent
 import javax.swing.SwingUtilities
 
 /** 可以设全局快捷键的动作。默认只占两个键，其余由用户自己设 */
-enum class HotAction(val id: String, val title: String, val default: String) {
-    LYRICS("lyrics", "显示 / 隐藏桌面歌词", "Ctrl+Alt+L"),
-    LYRICS_LOCK("lyricsLock", "移动桌面歌词 / 锁定", "Ctrl+Alt+K"),
-    PLAY("play", "播放 / 暂停", ""),
-    PREV("prev", "上一个", ""),
-    NEXT("next", "下一个", ""),
-    VOL_UP("volUp", "音量增大", ""),
-    VOL_DOWN("volDown", "音量减小", ""),
-    SHOW("show", "显示播放器", ""),
-    PANIC("panic", "暂停、锁上私密库并隐藏窗口", ""),
+enum class HotAction(val id: String, private val titleText: StringResource, val default: String) {
+    LYRICS("lyrics", MR.strings.show_hide_desktop_lyrics, "Ctrl+Alt+L"),
+    LYRICS_LOCK("lyricsLock", MR.strings.move_lock_desktop_lyrics, "Ctrl+Alt+K"),
+    PLAY("play", MR.strings.play_pause_2, ""),
+    PREV("prev", MR.strings.previous, ""),
+    NEXT("next", MR.strings.next, ""),
+    VOL_UP("volUp", MR.strings.volume_up, ""),
+    VOL_DOWN("volDown", MR.strings.volume_down, ""),
+    SHOW("show", MR.strings.show_player, ""),
+    PANIC("panic", MR.strings.pause_lock_private_libraries_and_hide, "");
+
+    val title get() = tr(titleText)
 }
+
+/** 存着的组合键在界面上怎么写 */
+fun shownHotkey(s: String): String = if (s.endsWith(SPACE)) s.removeSuffix(SPACE) + tr(MR.strings.space) else s
+
+private const val SPACE = "空格" // 不翻：存在设置里的写法
 
 /** 组合键的文字形式，例如 Ctrl+Alt+L（纯函数，便于测试） */
 data class Combo(val mods: Int, val vk: Int) {
@@ -43,7 +52,8 @@ data class Combo(val mods: Int, val vk: Int) {
             for (c in '0'..'9') put(c.toString(), c.code)
             for (i in 1..12) put("F$i", 0x6F + i)
             put("←", 0x25); put("↑", 0x26); put("→", 0x27); put("↓", 0x28)
-            put("空格", 0x20); put("Home", 0x24); put("End", 0x23); put("PageUp", 0x21); put("PageDown", 0x22)
+            put(SPACE, 0x20)
+            put("Home", 0x24); put("End", 0x23); put("PageUp", 0x21); put("PageDown", 0x22)
         }
 
         fun parse(s: String): Combo? {

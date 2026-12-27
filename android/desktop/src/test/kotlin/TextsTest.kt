@@ -86,16 +86,13 @@ class TextsTest {
 
     /**
      * 界面代码里不写死中文。日志不算；要存盘的标记这类不能翻的，在那一行末尾注释「不翻：原因」。
-     * 还没搬的文件记在 todo-texts.txt 里，搬完一个删一行，不许加。
      */
     @Test fun noChineseInCode() {
         val root = File("..")
         val found = listOf("app/src/main", "desktop/src/main", "shared-ui", "shared").flatMap { root.resolve(it).walkTopDown().filter { f -> f.extension == "kt" && "/src/test/" !in f.invariantSeparatorsPath && "/build/" !in f.invariantSeparatorsPath } }
             .filter { it.name !in rules }
             .mapNotNull { f -> hard(f.readText()).firstOrNull()?.let { f.relativeTo(root).invariantSeparatorsPath to it } }.toMap()
-        val todo = File("src/test/resources/todo-texts.txt").readLines().filter { it.isNotBlank() }.toSet()
-        assertEquals("这几行的中文要放进 i18n", emptyMap<String, String>(), found - todo)
-        assertEquals("已经搬完，从 todo-texts.txt 里删掉", emptySet<String>(), todo - found.keys)
+        assertEquals("这几行的中文要放进 i18n", emptyMap<String, String>(), found)
     }
 
     /** 里面的中文是认书名、章节、集数、标点用的规则，或要存盘的标记，不是给人看的 */

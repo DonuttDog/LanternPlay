@@ -3,6 +3,7 @@ package app.remoteplayer.desktop.ui.player
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import app.remoteplayer.desktop.playback.PlaybackUi
+import app.remoteplayer.i18n.*
 import app.remoteplayer.playback.QueueItem
 import app.remoteplayer.desktop.ui.theme.LocalTiming
 import app.remoteplayer.desktop.ui.theme.Motion
@@ -135,7 +136,7 @@ fun MiniPlayer(app: AppState) {
                         val line = ui.lyrics?.let { l -> l.lines.getOrNull(l.indexAt(st.posMs))?.text }
                         val time = "${Format.time(dragTo ?: st.posMs)} / ${if (st.durMs > 0) Format.time(st.durMs) else "--:--"}"
                         Text(
-                            "$time · ${line?.takeIf { it.isNotBlank() }?.replace('\n', ' ') ?: ui.folderName}",
+                            "$time · ${line?.takeIf { it.isNotBlank() }?.replace('\n', ' ') ?: ui.queueName}",
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -145,7 +146,7 @@ fun MiniPlayer(app: AppState) {
                 Row(if (centered) Modifier.weight(1f) else Modifier.padding(start = Dimens.md), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     DeskLyricsButtons(app, item)
                     TipButton(
-                        if (item.isVideo) Icons.Rounded.Movie else Icons.AutoMirrored.Rounded.QueueMusic, if (item.isVideo) "看画面" else "播放队列与歌词",
+                        if (item.isVideo) Icons.Rounded.Movie else Icons.AutoMirrored.Rounded.QueueMusic, if (item.isVideo) tr(MR.strings.watch_the_video) else tr(MR.strings.queue_and_lyrics),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     ) { app.nav.open(Screen.Player) }
                     SleepButton(app)
@@ -164,7 +165,7 @@ private fun titleOf(item: QueueItem) = if (item.isVideo) Format.videoTitle(item.
 private fun MuteButton(app: AppState) {
     val volume = app.store.data.collectAsState().value.volume
     TipButton(
-        if (volume == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, if (volume == 0) "取消静音" else "静音",
+        if (volume == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, if (volume == 0) tr(MR.strings.unmute) else tr(MR.strings.mute),
         tint = MaterialTheme.colorScheme.onSurfaceVariant, onClick = app.playback::toggleMute,
     )
 }
@@ -174,14 +175,14 @@ private fun MuteButton(app: AppState) {
 private fun DeskLyricsButtons(app: AppState, item: QueueItem) {
     val desk = app.store.data.collectAsState().value.desk
     // 歌词关着时用不上，不画出来，但一直在左边占着位置，免得开关歌词时其他按钮跟着移动
-    if (desk.enabled) TipButton(Icons.Rounded.OpenWith, if (desk.locked) "移动桌面歌词" else "锁定桌面歌词", tint = if (desk.locked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary) { app.toggleLyricsLock() }
+    if (desk.enabled) TipButton(Icons.Rounded.OpenWith, if (desk.locked) tr(MR.strings.move_desktop_lyrics) else tr(MR.strings.lock_desktop_lyrics), tint = if (desk.locked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary) { app.toggleLyricsLock() }
     else Spacer(Modifier.width(48.dp))
     TipButton(
-        Icons.Rounded.Lyrics, if (desk.enabled) "关闭桌面歌词" else "打开桌面歌词",
+        Icons.Rounded.Lyrics, if (desk.enabled) tr(MR.strings.turn_off_desktop_lyrics) else tr(MR.strings.turn_on_desktop_lyrics),
         tint = if (desk.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
         app.store.update { it.copy(desk = it.desk.copy(enabled = !it.desk.enabled, locked = true)) }
-        if (!desk.enabled && item.isVideo) app.toast("桌面歌词在放歌曲时显示")
+        if (!desk.enabled && item.isVideo) app.toast(tr(MR.strings.desktop_lyrics_show_when_a_song_is))
     }
 }
 
@@ -191,17 +192,17 @@ fun SleepButton(app: AppState) {
     val timer by app.playback.sleep.collectAsState()
     var open by remember { mutableStateOf(false) }
     Box {
-        val left = timer?.let { t -> if (t.afterCurrent) "放完这个停" else "${((t.atMs - System.currentTimeMillis()) / 60_000 + 1).coerceAtLeast(1)} 分钟后停" }
+        val left = timer?.let { t -> if (t.afterCurrent) tr(MR.strings.stops_after_this_one_2) else trn(MR.plurals.stops_in_minutes, ((t.atMs - System.currentTimeMillis()) / 60_000 + 1).coerceAtLeast(1).toInt(), ((t.atMs - System.currentTimeMillis()) / 60_000 + 1).coerceAtLeast(1)) }
         TipButton(
-            Icons.Rounded.Bedtime, left?.let { "睡眠定时：$it" } ?: "睡眠定时",
+            Icons.Rounded.Bedtime, left?.let { tr(MR.strings.sleep_timer_2, it) } ?: tr(MR.strings.sleep_timer),
             tint = if (timer != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         ) { open = true }
         androidx.compose.material3.DropdownMenu(open, { open = false }) {
             listOf(15, 30, 45, 60, 90).forEach { m ->
-                androidx.compose.material3.DropdownMenuItem({ Text("$m 分钟") }, { app.playback.setSleep(m); open = false })
+                androidx.compose.material3.DropdownMenuItem({ Text(tr(MR.strings.min_2, m)) }, { app.playback.setSleep(m); open = false })
             }
-            androidx.compose.material3.DropdownMenuItem({ Text("放完这个") }, { app.playback.setSleep(0); open = false })
-            if (timer != null) androidx.compose.material3.DropdownMenuItem({ Text("取消定时") }, { app.playback.setSleep(null); open = false })
+            androidx.compose.material3.DropdownMenuItem({ Text(tr(MR.strings.after_this_one)) }, { app.playback.setSleep(0); open = false })
+            if (timer != null) androidx.compose.material3.DropdownMenuItem({ Text(tr(MR.strings.cancel_timer)) }, { app.playback.setSleep(null); open = false })
         }
     }
 }
@@ -211,10 +212,10 @@ fun SleepButton(app: AppState) {
 fun ModeButtons(app: AppState, ui: PlaybackUi, shuffle: Boolean = true, repeat: Boolean = true) {
     val on = MaterialTheme.colorScheme.primary; val off = MaterialTheme.colorScheme.onSurfaceVariant
     val q = ui.queue
-    if (shuffle) TipButton(Icons.Rounded.Shuffle, if (q.shuffle) "随机播放：开" else "随机播放：关", tint = if (q.shuffle) on else off, onClick = app.playback::toggleShuffle)
+    if (shuffle) TipButton(Icons.Rounded.Shuffle, if (q.shuffle) tr(MR.strings.shuffle_on) else tr(MR.strings.shuffle_off), tint = if (q.shuffle) on else off, onClick = app.playback::toggleShuffle)
     if (repeat) TipButton(
         if (q.repeat == Repeat.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-        when (q.repeat) { Repeat.OFF -> "放完列表就停"; Repeat.ALL -> "列表循环"; Repeat.ONE -> "单个循环" },
+        when (q.repeat) { Repeat.OFF -> tr(MR.strings.stop_at_the_end_of_the_list); Repeat.ALL -> tr(MR.strings.repeat_all); Repeat.ONE -> tr(MR.strings.repeat_one) },
         tint = if (q.repeat == Repeat.OFF) off else on, onClick = app.playback::cycleRepeat,
     )
 }
@@ -224,9 +225,9 @@ private fun Transport(app: AppState, ui: PlaybackUi, st: MpvState, small: Boolea
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (small) 0.dp else Dimens.xs)) {
         val icon = if (small) 26.dp else 36.dp; val box = if (small) 44.dp else 56.dp
         ModeButtons(app, ui, repeat = false)
-        TransportButton(Icons.Rounded.SkipPrevious, "上一个（Ctrl+←）", box, icon, app.playback::previous)
-        TransportButton(if (st.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (st.paused) "播放" else "暂停", if (small) 48.dp else 72.dp, if (small) 36.dp else 56.dp, app::togglePlay)
-        TransportButton(Icons.Rounded.SkipNext, "下一个（Ctrl+→）", box, icon, app.playback::next)
+        TransportButton(Icons.Rounded.SkipPrevious, tr(MR.strings.previous_ctrl), box, icon, app.playback::previous)
+        TransportButton(if (st.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (st.paused) tr(MR.strings.play) else tr(MR.strings.pause), if (small) 48.dp else 72.dp, if (small) 36.dp else 56.dp, app::togglePlay)
+        TransportButton(Icons.Rounded.SkipNext, tr(MR.strings.next_ctrl), box, icon, app.playback::next)
         ModeButtons(app, ui, shuffle = false)
     }
 }
@@ -251,10 +252,10 @@ private fun SongPane(app: AppState, ui: PlaybackUi) {
     Box(Modifier.fillMaxSize().clipToBounds()) {
         if (item != null) SongBackdrop(app, item)
         Column(Modifier.fillMaxSize()) {
-            TopBar("正在播放", onBack = app.nav::back, subtitle = ui.folderName) {
-                if (item != null) TipButton(Icons.Rounded.PictureInPictureAlt, "小窗置顶（T）", onClick = app.nav::toggleMini)
+            TopBar(tr(MR.strings.now_playing), onBack = app.nav::back, subtitle = ui.queueName) {
+                if (item != null) TipButton(Icons.Rounded.PictureInPictureAlt, tr(MR.strings.mini_window_on_top_t), onClick = app.nav::toggleMini)
             }
-            if (item == null) { EmptyState("播放队列是空的", Icons.AutoMirrored.Rounded.QueueMusic, "在文件夹里点一首歌，或者点「顺序播放」"); return@Column }
+            if (item == null) { EmptyState(tr(MR.strings.the_queue_is_empty), Icons.AutoMirrored.Rounded.QueueMusic, tr(MR.strings.click_a_song_in_a_folder_or_play_in)); return@Column }
             BoxWithConstraints(Modifier.fillMaxSize().padding(start = Dimens.xl, end = Dimens.lg)) {
                 val narrow = maxWidth < 1100.dp
                 val left = if (narrow) 280.dp else 360.dp
@@ -317,9 +318,9 @@ private fun MiniSong(app: AppState, ui: PlaybackUi, st: MpvState) {
             Cover(app, item, Modifier.size(96.dp).clip(MaterialTheme.shapes.medium), iconSize = 40)
             Column(Modifier.weight(1f).padding(start = Dimens.md)) {
                 Text(item.file.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                Text(ui.folderName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(ui.queueName, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TipButton(Icons.Rounded.OpenInFull, "回到大窗口（T）", onClick = app.nav::toggleMini)
+            TipButton(Icons.Rounded.OpenInFull, tr(MR.strings.back_to_the_large_window_t), onClick = app.nav::toggleMini)
         }
         // 当前这句歌词，没有歌词就不占位置
         val line = ui.lyrics?.takeIf { it.synced }?.let { l -> l.lines.getOrNull(l.indexAt(st.posMs))?.text?.replace('\n', ' ')?.takeIf { it.isNotBlank() } }
@@ -342,8 +343,8 @@ fun QueuePane(app: AppState, ui: PlaybackUi, modifier: Modifier) {
     var confirmClear by remember { mutableStateOf(false) }
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("播放队列 ${ui.queue.size}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = Dimens.md))
-            QuietText({ confirmClear = true }) { Text("清空") }
+            Text(tr(MR.strings.queue_3, ui.queue.size), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = Dimens.md))
+            QuietText({ confirmClear = true }) { Text(tr(MR.strings.clear_2)) }
         }
         val mixed = remember(items) { items.any { it.isVideo } && items.any { !it.isVideo } }
         val titles = remember(items) { Format.videoTitles(items.filter { it.isVideo }.map { it.file.title }) }
@@ -371,20 +372,20 @@ fun QueuePane(app: AppState, ui: PlaybackUi, modifier: Modifier) {
                         titles[s.file.title] ?: s.file.title, Modifier.weight(1f).padding(end = Dimens.sm), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium, color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
-                    if (playing && !hover) Icon(Icons.Rounded.GraphicEq, "正在播放", Modifier.padding(end = Dimens.md).size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    if (playing && !hover) Icon(Icons.Rounded.GraphicEq, tr(MR.strings.now_playing), Modifier.padding(end = Dimens.md).size(18.dp), tint = MaterialTheme.colorScheme.primary)
                     if (hover) {
                         // 随机播放时顺序是打乱的，移动只改列表不改播放顺序，所以不给移动
                         if (!ui.queue.shuffle) {
-                            TipButton(Icons.Rounded.KeyboardArrowUp, "上移", Modifier.size(32.dp), enabled = i > 0) { app.playback.move(i, i - 1) }
-                            TipButton(Icons.Rounded.KeyboardArrowDown, "下移", Modifier.size(32.dp), enabled = i < items.lastIndex) { app.playback.move(i, i + 1) }
+                            TipButton(Icons.Rounded.KeyboardArrowUp, tr(MR.strings.move_up), Modifier.size(32.dp), enabled = i > 0) { app.playback.move(i, i - 1) }
+                            TipButton(Icons.Rounded.KeyboardArrowDown, tr(MR.strings.move_down), Modifier.size(32.dp), enabled = i < items.lastIndex) { app.playback.move(i, i + 1) }
                         }
-                        TipButton(Icons.Rounded.Close, "移出队列", Modifier.size(32.dp)) { removedAt = System.currentTimeMillis(); app.playback.remove(i) }
+                        TipButton(Icons.Rounded.Close, tr(MR.strings.remove_from_queue), Modifier.size(32.dp)) { removedAt = System.currentTimeMillis(); app.playback.remove(i) }
                     }
                 }
             }
         }
     }
-    if (confirmClear) Confirm("清空播放队列？", "会停止播放，文件不受影响。", "清空", { confirmClear = false }) { app.playback.clear(); app.nav.back() }
+    if (confirmClear) Confirm(tr(MR.strings.clear_the_queue), tr(MR.strings.playback_will_stop_your_files_arent), tr(MR.strings.clear_2), { confirmClear = false }) { app.playback.clear(); app.nav.back() }
 }
 
 private val LyricFade = Brush.verticalGradient(0f to Color.Transparent, 0.12f to Color.Black, 0.8f to Color.Black, 1f to Color.Transparent)
@@ -394,7 +395,7 @@ private val LyricFade = Brush.verticalGradient(0f to Color.Transparent, 0.12f to
 private fun LyricsPane(app: AppState, ui: PlaybackUi, st: MpvState, modifier: Modifier, fontSp: Int) {
     val lyrics = ui.lyrics
     if (lyrics == null || lyrics.lines.isEmpty()) {
-        Box(modifier, contentAlignment = Alignment.Center) { Text("没有歌词", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Box(modifier, contentAlignment = Alignment.Center) { Text(tr(MR.strings.no_lyrics), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         return
     }
     val cur = if (lyrics.synced) lyrics.indexAt(st.posMs) else -1
@@ -422,7 +423,7 @@ private fun LyricsPane(app: AppState, ui: PlaybackUi, st: MpvState, modifier: Mo
             val alpha by animateFloatAsState(if (active) 1f else if (lyrics.synced) 0.36f else 0.86f, androidx.compose.animation.core.tween(lt.hero.coerceAtLeast(1)))
             // 右键修改这一句（只改文字，不改时间）
             androidx.compose.foundation.ContextMenuArea(items = {
-                if (lyrics.synced && line.text.isNotBlank()) listOf(androidx.compose.foundation.ContextMenuItem("修改这句歌词") { editing = line }) else emptyList()
+                if (lyrics.synced && line.text.isNotBlank()) listOf(androidx.compose.foundation.ContextMenuItem(tr(MR.strings.edit_this_line)) { editing = line }) else emptyList()
             }) {
             Text(
                 line.text.ifBlank { "♪" },
@@ -451,12 +452,12 @@ private fun LyricEditDialog(app: AppState, ui: PlaybackUi, line: app.remoteplaye
     val multi = line.text.contains('\n')
     AppDialog(
         onDismissRequest = onDismiss,
-        title = { Text("修改歌词 · ${Format.time(line.timeMs)}") },
+        title = { Text(tr(MR.strings.edit_lyrics, Format.time(line.timeMs))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                 Text(
-                    "直接修改这首歌的 .lrc 文件（修改前自动备份到服务的 cache/lyrics-backup）。只改文字，不改时间。" +
-                        if (multi) "\n这个时间点有多行（如原文和翻译），请保持行数不变。" else "",
+                    tr(MR.strings.this_changes_the_songs_lrc_file_a) +
+                        if (multi) "\n" + tr(MR.strings.several_lines_share_this_time_such_as) else "",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 androidx.compose.material3.OutlinedTextField(
@@ -470,12 +471,12 @@ private fun LyricEditDialog(app: AppState, ui: PlaybackUi, line: app.remoteplaye
                 scope.launch {
                     busy = true
                     runCatching { app.api.editLyricLine(item.root, item.file.path, line.timeMs, line.text, text.trim()) }
-                        .onSuccess { app.playback.reloadLyrics(); app.toast("歌词已保存"); onDismiss() }
-                        .onFailure { error = it.message ?: "保存失败" }
+                        .onSuccess { app.playback.reloadLyrics(); app.toast(tr(MR.strings.lyrics_saved)); onDismiss() }
+                        .onFailure { error = it.message ?: tr(MR.strings.couldnt_save) }
                     busy = false
                 }
-            }) { Text("保存") }
+            }) { Text(tr(MR.strings.save)) }
         },
-        dismissButton = { QuietText(onDismiss) { Text("取消") } },
+        dismissButton = { QuietText(onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }

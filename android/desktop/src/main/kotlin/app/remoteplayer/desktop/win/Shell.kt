@@ -1,6 +1,7 @@
 package app.remoteplayer.desktop.win
 
 import app.remoteplayer.desktop.util.Log
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.MediaExts
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.WinReg.HKEY_CURRENT_USER
@@ -23,7 +24,7 @@ object Shell {
     fun stagedVersion(): String? {
         val dir = playerExe?.parentFile?.parentFile?.resolve("desktop.new") ?: return null
         if (!dir.resolve(EXE).isFile) return null
-        return versionIn(dir.resolve("app").resolve("RemotePlayerDesktop.cfg")) ?: "新版本"
+        return versionIn(dir.resolve("app").resolve("RemotePlayerDesktop.cfg")) ?: tr(MR.strings.new_version)
     }
 
     /** 从启动配置里读 -Drp.version= */
@@ -44,7 +45,7 @@ object Shell {
         val exe = playerExe ?: return false
         fun q(s: String) = "'" + s.replace("'", "''") + "'"
         val script = "\$w = New-Object -ComObject WScript.Shell; \$d = [Environment]::GetFolderPath('Desktop'); " +
-            "\$n = Join-Path \$d '留灯.lnk'; \$o = Join-Path \$d 'RemotePlayer.lnk'; " +
+            "\$n = Join-Path \$d '留灯.lnk'; \$o = Join-Path \$d 'RemotePlayer.lnk'; " + // 不翻：快捷方式的名字，和安装程序一致
             "if ((Test-Path \$o) -and !(Test-Path \$n) -and \$w.CreateShortcut(\$o).TargetPath -eq ${q(exe.path)}) { Move-Item \$o \$n }; " +
             "\$s = \$w.CreateShortcut(\$n); " +
             "\$s.TargetPath = ${q(exe.path)}; \$s.WorkingDirectory = ${q(exe.parent)}; \$s.Save()"
@@ -73,7 +74,7 @@ object Shell {
                 Advapi32Util.registryCreateKey(HKEY_CURRENT_USER, key)
                 Advapi32Util.registrySetStringValue(HKEY_CURRENT_USER, key, name, v)
             }
-            set(APP_KEY, "FriendlyAppName", "留灯")
+            set(APP_KEY, "FriendlyAppName", "留灯") // 不翻：和安装程序写的一致
             set("$APP_KEY\\shell\\open\\command", "", "\"${exe.path}\" \"%1\"")
             for (e in types) {
                 set("$APP_KEY\\SupportedTypes", e, "")
