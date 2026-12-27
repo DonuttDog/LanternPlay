@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
+apply(from = "../check-licenses.gradle.kts")
 
 // 版本号只在仓库根目录的 VERSION 里改（三端共用）；versionCode 由它算出（0.13.1 → 1301），只增不减
 // 测更新时 VERSION 还没改，smoke.ps1 用 -Prp.version 编一个更高的版本

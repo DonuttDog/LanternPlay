@@ -16,7 +16,12 @@ kotlin {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
     sourceSets.commonMain.dependencies {
-        api(libs.moko.resources)
+        // 这两样只有电脑播放器会带上，共 19 MB：batik 是画 SVG 图片用的，我们只取文字；
+        // icu4j 只用来挑单复数，Lang.jvm.kt 里自己挑了
+        api(libs.moko.resources.get().toString()) {
+            exclude(group = "org.apache.xmlgraphics")
+            exclude(group = "com.ibm.icu")
+        }
         implementation(libs.compose.runtime)
     }
 }

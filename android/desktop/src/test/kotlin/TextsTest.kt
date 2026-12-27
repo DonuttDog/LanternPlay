@@ -84,6 +84,19 @@ class TextsTest {
         assertEquals("a、b", listOf("a", "b").joined())
     }
 
+    /** 电脑播放器自己挑数量的写法：每种语言都有规则，语言文件里写了的种类正好是会挑到的 */
+    @Test fun pluralRules() {
+        val used = Lang.all.map { it.first.substringBefore('-') }
+        assertEquals("每种语言在 pluralForms 里都要有一行", used.toSet(), pluralForms.keys)
+        for (lang in used) {
+            val picked = (0..1000).map(pluralForms.getValue(lang)).toSet() + "other"
+            for ((name, forms) in langs.getValue(if (lang == "en") "base" else lang).keys.filter { '#' in it }.groupBy({ it.substringBefore('#') }, { it.substringAfter('#') }))
+                assertEquals("$lang $name", picked, forms.toSet())
+        }
+        Lang.tag = "en"
+        assertEquals(listOf("0 files · x", "1 file · x", "2 files · x", "21 files · x"), listOf(0, 1, 2, 21).map { trn(MR.plurals.files, it, it, "x") })
+    }
+
     /**
      * 界面代码里不写死中文。日志不算；要存盘的标记这类不能翻的，在那一行末尾注释「不翻：原因」。
      */

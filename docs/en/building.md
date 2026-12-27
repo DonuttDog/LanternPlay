@@ -112,7 +112,8 @@ The installer is made from the files in `installer/`:
 | `RemotePlayer.iss` | The installer itself |
 | `deps.ps1` | Versions and checksums of the bundled FFmpeg and Vulkan loader, which are downloaded automatically, and the list of source code to ship. Update it when you change the version of `libmpv-2.dll` or NextLib |
 | `check-paths.ps1`, `neutral-drive.ps1` | Keep local paths out of the packages |
-| `licenses.ps1`, `licenses/` | Collect the licenses. Packaging stops if a new library has no license registered |
+| `licenses.ps1`, `licenses/` | Collect the licenses |
+| `libraries.txt` | The license of each library in the phone app and PC player. Unit tests and packaging stop if a new library isn’t registered |
 | `zh.isl`, `en.isl` | Texts of the installer and uninstaller, one file per language |
 | `第三方组件.txt`, `third-party.txt` | Third-party notice shown during installation, in Chinese and English. Change both together |
 

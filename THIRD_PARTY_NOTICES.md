@@ -24,15 +24,15 @@
 | [AndroidX](https://developer.android.com/jetpack/androidx)（Media3、Compose、Lifecycle、Navigation 等）、Material Icons | Apache-2.0 |
 | [Kotlin](https://github.com/JetBrains/kotlin)、kotlinx.coroutines、kotlinx.serialization、kotlinx-datetime | Apache-2.0 |
 | [OkHttp、Okio](https://github.com/square/okhttp) | Apache-2.0 |
-| [moko-resources](https://github.com/icerockdev/moko-resources) | Apache-2.0 |
+| [moko-resources](https://github.com/icerockdev/moko-resources)、[moko-graphics](https://github.com/icerockdev/moko-graphics) | Apache-2.0 |
 | [Coil](https://github.com/coil-kt/coil) | Apache-2.0 |
+| [Accompanist](https://github.com/google/accompanist)、[Guava](https://github.com/google/guava)、[Error Prone 注解](https://github.com/google/error-prone) | Apache-2.0 |
 | [Reorderable](https://github.com/Calvin-LL/Reorderable) | Apache-2.0 |
 | [TinyPinyin](https://github.com/promeG/TinyPinyin)（[biezhi 发布的版本](https://github.com/biezhi/TinyPinyin)）、[aho-corasick](https://github.com/robert-bor/aho-corasick) | Apache-2.0 |
 | [jsoup](https://github.com/jhy/jsoup)，Copyright (c) 2009-2026 Jonathan Hedley | MIT |
 | [JSpecify](https://github.com/jspecify/jspecify) | Apache-2.0 |
 | [jbsdiff](https://github.com/malensek/jbsdiff)，Copyright (c) 2016, Colorado State University | BSD-2-Clause |
 | [Commons Compress、Commons IO、Commons Lang、Commons Codec](https://commons.apache.org) | Apache-2.0 |
-| [XZ for Java](https://tukaani.org/xz/java.html) | 公有领域 |
 | 内置组网（`tsmobile.aar`） | 见下面的「Go 库」 |
 
 NextLib 里编进去的库：
@@ -61,7 +61,7 @@ NextLib 里编进去的库：
 | [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)、[Skiko](https://github.com/JetBrains/skiko)、AndroidX、JBR API | Apache-2.0；Skiko 内含 [Skia](https://skia.org)，BSD-3-Clause |
 | [JNA](https://github.com/java-native-access/jna) | Apache-2.0（与 LGPL-2.1 以上二选一） |
 | Java 运行时（[Eclipse Temurin](https://adoptium.net) 21，[源代码](https://github.com/adoptium/jdk21u)） | GPL-2.0，带 Classpath 例外；各模块的声明在安装目录 `desktop\runtime\legal` |
-| Kotlin、kotlinx、OkHttp、Okio、moko-resources、TinyPinyin、aho-corasick、jsoup、JSpecify | 同上一节 |
+| Kotlin、kotlinx、OkHttp、Okio、moko-resources、moko-graphics、TinyPinyin、aho-corasick、jsoup、JSpecify | 同上一节 |
 
 ## 电脑服务
 

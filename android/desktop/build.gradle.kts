@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.multiplatform)
 }
+apply(from = "../check-licenses.gradle.kts")
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
