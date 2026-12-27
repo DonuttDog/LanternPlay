@@ -29,6 +29,7 @@ import app.remoteplayer.util.Notice
 import app.remoteplayer.video.StoryboardInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -304,9 +305,10 @@ class Playback(
         return listenEvents(p)
     }
 
-    private fun listenEvents(p: PlayerOutput): kotlinx.coroutines.Job = scope.launch {
+    // 事件不会补发：要在打开文件之前就听上（UNDISPATCHED 是马上开始，不排队），不然文件开得快时会漏掉「打开了」，这一首就记不进最近
+    private fun listenEvents(p: PlayerOutput): kotlinx.coroutines.Job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
         launch { p.state.collect { s -> if (active === p) { val was = _state.value.paused; _state.value = s; if (s.paused && !was) saveProgress() } } }
-        launch {
+        launch(start = CoroutineStart.UNDISPATCHED) {
             p.events.collect { e ->
                 if (active !== p) return@collect
                 when (e) {
