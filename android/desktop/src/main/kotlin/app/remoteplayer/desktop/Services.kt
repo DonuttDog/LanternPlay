@@ -10,9 +10,11 @@ import app.remoteplayer.desktop.playback.Playback
 import app.remoteplayer.desktop.playback.desktopEvents
 import app.remoteplayer.desktop.storage.DesktopPrivateHost
 import app.remoteplayer.desktop.storage.DesktopStore
+import app.remoteplayer.i18n.Lang
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.util.Locale
 
 /**
  * 装配：把连服务、存盘、播放、私密操作接起来，不碰界面，和手机的 App 一样。
@@ -21,6 +23,13 @@ import kotlinx.coroutines.SupervisorJob
 class Services(pageOpen: () -> Boolean, canShowPicture: () -> Boolean, showPicture: () -> Unit, val store: DesktopStore = DesktopStore()) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     val api = LocalApi()
+
+    init { applyLanguage() }
+
+    /** 按存的选择换界面语言 */
+    fun applyLanguage() {
+        Lang.tag = Lang.resolve(store.data.value.language, Locale.getDefault(Locale.Category.DISPLAY).toLanguageTag())
+    }
     val privacy get() = store.privacy
     /** 「新加的」。不在库里的文件没有；私密库的不问，打开了什么也不告诉服务 */
     val fresh = FreshFeed(api, { store.rules.records(music = it == MediaType.AUDIO) }) { !it.isExternal && !store.privacy.isPrivate(it.key) }

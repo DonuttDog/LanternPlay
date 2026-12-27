@@ -75,13 +75,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavHostController
 import app.remoteplayer.App
-import app.remoteplayer.R
 import app.remoteplayer.Routes
 import app.remoteplayer.data.noteIn
 import app.remoteplayer.i18n.*
@@ -424,7 +422,7 @@ private fun HomeHeader(onPicture: Boolean, onTitleLongPress: () -> Boolean, stat
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             // 长按没有涟漪、没有无障碍提示：它是藏起来的入口；真的弹出解锁时才震一下
             Text(
-                stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, maxLines = 1, color = if (onPicture) Color.White else MaterialTheme.colorScheme.onSurface,
+                tr(MR.strings.app), style = MaterialTheme.typography.headlineMedium, maxLines = 1, color = if (onPicture) Color.White else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.pointerInput(Unit) {
                     detectTapGestures(onLongPress = {
                         if (longPress()) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)

@@ -39,6 +39,7 @@ import app.remoteplayer.storage.PrivateCacheKeep
 import app.remoteplayer.storage.Settings
 import app.remoteplayer.update.UpdateHost
 import app.remoteplayer.update.Updater
+import app.remoteplayer.storage.AppLanguage
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -52,6 +53,7 @@ import kotlinx.coroutines.launch
 
 class App : Application(), SingletonImageLoader.Factory {
     lateinit var settings: Settings; private set
+    lateinit var language: AppLanguage; private set
     lateinit var api: Api; private set
     lateinit var store: LocalStore; private set
     val novels get() = store.novels
@@ -80,6 +82,7 @@ class App : Application(), SingletonImageLoader.Factory {
         Words.current = AppWords
         Records.log = { android.util.Log.w("RemotePlayer", it) }
         settings = Settings(this)
+        language = AppLanguage(this, settings).also { it.start() }
         privacy = Privacy(this)
         api = Api(settings)
         store = LocalStore(this, { privacy.now }) { music -> !(if (music) settings.noMusicHistory.value else settings.noVideoHistory.value) }
@@ -116,6 +119,11 @@ class App : Application(), SingletonImageLoader.Factory {
         playback.connect()
         LyricDisplay.start(this, playback, privacy, settings)
         Updater.start(PhoneUpdateHost())
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        language.sync()
     }
 
     private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }

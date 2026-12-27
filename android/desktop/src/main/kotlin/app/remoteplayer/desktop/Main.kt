@@ -1,6 +1,7 @@
 package app.remoteplayer.desktop
 
 import androidx.compose.foundation.layout.fillMaxSize
+import app.remoteplayer.desktop.net.ApiException
 import app.remoteplayer.desktop.ui.CaptureGuard
 import app.remoteplayer.desktop.ui.CloseDialog
 import app.remoteplayer.desktop.ui.Content
@@ -114,6 +115,14 @@ fun main(args: Array<String>) {
         val data by app.store.data.collectAsState()
         val tray = remember { TrayMenu(javax.imageio.ImageIO.read(object {}.javaClass.getResourceAsStream("/icon.png")!!)) { app.showRequests++ } }
         DisposableEffect(tray) { onDispose { tray.dispose() } }
+        // 语言：播放器里改，服务的托盘和网页跟着变。服务可能还没启动，多试几次；旧版服务没有这个接口，不用再试
+        LaunchedEffect(data.language) {
+            repeat(8) { i ->
+                val e = runCatching { app.api.setLanguage(data.language) }.exceptionOrNull()
+                if (e == null || e is ApiException) return@LaunchedEffect
+                kotlinx.coroutines.delay(1000L shl i)
+            }
+        }
         LaunchedEffect(data.hotkeys) {
             app.hotkeys.set(HotAction.entries.mapNotNull { a -> Combo.parse(app.hotkey(a))?.let { a to it } }.toMap())
         }
@@ -233,7 +242,7 @@ fun main(args: Array<String>) {
         }
 
         // 托盘：窗口收起、最小化，或者队列里有东西时显示（歌词、切歌都能从这里控制）。菜单用 Swing 画（AWT 原生菜单的中文会变成方块）
-        LaunchedEffect(app.nav.windowVisible, winState.isMinimized, song, paused, data.desk.enabled, data.desk.locked, data.hotkeys, unlockedNow, priv.count == 0) {
+        LaunchedEffect(app.nav.windowVisible, winState.isMinimized, song, paused, data.desk.enabled, data.desk.locked, data.hotkeys, unlockedNow, priv.count == 0, Lang.tag) {
             updateTray(tray, app, song, paused, data, canLock = unlockedNow && priv.count > 0, show = !app.nav.windowVisible || winState.isMinimized || song != null, quit = ::quit)
         }
         RpTheme { DesktopLyrics(app) }

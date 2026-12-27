@@ -22,7 +22,7 @@ type Config struct {
 	FFmpeg    string `json:"ffmpeg"`   // 留空则自动查找
 	CacheDir  string `json:"cacheDir"` // 缩略图等缓存
 	ThumbJobs int    `json:"thumbJobs"`
-	Language  string `json:"language,omitempty"` // 托盘和网页的语言，见 internal/texts；没有时是中文
+	Language  string `json:"language,omitempty"` // 托盘和网页的语言，见 texts.SetUI；0.28 以前的没有，当作中文
 
 	Libraries []LibraryConf `json:"libraries"`
 	Devices   []Device      `json:"devices"`
@@ -90,6 +90,7 @@ func (c *Config) fillDefaults(dir string, fresh bool) bool {
 	// 全新安装：旁边正好有「视频」「音乐」（或 Videos、Music）文件夹就直接加进来，但和手动添加的库一样默认不共享、不开外网，
 	// 由用户在播放器里决定共享给谁（里面可能有私人文件夹）
 	if fresh {
+		c.Language = texts.Auto
 		for _, name := range []string{"视频", "音乐", "Videos", "Music"} { // 不翻：文件夹就叫这个名字
 			if p := filepath.Join(parent, name); isDir(p) {
 				c.Libraries = append(c.Libraries, LibraryConf{ID: "lib-" + randomHex(6), Name: name, Path: p})
@@ -227,6 +228,18 @@ func (c *Config) SetRemote(f func(c *Config)) error {
 	c.mu.Lock()
 	f(c)
 	c.mu.Unlock()
+	return c.Save()
+}
+
+// SetLanguage 记下界面语言（见 texts.SetUI）。
+func (c *Config) SetLanguage(l string) error {
+	c.mu.Lock()
+	same := c.Language == l
+	c.Language = l
+	c.mu.Unlock()
+	if same {
+		return nil
+	}
 	return c.Save()
 }
 

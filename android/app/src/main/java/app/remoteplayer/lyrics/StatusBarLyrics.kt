@@ -51,7 +51,6 @@ class StatusBarLyrics(private val app: Context) {
 
     private fun ensureChannel() {
         val sys = app.getSystemService(NotificationManager::class.java)
-        if (sys.getNotificationChannel(CHANNEL) != null) return
         sys.createNotificationChannel(
             NotificationChannel(CHANNEL, tr(MR.strings.status_bar_lyrics), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = tr(MR.strings.shows_the_current_lyric_line_in_the)

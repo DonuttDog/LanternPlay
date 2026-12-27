@@ -263,7 +263,7 @@
   "admin_ddns_host": "Domain, such as xxx.dynv6.net",
   "admin_public_check": "To test it, turn off Wi-Fi on the phone and open the app on mobile data. It works if Home shows “Remote”. If it can't connect, the IPv6 firewall in your router or modem is probably blocking incoming connections; allow TCP {{.Port}} there. Using the built-in network below is simpler.",
   "admin_tailnet": "Connect away from home (built-in network)",
-  "admin_tailnet_how": "Sign in to the same free Tailscale account on the PC and the phone, and the phone can reach this PC from any network. There's no router to set up, no internet access to turn on, and no need to install Tailscale. See “Access away from home” in the PC player's settings for a step-by-step guide.",
+  "admin_tailnet_how": "Sign in to the same free Tailscale account on the PC and the phone, and the phone can reach this PC from any network. There's no router to set up, no internet access to turn on, and no need to install Tailscale. See “Away from home” in the PC player's settings for a step-by-step guide.",
   "admin_tailnet_browser": "Sign in to Tailscale in the browser",
   "admin_tailnet_refresh": "Refresh this page after signing in",
   "admin_tailnet_on": "Turn on the built-in network",

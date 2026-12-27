@@ -113,6 +113,13 @@ class AppState(val nav: Navigator, private val services: Services) {
         if (!on && playback.current?.isVideo == true) toast(tr(MR.strings.desktop_lyrics_show_when_a_song_is))
     }
 
+    /** 换界面语言（见 Lang.choices）。右键「打开方式」里的名字跟着改 */
+    fun setLanguage(choice: String) {
+        store.update { it.copy(language = choice) }
+        services.applyLanguage()
+        if (Shell.openWithRegistered()) scope.launch(Dispatchers.IO) { Shell.registerOpenWith() }
+    }
+
     /** 解锁桌面歌词来移动它，或锁回去 */
     fun toggleLyricsLock() = store.update {
         it.copy(desk = if (!it.desk.enabled) it.desk.copy(enabled = true, locked = false) else it.desk.copy(locked = !it.desk.locked))

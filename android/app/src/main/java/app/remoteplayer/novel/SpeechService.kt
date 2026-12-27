@@ -1,6 +1,9 @@
 package app.remoteplayer.novel
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
+import app.remoteplayer.i18n.*
 import android.content.Intent
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -35,8 +38,12 @@ class SpeechService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val app = App.get()
+        // 先建好：交给它建的话，名字按系统的语言，不按 App 里选的
+        getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+            NotificationChannel(CHANNEL, tr(MR.strings.read_aloud), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+        )
         setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this).setNotificationId(NOTIFICATION).setChannelId("novel_speech").setChannelName(R.string.channel_speech).build(),
+            DefaultMediaNotificationProvider.Builder(this).setNotificationId(NOTIFICATION).setChannelId(CHANNEL).setChannelName(R.string.channel_speech).build(),
         )
         val player = SpeechPlayer(app)
         session = MediaSession.Builder(this, player).setId("novel-speech").build()
@@ -72,6 +79,7 @@ class SpeechService : MediaSessionService() {
     private companion object {
         /** 放音乐的用的是 1001 */
         const val NOTIFICATION = 1101
+        const val CHANNEL = "novel_speech"
     }
 }
 

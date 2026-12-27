@@ -80,10 +80,26 @@ func Of(r *http.Request) string {
 // UI 是托盘和网页的语言。
 func UI() string { return ui.Load().(string) }
 
-// SetUI 改托盘和网页的语言；空的当作中文（旧配置里没有这一项）。
+// Auto 是「跟随系统」。
+const Auto = "auto"
+
+// Valid 是不是能选的语言。
+func Valid(lang string) bool {
+	t, err := language.Parse(lang)
+	if lang == Auto || err != nil {
+		return lang == Auto
+	}
+	_, _, c := matcher.Match(t)
+	return c != language.No
+}
+
+// SetUI 改托盘和网页的语言：[Auto]，或者 zh-CN、en 这样的写法。空的当作中文（0.28 以前的配置里没有这一项）。
 func SetUI(lang string) {
-	if lang == "" {
+	switch lang {
+	case "":
 		lang = Chinese
+	case Auto:
+		lang = system()
 	}
 	ui.Store(Match(lang))
 }

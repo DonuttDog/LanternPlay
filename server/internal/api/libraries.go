@@ -277,6 +277,23 @@ func saveFailed(err error) error {
 	return texts.T("save_failed", "Err", err)
 }
 
+// adminSetLanguage 改托盘和网页的语言，播放器启动时和改语言时调。
+func (s *Server) adminSetLanguage(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Language string `json:"language"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req); err != nil || !texts.Valid(req.Language) {
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
+		return
+	}
+	texts.SetUI(req.Language)
+	if err := s.Cfg.SetLanguage(req.Language); err != nil {
+		adminFail(w, r, err)
+		return
+	}
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
 func (s *Server) adminSetPublic(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		On bool `json:"on"`

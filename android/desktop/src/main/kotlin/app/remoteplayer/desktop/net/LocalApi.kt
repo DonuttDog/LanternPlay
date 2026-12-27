@@ -229,6 +229,11 @@ class LocalApi : FreshSource, ProgressService {
         json.decodeFromString(send(Request.Builder().url(url("/api/admin/state")).build()))
     }
 
+    /** 托盘和管理网页的语言跟着播放器 */
+    suspend fun setLanguage(choice: String) = withContext(Dispatchers.IO) {
+        send(Request.Builder().url(url("/api/admin/language")).post(jsonBody(buildJsonObject { put("language", JsonPrimitive(choice)) })).build())
+    }
+
     suspend fun addLibrary(name: String, path: String, shareAll: Boolean) = withContext(Dispatchers.IO) {
         send(Request.Builder().url(url("/api/admin/libraries")).post(jsonBody(buildJsonObject {
             put("name", JsonPrimitive(name))
