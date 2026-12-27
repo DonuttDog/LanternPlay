@@ -89,6 +89,12 @@ class MainActivity : ComponentActivity() {
         openRequest = (openRequest.first + 1) to route
     }
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase)
+        App.get().language.sync()
+        app.remoteplayer.util.AppLanguage.applyTo(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // 屏幕转向时它会按这里给的样式再设一遍图标颜色，所以答现在的颜色，不然会按系统主题盖掉 App 和首页大图设的
         val bars = WindowCompat.getInsetsController(window, window.decorView)

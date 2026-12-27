@@ -182,6 +182,7 @@ private val INDEX get() = listOf(
     Hit(SettingsPage.PRIVACY, tr(MR.strings.record_recently_watched_and_listened), tr(MR.strings.dont_save_history_progress)),
     Hit(SettingsPage.PRIVACY, tr(MR.strings.clear_playback_history), tr(MR.strings.clear_delete_history_progress_recent)),
     Hit(SettingsPage.APPEARANCE, tr(MR.strings.dark_or_light), tr(MR.strings.dark_light_theme_follow_windows)),
+    Hit(SettingsPage.APPEARANCE, tr(MR.strings.language), "language 语言 english 中文"), // 不翻：看不懂现在的语言时也要搜得到
     Hit(SettingsPage.APPEARANCE, tr(MR.strings.reduce_motion), tr(MR.strings.animation_transition_motion)),
     Hit(SettingsPage.PLAYBACK, tr(MR.strings.keep_playing_sound_after_leaving_a), tr(MR.strings.background_play_sound_audio)),
     Hit(SettingsPage.PLAYBACK, tr(MR.strings.desktop_lyrics), tr(MR.strings.lyrics_text_size_color_position_full)),

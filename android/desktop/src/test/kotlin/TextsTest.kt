@@ -129,6 +129,30 @@ class TextsTest {
         assertEquals("Unknown sequence after the backslash \\", say(Say.UNKNOWN_SEQUENCE_AFTER_THE_BACKSLASH, "\\"))
     }
 
+    /** 新装的跟随系统：是中文就用中文，不是就用英文；自己选过的照选的 */
+    @Test fun resolvesLanguage() {
+        for ((system, want) in mapOf("zh-CN" to "zh-CN", "zh-Hant-TW" to "zh-CN", "en-GB" to "en", "fr-FR" to "en", "und" to "en")) {
+            assertEquals(system, want, Lang.resolve(Lang.AUTO, system))
+        }
+        assertEquals("zh-CN", Lang.resolve("zh-CN", "en-US"))
+        assertEquals("en", Lang.resolve("en", "zh-CN"))
+        assertEquals("去掉了的语言按系统的", "zh-CN", Lang.resolve("xx", "zh-CN"))
+    }
+
+    /** 能选的语言，每一处都要有译文 */
+    @Test fun everyLanguageEverywhere() {
+        val tags = Lang.all.map { it.first }
+        val res = File("../app/src/main/res")
+        assertEquals(tags, Regex("android:name=\"([^\"]+)\"").findAll(res.resolve("xml/locales_config.xml").readText()).map { it.groupValues[1] }.toList())
+        for (tag in tags - "en") {
+            val lang = tag.substringBefore('-')
+            for (f in listOf(dir.resolve("$lang/strings.xml"), dir.resolve("$lang/plurals.xml"), res.resolve("values-$lang/strings.xml"),
+                File("../../server/internal/texts/locales/$lang.json"), File("../../installer/$lang.isl"))) assertTrue("$tag 没有 $f", f.isFile)
+        }
+        fun names(f: String) = Regex("name=\"(\\w+)\"").findAll(res.resolve(f).readText()).map { it.groupValues[1] }.toSet()
+        for (tag in tags - "en") assertEquals(names("values/strings.xml"), names("values-${tag.substringBefore('-')}/strings.xml"))
+    }
+
     /** 安装程序的两种语言条目、参数一致，用到的都有 */
     @Test fun installerTexts() {
         val root = File("../../installer")

@@ -1,4 +1,5 @@
 import androidx.compose.ui.text.TextRange
+import app.remoteplayer.i18n.Lang
 import app.remoteplayer.data.SortOrder
 import app.remoteplayer.data.Folders
 import app.remoteplayer.data.MediaType
@@ -113,6 +114,15 @@ class DesktopNovelTest {
         assertEquals("Hello", "say Hello now".let { t -> wordAt(t, 6).let { t.substring(it.min, it.max) } })
         assertEquals(TextRange.Zero, wordAt("", 3))
         wordAt("灯。", 9) // 超出末尾不能崩
+    }
+
+    /** 语言：新装的跟随系统；0.28 以前就在用的（数据里没有这一项）保持中文；选过的照旧 */
+    @Test fun languageAfterUpgrade() {
+        fun after(json: String?) = DesktopStore(temp().also { d -> json?.let { File(d, "desktop.json").writeText(it) } }).data.value.language
+        assertEquals(Lang.AUTO, after(null))
+        assertEquals(Lang.CHINESE, after("""{"volume":50}"""))
+        assertEquals("en", after("""{"language":"en"}"""))
+        assertEquals(Lang.AUTO, after("""{"language":"auto"}"""))
     }
 
     /** 0.18 及以前私密库的最近记录和普通的混在一起：设为私密后要挪到专页那份里，普通的不动 */

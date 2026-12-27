@@ -16,6 +16,8 @@
     <string name="privacy_and_history">隐私与播放记录</string>
     <string name="private_libraries_playback_history">私密媒体库、播放记录</string>
     <string name="appearance">外观</string>
+    <string name="language">语言 / Language</string>
+    <string name="language_covers">播放器、托盘和设置网页一起换</string>
     <string name="dark_or_light">深色、浅色</string>
     <string name="reduce_motion">减少动画</string>
     <string name="switch_pages_and_songs_without">换页、换歌都直接切换</string>

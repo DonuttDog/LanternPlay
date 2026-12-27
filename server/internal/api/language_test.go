@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 
 	"remoteplayer/server/internal/config"
@@ -61,5 +62,34 @@ func TestAdminPageEnglish(t *testing.T) {
 		if w != "视频" && w != "音乐" {
 			t.Errorf("英文页面里有中文：%s", w)
 		}
+	}
+}
+
+// 播放器改语言：存进配置，托盘和网页跟着变；不认得的不收，手机不能改
+func TestSetLanguage(t *testing.T) {
+	s, tok := secServer(t)
+	s.LocalKey = "k"
+	defer texts.SetUI("")
+	h := s.Handler(false)
+	post := func(lang, from, key string) int {
+		r := httptest.NewRequest("POST", "/api/admin/language", strings.NewReader(`{"language":"`+lang+`"}`))
+		r.RemoteAddr = from
+		r.Header.Set("Authorization", "Bearer "+tok)
+		r.Header.Set("X-RP-Local", key)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	if c := post("en", "127.0.0.1:1", "k"); c != 200 || texts.UI() != "en" || s.Cfg.Language != "en" {
+		t.Error(c, texts.UI(), s.Cfg.Language)
+	}
+	if c := post("xx", "127.0.0.1:1", "k"); c != 400 || texts.UI() != "en" {
+		t.Error("不认得的语言也收了", c)
+	}
+	if c := post("zh-CN", "192.168.0.20:1", ""); c != 403 || texts.UI() != "en" {
+		t.Error("手机也能改", c)
+	}
+	if c := post("zh-CN", "127.0.0.1:1", "k"); c != 200 || texts.UI() != "zh" {
+		t.Error(c, texts.UI())
 	}
 }

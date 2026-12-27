@@ -55,7 +55,7 @@ compose.desktop {
             targetFormats(TargetFormat.Msi)
             packageName = "RemotePlayerDesktop"
             packageVersion = appVersion
-            description = "留灯电脑播放器"
+            description = "LanternPlay" // 任务管理器里显示，不能随语言变
             vendor = "RemotePlayer"
             appResourcesRootDir.set(project.layout.projectDirectory.dir("resources"))
             modules("java.naming", "jdk.unsupported")

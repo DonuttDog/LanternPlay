@@ -92,6 +92,7 @@ func main() {
 
 	_, statErr := os.Stat(filepath.Join(dir, "config.json"))
 	firstRun := os.IsNotExist(statErr)
+	texts.SetUI(texts.Auto) // 配置读出来之前要弹窗的话，按系统的语言
 	cfg, err := config.Load(dir)
 	if err != nil {
 		fail("fail_config", err)

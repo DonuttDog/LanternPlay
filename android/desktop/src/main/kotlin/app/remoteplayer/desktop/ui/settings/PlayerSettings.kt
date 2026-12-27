@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Palette
@@ -59,6 +60,9 @@ internal fun AppearancePage(app: AppState) {
     SettingsGroup(null) {
         SettingsCard(Icons.Rounded.DarkMode, tr(MR.strings.dark_or_light), tr(MR.strings.same_as_windows_follows_the_app_mode_in)) {
             ThemeChoice.entries.forEach { c -> FilterChip(data.themeMode == c.name, { app.store.update { it.copy(themeMode = c.name) } }, label = { Text(c.title) }) }
+        }
+        SettingsCard(Icons.Rounded.Language, tr(MR.strings.language), tr(MR.strings.language_covers)) {
+            Lang.choices.forEach { c -> FilterChip(data.language == c, { app.setLanguage(c) }, label = { Text(Lang.title(c)) }) }
         }
         SwitchCard(Icons.Rounded.Animation, tr(MR.strings.reduce_motion), tr(MR.strings.pages_and_dialogs_switch_directly), data.reduceMotion) { on -> app.store.update { it.copy(reduceMotion = on) } }
     }

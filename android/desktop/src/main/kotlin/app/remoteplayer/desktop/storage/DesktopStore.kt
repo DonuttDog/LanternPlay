@@ -1,5 +1,6 @@
 package app.remoteplayer.desktop.storage
 
+import app.remoteplayer.i18n.Lang
 import app.remoteplayer.data.History
 import app.remoteplayer.data.HistoryFile
 import app.remoteplayer.data.HistoryScope
@@ -123,6 +124,8 @@ data class DesktopData(
     /** 设置里的「记录最近看过和进度」（也管同步给手机）、「记录最近听过」关掉了：对所有库生效 */
     val noVideoHistory: Boolean = false,
     val noMusicHistory: Boolean = false,
+    /** 界面语言，见 Lang.choices。空的只在 0.28 以前存的数据里有，读的时候当作中文 */
+    val language: String = "",
     /** 主题（ThemeChoice 的名字）、减少动画 */
     val themeMode: String = "DARK",
     val reduceMotion: Boolean = false,
@@ -196,8 +199,8 @@ class DesktopStore(private val dir: File = File(System.getenv("APPDATA") ?: Syst
             Log.i("播放器数据读不出来，改用备份（${e.javaClass.simpleName}）") // 解析错误的说明里会带上文件内容，不写进日志
             // 复制而不是改名：正式文件没了的话，这次没存过就被强行关掉，下次启动会当成从没有过数据
             runCatching { f.copyTo(File(f.path + BROKEN + System.currentTimeMillis())) }
-        } ?: error("没有数据文件") // 不翻：内部错误，只进日志
-    }.getOrElse { Log.i("没有读到播放器数据（${it.javaClass.simpleName}）"); DesktopData() }
+        }?.let { if (it.language.isEmpty()) it.copy(language = Lang.CHINESE) else it } ?: error("没有数据文件") // 不翻：内部错误，只进日志
+    }.getOrElse { Log.i("没有读到播放器数据（${it.javaClass.simpleName}）"); DesktopData(language = Lang.AUTO) }
         .let { if (it.desk.v < 1) it.copy(desk = it.desk.copy(locked = true, v = 1)) else it }
 
     fun loadQueue(): SavedQueue? = SafeFile.read(queueFile, { json.decodeFromString(queueFormat, it) })

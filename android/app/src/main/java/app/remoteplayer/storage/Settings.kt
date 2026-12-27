@@ -74,6 +74,9 @@ class Settings(context: Context) {
         }
     }
 
+    /** 这次打开之前就存过设置：是在用的，不是新装的 */
+    val usedBefore = sp.all.isNotEmpty()
+
     private fun str(k: String, d: String) = Pref(k, d, { key, def -> sp.getString(key, def) ?: def }, { key, v -> putString(key, v) })
     private fun bool(k: String, d: Boolean) = Pref(k, d, { key, def -> sp.getBoolean(key, def) }, { key, v -> putBoolean(key, v) })
     private fun int(k: String, d: Int) = Pref(k, d, { key, def -> sp.getInt(key, def) }, { key, v -> putInt(key, v) })
@@ -105,6 +108,8 @@ class Settings(context: Context) {
     val streamCacheMb = int("streamCacheMb", 1024)
 
     // 外观
+    /** 界面语言，见 Lang.choices；空的表示还没定过，由 AppLanguage 定 */
+    val language = str("language", "")
     val themeMode = enum("themeMode", ThemeMode.DARK)
     /** 减少动画：只保留必要的过渡，全部直接切换 */
     val reduceMotion = bool("reduceMotion", false)

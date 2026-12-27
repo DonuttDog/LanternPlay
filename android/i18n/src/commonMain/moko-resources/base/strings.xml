@@ -16,6 +16,8 @@
     <string name="privacy_and_history">Privacy and history</string>
     <string name="private_libraries_playback_history">Private libraries, playback history</string>
     <string name="appearance">Appearance</string>
+    <string name="language">Language</string>
+    <string name="language_covers">For the player, the system tray and the settings page</string>
     <string name="dark_or_light">Dark or light</string>
     <string name="reduce_motion">Reduce motion</string>
     <string name="switch_pages_and_songs_without">Switch pages and songs without animation</string>
@@ -1077,7 +1079,7 @@
     <string name="no_pc_in_your_network_yet">No PC in your network yet</string>
     <string name="connected_to_the_pc_through_the_built">Connected to the PC through the built-in network</string>
     <string name="the_pc_is_in_your_network">The PC is in your network</string>
-    <string name="in_the_pc_player_turn_on_the_built_in">In the PC player, turn on the built-in network in “Settings → Access away from home” and sign in with the same account (%1$s)</string>
+    <string name="in_the_pc_player_turn_on_the_built_in">In the PC player, turn on the built-in network in “Settings → Away from home” and sign in with the same account (%1$s)</string>
     <string name="the_current_account">the current account</string>
     <string name="online_2">Online</string>
     <string name="offline">Offline</string>
@@ -1343,8 +1345,8 @@
     <string name="open_in_file_explorer">Open in File Explorer</string>
     <string name="library_settings">Library settings</string>
     <string name="phones">Phones</string>
-    <string name="access_away_from_home">Access away from home</string>
-    <string name="privacy_and_private_libraries">Privacy and private libraries</string>
+    <string name="access_away_from_home">Away from home</string>
+    <string name="privacy_and_private_libraries">Privacy</string>
     <string name="playback_and_lyrics">Playback and lyrics</string>
     <string name="keyboard_shortcuts">Keyboard shortcuts</string>
     <string name="window_and_system">Window and system</string>
@@ -1494,7 +1496,7 @@
     <string name="last_seen">Last seen %1$s</string>
     <string name="never_connected">Never connected</string>
     <string name="pairing_code">Pairing code</string>
-    <string name="on_the_phone_open_app_connect_to_your">On the phone, open LanternPlay → “Connect to your PC”, choose this PC and enter the pairing code. Both must be on the same Wi-Fi. A paired phone can also connect away from home (see “Access away from home”).</string>
+    <string name="on_the_phone_open_app_connect_to_your">On the phone, open LanternPlay → “Connect to your PC”, choose this PC and enter the pairing code. Both must be on the same Wi-Fi. A paired phone can also connect away from home (see “Away from home”).</string>
     <string name="pairing_code_copied">Pairing code copied</string>
     <string name="paired_phones">Paired phones</string>
     <string name="expand_a_phone_to_set_what_it_can_do">Expand a phone to set what it can do</string>
@@ -1554,7 +1556,7 @@
     <string name="pages_and_dialogs_switch_directly">Pages and dialogs switch directly, without transitions</string>
     <string name="keep_playing_sound_after_leaving_a">Keep playing sound after leaving a video</string>
     <string name="when_off_videos_pause_if_you_leave_the">When off, videos pause if you leave the player page or send it to the background. Music isn't affected</string>
-    <string name="shows_lyrics_on_top_of_the_desktop">Shows lyrics on top of the desktop while a song plays. Hidden for songs in private libraries by default (see “Privacy and private libraries”)</string>
+    <string name="shows_lyrics_on_top_of_the_desktop">Shows lyrics on top of the desktop while a song plays. Hidden for songs in private libraries by default (see “Privacy”)</string>
     <string name="show_desktop_lyrics">Show desktop lyrics</string>
     <string name="while_locked_clicks_pass_straight">While locked, clicks pass straight through the lyrics to the windows and games below</string>
     <string name="unlock_then_drag_the_lyrics_where_you">Unlock, then drag the lyrics where you want them. They lock again after 15 seconds</string>
@@ -1595,7 +1597,7 @@
     <string name="all_shortcuts">All shortcuts</string>
     <string name="press_f1_at_any_time">Press F1 at any time</string>
     <string name="made_private_you_can_lock_it_at_any">Made private. You can lock it at any time at the top right of Home</string>
-    <string name="once_its_private_n_while_locked_home">Once it's private:\n· While locked, Home and the settings don't show it, and opening it needs the PIN\n· Progress is only kept on this PC (to continue inside the library). It isn't listed in recent items on Home or synced to phones\n· No desktop lyrics, and no titles on the tray icon. Screenshots, recordings and screen sharing can't capture the player window\n· You can change all of this in “Settings → Privacy and private libraries”\n· It's only hidden in the player: anyone using File Explorer can still find the folder</string>
+    <string name="once_its_private_n_while_locked_home">Once it's private:\n· While locked, Home and the settings don't show it, and opening it needs the PIN\n· Progress is only kept on this PC (to continue inside the library). It isn't listed in recent items on Home or synced to phones\n· No desktop lyrics, and no titles on the tray icon. Screenshots, recordings and screen sharing can't capture the player window\n· You can change all of this in “Settings → Privacy”\n· It's only hidden in the player: anyone using File Explorer can still find the folder</string>
     <string name="also_clear_this_librarys_existing">Also clear this library's existing history</string>
     <string name="recent_items_and_progress_this_cant_be">Recent items and progress. This can't be undone. Favorites and bookmarks are kept</string>
     <string name="private_libraries_on_this_pc_need_a_pin">Private libraries on this PC need a PIN to be seen. This is separate from the privacy settings on your phone.</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">留灯</string>
-    <string name="shortcut_clear_short">清除播放记录</string>
-    <string name="shortcut_clear_long">清除最近播放和看到哪</string>
-    <string name="channel_speech">听书</string>
+    <string name="app_name">LanternPlay</string>
+    <string name="shortcut_clear_short">Clear history</string>
+    <string name="shortcut_clear_long">Clear recently played and progress</string>
+    <string name="channel_speech">Read aloud</string>
 </resources>

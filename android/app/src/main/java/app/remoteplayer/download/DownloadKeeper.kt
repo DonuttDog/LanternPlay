@@ -74,7 +74,6 @@ object DownloadKeeper {
 
     fun channel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL) != null) return
         nm.createNotificationChannel(NotificationChannel(CHANNEL, tr(MR.strings.downloads), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
     }
 

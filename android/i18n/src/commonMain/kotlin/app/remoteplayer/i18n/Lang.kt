@@ -9,8 +9,28 @@ import dev.icerock.moko.resources.StringResource
 /** 现在用哪种语言。[tag] 是 BCP 47 写法（zh-CN、en）；界面里读过它的地方，改了会自己重画 */
 object Lang {
     const val CHINESE = "zh-CN"
+    private const val ENGLISH = "en"
+    /** 设置里选「跟随系统」 */
+    const val AUTO = "auto"
+
+    /** 有译文的语言和它自己的叫法，设置里照这个列。加语言时加在后面，见 docs/翻译.md */
+    val all = listOf(CHINESE to "简体中文", ENGLISH to "English") // 不翻：各语言自己的叫法
 
     var tag by mutableStateOf(CHINESE)
+
+    /** 设置里的选项：跟随系统，加上每种语言 */
+    val choices: List<String> get() = listOf(AUTO) + all.map { it.first }
+    fun title(choice: String): String = all.firstOrNull { it.first == choice }?.second ?: tr(MR.strings.follow_system)
+
+    /** 选了 [choice]、系统语言是 [system] 时用哪种；系统语言没有译文的用英文 */
+    fun resolve(choice: String, system: String): String =
+        if (all.any { it.first == choice }) choice else match(system) ?: ENGLISH
+
+    /** 有译文的语言里和 [tag] 最接近的：先要一模一样，再要同一种语言 */
+    fun match(tag: String): String? {
+        fun lang(t: String) = t.substringBefore('-').lowercase()
+        return (all.firstOrNull { it.first.equals(tag, true) } ?: all.firstOrNull { lang(it.first) == lang(tag) })?.first
+    }
 }
 
 /**

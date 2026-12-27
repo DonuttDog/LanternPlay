@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -100,6 +101,7 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit, onUnpaired:
     val url by st.serverUrl.state.collectAsState()
     val name by st.serverName.state.collectAsState()
     val theme by st.themeMode.state.collectAsState()
+    val language by st.language.state.collectAsState()
     val desk by st.desktopLyrics.state.collectAsState()
     val bar by st.statusBarLyrics.state.collectAsState()
     var dialog by remember { mutableStateOf<String?>(null) }
@@ -144,6 +146,7 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit, onUnpaired:
         SettingsGroup(tr(MR.strings.appearance)) {
             val reduce by st.reduceMotion.state.collectAsState()
             SettingRow(Icons.Rounded.DarkMode, tr(MR.strings.dark_or_light), theme.title) { dialog = "theme" }
+            SettingRow(Icons.Rounded.Language, tr(MR.strings.language), Lang.title(language)) { dialog = "language" }
             SwitchRow(Icons.Rounded.Animation, tr(MR.strings.reduce_motion), tr(MR.strings.switch_pages_and_songs_without), reduce) { st.reduceMotion.set(it) }
         }
 
@@ -175,6 +178,11 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit, onUnpaired:
     }
 
     when (dialog) {
+        "language" -> OptionDialog(tr(MR.strings.language), Lang.choices, language, Lang::title, {
+            app.language.choose(it)
+            // Android 13 起由系统重开这一页
+            if (android.os.Build.VERSION.SDK_INT < 33) (ctx as? android.app.Activity)?.recreate()
+        }, { dialog = null })
         "theme" -> OptionDialog(tr(MR.strings.theme), ThemeMode.entries, theme, { it.title }, { st.themeMode.set(it) }, { dialog = null })
         "cache" -> ConfirmDialog(
             tr(MR.strings.clear_cache_2), tr(MR.strings.thumbnails_viewed_pictures_and_the_away), tr(MR.strings.clear),

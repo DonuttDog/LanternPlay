@@ -96,6 +96,7 @@ func (s *Server) Handler(secure bool) http.Handler {
 	mux.HandleFunc("POST /api/admin/devices/{id}", s.localOnly(s.adminUpdateDevice))
 	mux.HandleFunc("DELETE /api/admin/devices/{id}", s.localOnly(s.adminRemoveDevice))
 	mux.HandleFunc("POST /api/admin/public", s.localOnly(s.adminSetPublic))
+	mux.HandleFunc("POST /api/admin/language", s.localOnly(s.adminSetLanguage))
 	mux.HandleFunc("GET /api/admin/tailnet", s.localOnly(s.tailnetState))
 	mux.HandleFunc("POST /api/admin/tailnet", s.localOnly(s.tailnetAction))
 	return withLog(s.gate(secure, mux))
