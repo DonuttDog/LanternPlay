@@ -10,7 +10,7 @@ $root = Split-Path $PSScriptRoot
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 New-Item -ItemType Directory (Join-Path $Out 'go') | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'licenses' '*') $Out
-Copy-Item (Join-Path $root 'LICENSE') (Join-Path $Out '留灯-GPL-3.0.txt')
+Copy-Item (Join-Path $root 'LICENSE') (Join-Path $Out 'LanternPlay-GPL-3.0.txt')
 if (Test-Path (Join-Path $root 'THIRD_PARTY_NOTICES.md')) { Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.md') $Out }
 
 Push-Location (Join-Path $root 'server')

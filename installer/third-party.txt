@@ -1,0 +1,35 @@
+﻿LanternPlay is free software under GPL-3.0 and comes with no warranty.
+This installer also contains the third-party software below. All of it is licensed for redistribution.
+The full license texts are in the licenses folder after installation.
+
+
+■ Always installed
+
+libmpv (plays video and music)  GPL-3.0
+    https://mpv.io, built by shinchiro/mpv-winbuild-cmake; contains FFmpeg and other libraries
+Java runtime Eclipse Temurin 21 (runs the player)  GPL-2.0 with Classpath Exception
+    https://adoptium.net, used by LanternPlay only and not installed system-wide
+Vulkan loader (used only if the graphics driver has none)  Apache-2.0
+    https://github.com/KhronosGroup/Vulkan-Loader
+Compose Multiplatform, Skia, Kotlin, OkHttp, moko-resources, JNA, jsoup and others  Apache-2.0, BSD, MIT
+Go, Tailscale and other libraries (PC service)  BSD, MIT, Apache-2.0
+
+
+■ Optional (you choose on a later page)
+
+FFmpeg 9.1 (video thumbnails, converting formats the phone can't play)  GPL-3.0
+    https://ffmpeg.org, built by BtbN/FFmpeg-Builds; contains x264, x265 and other libraries
+
+
+■ Source code
+
+LanternPlay: https://github.com/DonuttDog/LanternPlay
+libmpv, FFmpeg and NextLib (in the phone app): the matching source code and build scripts are in Releases
+at the address above, under the same version as this installer, in RemotePlayer-<version>-third-party-source.zip.
+
+
+■ Privacy
+
+No account, no statistics, and your files are never uploaded. They are only served to phones you have paired.
+Internet access and the built-in network are both off until you turn them on.
+See https://github.com/DonuttDog/LanternPlay/blob/main/README.en.md#privacy
