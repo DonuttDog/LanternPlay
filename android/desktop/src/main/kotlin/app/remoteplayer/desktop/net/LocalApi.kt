@@ -89,7 +89,8 @@ class LocalApi : FreshSource, ProgressService {
             var k = keyFile()
             val req = chain.request()
             fun send(kf: KeyFile) = chain.proceed(
-                req.newBuilder().url(req.url.newBuilder().port(kf.port).build()).header("X-RP-Local", kf.key).build(),
+                req.newBuilder().url(req.url.newBuilder().port(kf.port).build()).header("X-RP-Local", kf.key)
+                    .header("Accept-Language", Lang.tag).build(),
             )
             var r = send(k)
             if (r.code == 401) {

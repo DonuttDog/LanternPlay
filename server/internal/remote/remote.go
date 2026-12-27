@@ -21,16 +21,17 @@ import (
 
 	"remoteplayer/server/internal/config"
 	"remoteplayer/server/internal/guard"
+	"remoteplayer/server/internal/texts"
 )
 
 // State 是当前的外网可达信息，供管理页和手机读取。
 type State struct {
-	IPv6    []string  `json:"ipv6"`    // 本机公网 IPv6
-	Overlay []string  `json:"overlay"` // 组网地址（Tailscale 等），不用开外网访问也能连
-	IPv4    string    `json:"ipv4"`    // 路由器外网 IPv4（UPnP 读到的；运营商 NAT 时为空）
-	UPnP    string    `json:"upnp"`    // UPnP 映射状态说明
-	DDNS    string    `json:"ddns"`    // 动态域名更新状态说明
-	Updated time.Time `json:"updated"` // 上次检查时间
+	IPv6    []string    `json:"ipv6"`    // 本机公网 IPv6
+	Overlay []string    `json:"overlay"` // 组网地址（Tailscale 等），不用开外网访问也能连
+	IPv4    string      `json:"ipv4"`    // 路由器外网 IPv4（UPnP 读到的；运营商 NAT 时为空）
+	UPnP    *texts.Text `json:"-"`       // UPnP 映射状态
+	DDNS    *texts.Text `json:"-"`       // 动态域名更新状态
+	Updated time.Time   `json:"updated"` // 上次检查时间
 }
 
 type Manager struct {
@@ -83,16 +84,16 @@ func (m *Manager) Run(stop <-chan struct{}) {
 func (m *Manager) refresh() {
 	rc := m.Cfg.Remote()
 	v6 := PublicIPv6()
-	upnp, v4 := "未开启外网访问", ""
+	upnp, v4 := texts.T("upnp_public_off"), ""
 	if rc.AllowPublic && !rc.NoUPnP {
 		upnp, v4 = m.ensureMapping(rc.RemotePort)
 	} else {
 		m.unmap()
 		if rc.AllowPublic {
-			upnp = "已关闭自动映射"
+			upnp = texts.T("upnp_off")
 		}
 	}
-	ddns := "未设置"
+	ddns := texts.T("ddns_none")
 	if rc.DDNSURL != "" {
 		ddns = m.updateDDNS(rc.DDNSURL, v6, v4)
 	}
@@ -192,7 +193,7 @@ var (
 	discover = findRouter
 )
 
-func (m *Manager) ensureMapping(port int) (status, extIP string) {
+func (m *Manager) ensureMapping(port int) (status *texts.Text, extIP string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	mp := m.mapped
@@ -201,32 +202,32 @@ func (m *Manager) ensureMapping(port int) (status, extIP string) {
 		m.unmap()
 		r, loc := discover(ctx)
 		if r == nil {
-			return "路由器不支持 UPnP 或未开启（IPv6 直连不受影响）", ""
+			return texts.T("upnp_none"), ""
 		}
 		local := ""
 		if loc != nil {
 			local = localTo(loc.Hostname())
 		}
 		if local == "" {
-			return "找不到连向路由器的本机地址", ""
+			return texts.T("upnp_no_local"), ""
 		}
 		mp = &mapping{r: r, port: uint16(port), local: local, host: loc.Hostname()}
 	}
 	// 租期 1 小时，每 5 分钟续一次；程序退出时删除
 	if err := mp.r.AddPortMappingCtx(ctx, "", mp.port, "TCP", mp.port, mp.local, true, "RemotePlayer", 3600); err != nil {
 		m.mapped = nil
-		return "路由器拒绝端口映射：" + shortErr(err), ""
+		return texts.T("upnp_refused", "Err", shortErr(err)), ""
 	}
 	m.mapped = mp
 	ip, err := mp.r.GetExternalIPAddressCtx(ctx)
 	if err != nil {
-		return "已映射 IPv4 端口，但读不到外网 IP", ""
+		return texts.T("upnp_no_ip"), ""
 	}
 	if a, err := netip.ParseAddr(ip); err != nil || guard.Classify(a) != guard.Public {
 		// 路由器外网口拿到的是私有地址或 100.64/10：运营商 NAT，IPv4 无法从外网直连
-		return "运营商 NAT（外网 IPv4 不可直连，请用 IPv6 或组网）", ""
+		return texts.T("upnp_cgnat"), ""
 	}
-	return "已在路由器上映射 TCP " + strconv.Itoa(port), ip
+	return texts.T("upnp_ok", "Port", strconv.Itoa(port)), ip
 }
 
 func (m *Manager) unmap() {
@@ -257,31 +258,31 @@ func DDNSRequestURL(tpl string, v6 []string, v4 string) (string, bool) {
 	return r.Replace(tpl), true
 }
 
-func (m *Manager) updateDDNS(tpl string, v6 []string, v4 string) string {
+func (m *Manager) updateDDNS(tpl string, v6 []string, v4 string) *texts.Text {
 	u, ok := DDNSRequestURL(tpl, v6, v4)
 	if !ok {
-		return "地址必须以 https:// 开头"
+		return texts.T("ddns_https")
 	}
 	if u == m.lastDDNS {
-		return "已是最新"
+		return texts.T("ddns_same")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
-		return "地址格式不对"
+		return texts.T("ddns_bad")
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return "更新失败：网络错误"
+		return texts.T("ddns_net")
 	}
 	resp.Body.Close()
 	if resp.StatusCode/100 != 2 {
-		return "更新失败：HTTP " + strconv.Itoa(resp.StatusCode)
+		return texts.T("ddns_http", "Code", strconv.Itoa(resp.StatusCode))
 	}
 	m.lastDDNS = u
 	log.Printf("[远程] 动态域名已更新")
-	return "已更新 " + time.Now().Format("15:04")
+	return texts.T("ddns_ok", "Time", time.Now().Format("15:04"))
 }
 
 func shortErr(err error) string {

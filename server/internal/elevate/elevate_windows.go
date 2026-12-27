@@ -3,17 +3,19 @@ package elevate
 
 import (
 	"errors"
-	"fmt"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"syscall"
 	"unsafe"
+
+	"remoteplayer/server/internal/texts"
 
 	"golang.org/x/sys/windows"
 )
 
 // ErrCancelled：用户在系统的管理员确认里点了「否」。
-var ErrCancelled = errors.New("没有得到管理员确认")
+var ErrCancelled = texts.T("elevate_refused")
 
 // shellExecuteInfo 对应 SHELLEXECUTEINFOW。
 type shellExecuteInfo struct {
@@ -71,14 +73,14 @@ func Run(exe string, args ...string) error {
 	if r, err := windows.WaitForSingleObject(info.process, taskTimeout); err != nil {
 		return err
 	} else if r != windows.WAIT_OBJECT_0 {
-		return errors.New("等了 30 秒还没有结果")
+		return texts.T("elevate_timeout")
 	}
 	var code uint32
 	if err := windows.GetExitCodeProcess(info.process, &code); err != nil {
 		return err
 	}
 	if code != 0 {
-		return fmt.Errorf("%s 没有成功（返回 %d）", filepath.Base(exe), code)
+		return texts.T("elevate_failed", "Program", filepath.Base(exe), "Code", strconv.Itoa(int(code)))
 	}
 	return nil
 }

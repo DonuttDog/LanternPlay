@@ -2,7 +2,6 @@ package api
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -10,6 +9,7 @@ import (
 	"strings"
 
 	"remoteplayer/server/internal/config"
+	"remoteplayer/server/internal/texts"
 )
 
 // 管理操作。托盘的网页管理页（/admin 表单）和电脑播放器的设置（/api/admin JSON）都调这里，
@@ -36,7 +36,7 @@ func (s *Server) addLibrary(name, path string, shareAll bool) (config.LibraryCon
 	path = strings.Trim(strings.TrimSpace(path), `"`) // 从资源管理器「复制路径」会带引号
 	c, err := s.Libs.Add(name, path, shareAll)
 	if err == nil || config.IsSaveError(err) {
-		s.Event("添加了媒体库「" + c.Name + "」")
+		s.Event(texts.T("ev_lib_added", "Name", c.Name))
 	}
 	return c, err
 }
@@ -66,10 +66,10 @@ func (s *Server) updateLibrary(id string, ch libraryChange) (conf config.Library
 	}
 	// 谁能看到什么变了，记进安全记录
 	if before.ShareAll != conf.ShareAll || before.Remote != conf.Remote || !slices.Equal(before.ShareWith, conf.ShareWith) {
-		s.Event("修改了媒体库「" + conf.Name + "」的共享范围")
+		s.Event(texts.T("ev_lib_shared", "Name", conf.Name))
 	}
 	if !slices.Equal(before.Private, conf.Private) {
-		s.Event("修改了媒体库「" + conf.Name + "」只在电脑可见的子文件夹")
+		s.Event(texts.T("ev_lib_private", "Name", conf.Name))
 	}
 	for _, p := range conf.Private {
 		if _, e := os.Stat(filepath.Join(conf.Path, filepath.FromSlash(p))); e != nil {
@@ -82,11 +82,14 @@ func (s *Server) updateLibrary(id string, ch libraryChange) (conf config.Library
 // notSameError：新位置里找不到多少原来的文件，要用户确认一次。
 type notSameError struct{ found, total int }
 
-func (e notSameError) Error() string {
+func (e notSameError) Error() string { return e.text().Error() }
+func (e notSameError) Unwrap() error { return e.text() }
+
+func (e notSameError) text() *texts.Text {
 	if e.found == 0 {
-		return "新位置里没有找到这个库原来的文件，可能选错了文件夹。"
+		return texts.T("move_none_found")
 	}
-	return fmt.Sprintf("抽查了 %d 个原来的文件，新位置里只有 %d 个，可能选错了文件夹，或者还没复制完。", e.total, e.found)
+	return texts.T("move_few_found", "Total", e.total, "Found", e.found)
 }
 
 // moveLibrary 改库的位置。force 为 false 时先核对里面是不是原来的文件，对不上返回 notSameError。
@@ -105,7 +108,7 @@ func (s *Server) moveLibrary(id, path string, force bool) (config.LibraryConf, e
 	}
 	c, err := s.Libs.Relocate(id, path)
 	if err == nil || config.IsSaveError(err) {
-		s.Event("更改了媒体库「" + c.Name + "」的位置")
+		s.Event(texts.T("ev_lib_moved", "Name", c.Name))
 	}
 	return c, err
 }
@@ -122,7 +125,7 @@ func (s *Server) removeLibrary(id string) (config.LibraryConf, error) {
 	if s.Progress != nil {
 		s.Progress.Forget(id)
 	}
-	s.Event("移除了媒体库「" + conf.Name + "」（文件未删除）")
+	s.Event(texts.T("ev_lib_removed", "Name", conf.Name))
 	return conf, err
 }
 
@@ -151,9 +154,9 @@ func (s *Server) updateDevice(id string, ch deviceChange) (ok bool, err error) {
 	})
 	if ok && ch.Remote != nil && *ch.Remote != before.Remote {
 		if *ch.Remote {
-			s.Event("允许「" + before.Name + "」从外网连接")
+			s.Event(texts.T("ev_device_allowed", "Name", before.Name))
 		} else {
-			s.Event("禁止「" + before.Name + "」从外网连接")
+			s.Event(texts.T("ev_device_denied", "Name", before.Name))
 		}
 	}
 	return ok, err
@@ -166,33 +169,33 @@ func (s *Server) SetPublic(on bool) error {
 		return err
 	}
 	if on {
-		s.Event("已开启外网访问")
+		s.Event(texts.T("ev_public_on"))
 	} else {
-		s.Event("已关闭外网访问")
+		s.Event(texts.T("ev_public_off"))
 	}
 	s.Remote.Kick()
 	return err
 }
 
 // adminFail 把管理操作的错误写成 JSON：没存上 500、找不到 404、其他（输入不对）400。
-func adminFail(w http.ResponseWriter, err error) {
+func adminFail(w http.ResponseWriter, r *http.Request, err error) {
 	var ns notSameError
 	switch {
 	case errors.As(err, &ns):
-		jsonErr(w, http.StatusConflict, err.Error())
+		jsonErr(w, r, http.StatusConflict, err)
 	case config.IsSaveError(err):
-		jsonErr(w, http.StatusInternalServerError, saveFailed(err))
+		jsonErr(w, r, http.StatusInternalServerError, saveFailed(err))
 	case errors.Is(err, config.ErrLibraryNotFound):
-		jsonErr(w, http.StatusNotFound, err.Error())
+		jsonErr(w, r, http.StatusNotFound, err)
 	default:
-		jsonErr(w, http.StatusBadRequest, err.Error())
+		jsonErr(w, r, http.StatusBadRequest, err)
 	}
 }
 
 // formMsg 是管理页上显示的错误。
-func formMsg(err error) string {
+func formMsg(err error) error {
 	if config.IsSaveError(err) {
 		return saveFailed(err)
 	}
-	return err.Error()
+	return err
 }

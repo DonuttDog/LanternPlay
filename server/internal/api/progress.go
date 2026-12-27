@@ -3,6 +3,8 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // 跨设备进度同步：手机和电脑播放器在保存断点时上报，打开视频时取回较新的一条。
@@ -50,7 +52,7 @@ type progressPut struct {
 func (s *Server) progressPost(w http.ResponseWriter, r *http.Request) {
 	var req progressPut
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&req); err != nil || req.Path == "" {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	l, conf, ok := s.libByID(w, r, req.Root)

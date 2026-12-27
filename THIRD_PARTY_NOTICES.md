@@ -99,6 +99,7 @@ NextLib 里编进去的库：
 | github.com/klauspost/compress | BSD-3-Clause，部分 MIT、Apache-2.0 | Copyright (c) 2012 The Go Authors |
 | github.com/mdlayher/socket | MIT | Copyright (C) 2021 Matt Layher |
 | github.com/mitchellh/go-ps | MIT | Copyright (c) 2014 Mitchell Hashimoto |
+| github.com/nicksnyder/go-i18n/v2 | MIT | Copyright (c) 2014 Nick Snyder |
 | github.com/pires/go-proxyproto | Apache-2.0 | — |
 | github.com/tailscale/certstore | MIT | Copyright (c) 2017 Ben Toews |
 | github.com/tailscale/go-winio | MIT | Copyright (c) 2015 Microsoft |

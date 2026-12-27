@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"remoteplayer/server/internal/index"
+	"remoteplayer/server/internal/texts"
 )
 
 // Thumbs 生成并缓存视频缩略图。缓存文件名由“相对路径+大小+修改时间”哈希得到，
@@ -58,10 +59,10 @@ func (t *Thumbs) Get(req context.Context, f *index.File) (string, error) {
 		return p, nil
 	}
 	if _, err := os.Stat(t.badOf(f)); err == nil {
-		return "", errors.New("该视频无法生成缩略图")
+		return "", texts.T("thumb_impossible")
 	}
 	if t.ffmpeg == "" {
-		return "", errors.New("未找到 ffmpeg")
+		return "", texts.T("no_ffmpeg")
 	}
 	if err := t.generate(req, f, false); err != nil {
 		return "", err
@@ -78,7 +79,7 @@ func (t *Thumbs) Still(f *index.File, sec int) (string, error) {
 		return out, nil
 	}
 	if t.ffmpeg == "" {
-		return "", errors.New("未找到 ffmpeg")
+		return "", texts.T("no_ffmpeg")
 	}
 	src, err := t.lib.Abs(f.Path)
 	if err != nil {
@@ -94,7 +95,7 @@ func (t *Thumbs) Still(f *index.File, sec int) (string, error) {
 		"-vf", "scale='min(1280,iw)':-2", "-frames:v", "1", "-q:v", "4", "-y", tmp)
 	if st, e := os.Stat(tmp); e != nil || st.Size() == 0 {
 		_ = os.Remove(tmp)
-		return "", errors.New("截不出这一秒的画面")
+		return "", texts.T("thumb_no_frame")
 	}
 	old, _ := filepath.Glob(prefix + "[0-9]*.jpg")
 	if err := os.Rename(tmp, out); err != nil {
@@ -151,7 +152,7 @@ func (t *Thumbs) render(req context.Context, f *index.File, bg bool) error {
 	if sourceBad(lastErr, lastOut, src) { // 超时、盘断开之类的不记，下次再试
 		_ = os.WriteFile(t.badOf(f), nil, 0o644)
 	}
-	return errors.New("生成缩略图失败")
+	return texts.T("thumb_failed")
 }
 
 func (t *Thumbs) worker() {

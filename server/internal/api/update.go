@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // 手机 App 自更新：服务端在 AppDir（exe 所在目录）里找 RemotePlayer-x.y.z.apk，取版本号最大的一个提供下载。
@@ -107,23 +109,23 @@ func patchPath(dir string, a *apkInfo, from string) string {
 func (s *Server) appPatch(w http.ResponseWriter, r *http.Request) {
 	a := latestAPK(s.AppDir)
 	if a == nil {
-		http.Error(w, "没有可用的安装包", http.StatusNotFound)
+		texts.Fail(w, r, http.StatusNotFound, texts.T("no_package"))
 		return
 	}
 	p := patchPath(s.AppDir, a, r.URL.Query().Get("from"))
 	if p == "" {
-		http.Error(w, "版本号不对", http.StatusBadRequest)
+		texts.Fail(w, r, http.StatusBadRequest, texts.T("bad_version"))
 		return
 	}
 	f, err := os.Open(p)
 	if err != nil {
-		http.Error(w, "没有这个版本的差异包", http.StatusNotFound)
+		texts.Fail(w, r, http.StatusNotFound, texts.T("no_patch"))
 		return
 	}
 	defer f.Close()
 	fi, err := f.Stat()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		texts.Fail(w, r, http.StatusInternalServerError, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
@@ -161,12 +163,12 @@ func (c *apkSum) of(a *apkInfo) (string, error) {
 func (s *Server) appDownload(w http.ResponseWriter, r *http.Request) {
 	a := latestAPK(s.AppDir)
 	if a == nil {
-		http.Error(w, "没有可用的安装包", http.StatusNotFound)
+		texts.Fail(w, r, http.StatusNotFound, texts.T("no_package"))
 		return
 	}
 	f, err := os.Open(a.path)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		texts.Fail(w, r, http.StatusInternalServerError, err)
 		return
 	}
 	defer f.Close()

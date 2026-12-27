@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"remoteplayer/server/internal/lrcedit"
+	"remoteplayer/server/internal/texts"
 )
 
 var lyricEditMu sync.Mutex
@@ -27,12 +28,12 @@ type lyricEditReq struct {
 // 写入前把原文件备份到 cache/lyrics-backup，写入用“临时文件 + 改名”避免写坏。
 func (s *Server) lyricEditLine(w http.ResponseWriter, r *http.Request) {
 	if c := clientOf(r); !c.device.EditLyrics {
-		jsonErr(w, http.StatusForbidden, "这台手机没有修改歌词的权限（可在电脑的设备管理里开启）")
+		jsonErr(w, r, http.StatusForbidden, texts.T("device_no_lyrics"))
 		return
 	}
 	var req lyricEditReq
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&req); err != nil {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	lib, conf, ok := s.libByID(w, r, req.Root)
@@ -41,12 +42,12 @@ func (s *Server) lyricEditLine(w http.ResponseWriter, r *http.Request) {
 	}
 	f, ok := lib.Index.File(req.Path)
 	if !ok || f.Lyrics == "" || !strings.EqualFold(filepath.Ext(f.Lyrics), ".lrc") || hidden(clientOf(r), conf, f.Path) {
-		jsonErr(w, http.StatusNotFound, "这首歌没有 .lrc 歌词")
+		jsonErr(w, r, http.StatusNotFound, texts.T("song_no_lrc"))
 		return
 	}
 	abs, err := lib.Index.Abs(f.Lyrics)
 	if err != nil {
-		jsonErr(w, http.StatusBadRequest, err.Error())
+		jsonErr(w, r, http.StatusBadRequest, err)
 		return
 	}
 
@@ -54,7 +55,7 @@ func (s *Server) lyricEditLine(w http.ResponseWriter, r *http.Request) {
 	defer lyricEditMu.Unlock()
 	orig, err := os.ReadFile(abs)
 	if err != nil {
-		jsonErr(w, http.StatusNotFound, "读取歌词失败")
+		jsonErr(w, r, http.StatusNotFound, texts.T("lyrics_unreadable"))
 		return
 	}
 	out, err := lrcedit.Edit(orig, req.TimeMs, req.OldText, req.NewText)
@@ -63,15 +64,15 @@ func (s *Server) lyricEditLine(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, lrcedit.ErrNotFound) {
 			code = http.StatusConflict
 		}
-		jsonErr(w, code, err.Error())
+		jsonErr(w, r, code, err)
 		return
 	}
 	if err := backupLyric(s.Cfg.CacheDir, conf.ID+"/"+f.Lyrics, orig); err != nil {
-		jsonErr(w, http.StatusInternalServerError, "备份原歌词失败："+err.Error())
+		jsonErr(w, r, http.StatusInternalServerError, texts.T("lyrics_backup_failed", "Err", err))
 		return
 	}
 	if err := writeAtomic(abs, out); err != nil {
-		jsonErr(w, http.StatusInternalServerError, "写入歌词失败："+err.Error())
+		jsonErr(w, r, http.StatusInternalServerError, texts.T("lyrics_write_failed", "Err", err))
 		return
 	}
 	writeJSON(w, map[string]any{"ok": true})

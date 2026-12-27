@@ -2,10 +2,11 @@ package config
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // currentFormat 是配置文件的格式版本。旧格式只在启动时转换一次，其余代码只认新格式。
@@ -24,24 +25,24 @@ type legacyConfig struct {
 func (c *Config) migrate(raw []byte) error {
 	var old legacyConfig
 	if err := json.Unmarshal(raw, &old); err != nil {
-		return fmt.Errorf("config.json 格式错误: %w", err)
+		return texts.T("config_bad", "File", "config.json", "Err", err)
 	}
 	backup := filepath.Join(filepath.Dir(c.path), "config.before-0.8.json")
 	if _, err := os.Stat(backup); os.IsNotExist(err) {
 		if err := os.WriteFile(backup, raw, 0o600); err != nil {
-			return fmt.Errorf("备份旧配置失败: %w", err)
+			return texts.T("config_backup_failed", "Err", err)
 		}
 	}
 	if len(old.Libraries) == 0 {
 		if old.VideoRoot != "" {
-			c.Libraries = append(c.Libraries, LibraryConf{ID: "video", Name: "视频", Path: old.VideoRoot, ShareAll: true, Remote: true})
+			c.Libraries = append(c.Libraries, LibraryConf{ID: "video", Name: "视频", Path: old.VideoRoot, ShareAll: true, Remote: true}) // 不翻：0.8 以前只有中文版
 		}
 		if old.MusicRoot != "" {
-			c.Libraries = append(c.Libraries, LibraryConf{ID: "music", Name: "音乐", Path: old.MusicRoot, ShareAll: true, Remote: true})
+			c.Libraries = append(c.Libraries, LibraryConf{ID: "music", Name: "音乐", Path: old.MusicRoot, ShareAll: true, Remote: true}) // 不翻：0.8 以前只有中文版
 		}
 	}
 	for i, t := range old.Tokens {
-		name := "已配对的手机"
+		name := "已配对的手机" // 不翻：0.8 以前只有中文版
 		if len(old.Tokens) > 1 {
 			name += " " + string(rune('1'+i))
 		}

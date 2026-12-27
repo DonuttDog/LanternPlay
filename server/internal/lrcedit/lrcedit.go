@@ -7,11 +7,12 @@ package lrcedit
 
 import (
 	"bytes"
-	"errors"
 	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"remoteplayer/server/internal/texts"
 
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/simplifiedchinese"
@@ -22,11 +23,11 @@ var (
 	timeTag   = regexp.MustCompile(`\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?]`)
 	offsetTag = regexp.MustCompile(`(?i)\[offset:\s*([+-]?\d+)\s*]`)
 
-	ErrNotFound   = errors.New("在这个时间点没有找到这句歌词，歌词文件可能已在电脑上被改过，请刷新后重试")
-	ErrLineCount  = errors.New("这个时间点有多行歌词（如原文和翻译），修改后行数需要保持一致")
-	ErrEmpty      = errors.New("歌词不能为空")
-	ErrNoTimeline = errors.New("这份歌词没有时间轴，暂不支持修改")
-	ErrEncoding   = errors.New("认不准这份歌词的文字编码，改了会弄坏其他行。请先在电脑上把它另存为 UTF-8")
+	ErrNotFound   = texts.T("lyric_line_not_found")
+	ErrLineCount  = texts.T("lyric_line_count")
+	ErrEmpty      = texts.T("lyric_empty")
+	ErrNoTimeline = texts.T("lyric_no_timing")
+	ErrEncoding   = texts.T("lyric_encoding")
 )
 
 // Edit 把 timeMs 处、当前文字为 oldText 的歌词改成 newText，返回新的文件字节。

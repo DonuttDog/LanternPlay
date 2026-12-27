@@ -144,6 +144,9 @@ func (n *Node) Status(ctx context.Context) Status {
 	return convert(ps)
 }
 
+// 这个包手机也用，不带译文；开关都由各自的界面管着，走不到这里
+var errOff = errors.New("tailnet is off")
+
 func convert(ps *ipnstate.Status) Status {
 	st := Status{AuthURL: ps.AuthURL, Health: ps.Health}
 	switch ps.BackendState {
@@ -205,7 +208,7 @@ func convert(ps *ipnstate.Status) Status {
 func (n *Node) Login(ctx context.Context) error {
 	s := n.server()
 	if s == nil {
-		return errors.New("组网没有打开")
+		return errOff
 	}
 	lc, err := s.LocalClient()
 	if err != nil {
@@ -242,7 +245,7 @@ func (n *Node) Logout(ctx context.Context) error {
 func (n *Node) Listen(addr string) (net.Listener, error) {
 	s := n.server()
 	if s == nil {
-		return nil, errors.New("组网没有打开")
+		return nil, errOff
 	}
 	return s.Listen("tcp", addr)
 }
@@ -251,7 +254,7 @@ func (n *Node) Listen(addr string) (net.Listener, error) {
 func (n *Node) Dial(ctx context.Context, addr string) (net.Conn, error) {
 	s := n.server()
 	if s == nil {
-		return nil, errors.New("组网没有打开")
+		return nil, errOff
 	}
 	return s.Dial(ctx, "tcp", addr)
 }

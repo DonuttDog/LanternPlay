@@ -1,12 +1,13 @@
 package config
 
 import (
-	"errors"
 	"os"
 	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // LibraryConf 是一个媒体库：电脑上的一个文件夹，里面的视频、音乐、图片都会列出来。
@@ -85,15 +86,15 @@ func (c *Config) Library(id string) (LibraryConf, bool) {
 // ValidateLibraryPath 检查要添加的文件夹：必须是存在的绝对路径目录，且不能是磁盘根目录。
 func ValidateLibraryPath(p string) (string, error) {
 	if p == "" || !filepath.IsAbs(p) {
-		return "", errors.New("请填写完整的文件夹路径")
+		return "", texts.T("bad_path_full")
 	}
 	p = filepath.Clean(p)
 	if filepath.Dir(p) == p {
-		return "", errors.New("不能把整个磁盘作为媒体库，请选择其中的文件夹")
+		return "", texts.T("no_whole_drive")
 	}
 	st, err := os.Stat(p)
 	if err != nil || !st.IsDir() {
-		return "", errors.New("文件夹不存在")
+		return "", texts.T("folder_missing")
 	}
 	return p, nil
 }
@@ -112,7 +113,7 @@ func (c *Config) AddLibrary(name, path string, shareAll bool) (LibraryConf, erro
 	for _, l := range c.Libraries {
 		if strings.EqualFold(filepath.Clean(l.Path), p) {
 			c.mu.Unlock()
-			return LibraryConf{}, errors.New("这个文件夹已经添加过了，名称是「" + l.Name + "」")
+			return LibraryConf{}, texts.T("lib_added_already", "Name", l.Name)
 		}
 	}
 	l := LibraryConf{ID: "lib-" + randomHex(6), Name: name, Path: p, ShareAll: shareAll, Remote: true}
@@ -162,7 +163,7 @@ func (c *Config) SetLibraryPath(id, path string) (LibraryConf, error) {
 	for i, l := range c.Libraries {
 		if i != at && strings.EqualFold(filepath.Clean(l.Path), p) {
 			c.mu.Unlock()
-			return LibraryConf{}, errors.New("这个文件夹已经是媒体库「" + l.Name + "」了")
+			return LibraryConf{}, texts.T("lib_is_already", "Name", l.Name)
 		}
 	}
 	c.Libraries[at].Path = p
@@ -172,7 +173,7 @@ func (c *Config) SetLibraryPath(id, path string) (LibraryConf, error) {
 }
 
 // ErrLibraryNotFound：没有这个 ID 的媒体库。
-var ErrLibraryNotFound = errors.New("媒体库不存在")
+var ErrLibraryNotFound = texts.T("library_not_found")
 
 // RemoveLibrary 只是不再管理这个文件夹，不会删除任何文件。
 func (c *Config) RemoveLibrary(id string) error {

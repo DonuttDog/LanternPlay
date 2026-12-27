@@ -27,7 +27,7 @@ func postForm(h http.Handler, path string, form url.Values) *httptest.ResponseRe
 func eventTexts(s *Server) string {
 	var b strings.Builder
 	for _, e := range s.recentEvents() {
-		b.WriteString(e.Text + "\n")
+		b.WriteString(e.Text.String() + "\n")
 	}
 	return b.String()
 }

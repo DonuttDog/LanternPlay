@@ -11,6 +11,8 @@ import (
 	"time"
 	"unsafe"
 
+	"remoteplayer/server/internal/texts"
+
 	"golang.org/x/sys/windows"
 )
 
@@ -76,7 +78,7 @@ func stop(h windows.Handle, pid uint32, grace time.Duration) error {
 		return err
 	}
 	if !exited(h, 10*time.Second) {
-		return errors.New("程序没有退出")
+		return texts.T("program_stuck")
 	}
 	return nil
 }

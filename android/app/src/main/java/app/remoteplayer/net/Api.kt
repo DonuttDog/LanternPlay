@@ -62,6 +62,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
             if (virtual && token.isNotEmpty() && req.header("Authorization") == null) {
                 req = req.newBuilder().header("Authorization", "Bearer $token").build()
             }
+            req = req.newBuilder().header("Accept-Language", Lang.tag).build() // 电脑按它回报错的文字
             try {
                 (if (virtual) chain.withReadTimeout(Connection.silentLimitSec(req.url.encodedPath), TimeUnit.SECONDS) else chain).proceed(req)
             } catch (e: IOException) {

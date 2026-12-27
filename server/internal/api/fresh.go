@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"remoteplayer/server/internal/fresh"
+	"remoteplayer/server/internal/texts"
 )
 
 // 「新加的」：首页的媒体库卡片写新加了几个，点进去最上面一排是哪些。
@@ -45,7 +46,7 @@ func (s *Server) freshIn(w http.ResponseWriter, r *http.Request) {
 	hide := func(rel string) bool { return hidden(c, conf, rel) }
 	f, ok := l.Index.Folder(r.URL.Query().Get("path"))
 	if !ok || hide(f.Path) {
-		jsonErr(w, http.StatusNotFound, "文件夹不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("folder_missing"))
 		return
 	}
 	items := []fresh.Group{}
@@ -65,7 +66,7 @@ func (s *Server) freshSeen(w http.ResponseWriter, r *http.Request) {
 		First string `json:"first"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&req); err != nil {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	l, conf, ok := s.libByID(w, r, req.Root)
@@ -77,7 +78,7 @@ func (s *Server) freshSeen(w http.ResponseWriter, r *http.Request) {
 	if req.All {
 		f, ok := l.Index.Folder(req.Path)
 		if !ok || hide(f.Path) {
-			jsonErr(w, http.StatusNotFound, "文件夹不存在")
+			jsonErr(w, r, http.StatusNotFound, texts.T("folder_missing"))
 			return
 		}
 		if l.Fresh != nil {

@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"crypto/subtle"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -16,6 +15,7 @@ import (
 
 	"remoteplayer/server/internal/config"
 	"remoteplayer/server/internal/guard"
+	"remoteplayer/server/internal/texts"
 )
 
 // client 是一次请求的来源与身份，由 gate / auth 放进 context。
@@ -28,7 +28,7 @@ type client struct {
 }
 
 // LocalDevice 是本机桌面播放器的身份：不存配置，拥有全部权限。
-var LocalDevice = config.Device{ID: "local", Name: "本机播放器", Remote: true, EditLyrics: true}
+var LocalDevice = config.Device{ID: "local", Name: "本机播放器", Remote: true, EditLyrics: true} // 不翻：只有播放器自己拿到，不显示
 
 // isLocalClient：来自回环地址，且带着本次启动写入 local.key 的密钥。
 func (s *Server) isLocalClient(c *client, r *http.Request) bool {
@@ -88,27 +88,27 @@ func (s *Server) gate(secure bool, h http.Handler) http.Handler {
 		hd.Set("Referrer-Policy", "no-referrer")
 		if c.origin == guard.Public {
 			if !secure {
-				jsonErr(w, http.StatusForbidden, "外网请通过 HTTPS 连接")
+				jsonErr(w, r, http.StatusForbidden, texts.T("use_https"))
 				return
 			}
 			if !s.Cfg.Remote().AllowPublic {
-				jsonErr(w, http.StatusForbidden, "电脑未开启外网访问")
+				jsonErr(w, r, http.StatusForbidden, texts.T("public_off"))
 				return
 			}
 		}
 		if blocked, left := s.Limiter.Blocked(ip, c.origin, c.origin == guard.Public && s.Cfg.HasToken(tokenOf(r))); blocked {
 			hd.Set("Retry-After", strconv.Itoa(int(left.Seconds())+1))
-			jsonErr(w, http.StatusTooManyRequests, "尝试次数过多，已暂时拒绝")
+			jsonErr(w, r, http.StatusTooManyRequests, texts.T("blocked"))
 			return
 		}
 		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, c)))
 	})
 }
 
-// authFail 记录一次失败尝试；达到阈值时封禁并留下安全记录。token 见 [guard.Limiter.Fail]。
-func (s *Server) authFail(c *client, what, token string) {
+// authFail 记录一次失败尝试；达到阈值时封禁并留下安全记录 event。token 见 [guard.Limiter.Fail]。
+func (s *Server) authFail(c *client, event, token string) {
 	if s.Limiter.Fail(c.ip, c.origin, token) {
-		s.Event(fmt.Sprintf("%s %s 多次%s，已封禁 30 分钟", c.origin, c.ip, what))
+		s.Event(texts.T(event, "From", c.origin.Text(), "IP", c.ip))
 	}
 }
 
@@ -123,17 +123,17 @@ func (s *Server) auth(h http.HandlerFunc) http.HandlerFunc {
 		}
 		d, ok := s.Cfg.DeviceByToken(tokenOf(r))
 		if !ok {
-			s.authFail(c, "使用错误令牌", tokenOf(r))
-			jsonErr(w, http.StatusUnauthorized, "未配对或配对已失效")
+			s.authFail(c, "ev_blocked_token", tokenOf(r))
+			jsonErr(w, r, http.StatusUnauthorized, texts.T("not_paired"))
 			return
 		}
 		if c.origin == guard.Public && !d.Remote {
-			jsonErr(w, http.StatusForbidden, "这台手机没有外网访问权限（可在电脑的设备管理里开启）")
+			jsonErr(w, r, http.StatusForbidden, texts.T("device_no_remote"))
 			return
 		}
 		s.Limiter.Success(c.ip)
 		if c.origin == guard.Public && time.Now().Unix()-d.LastRemote > 600 {
-			s.Event(fmt.Sprintf("「%s」从外网 %s 连接", d.Name, c.ip))
+			s.Event(texts.T("ev_from_internet", "Name", d.Name, "IP", c.ip))
 		}
 		s.Cfg.Touch(d.ID, c.ip.String(), c.origin == guard.Public)
 		c.device = d
@@ -152,7 +152,7 @@ func tokenOf(r *http.Request) string {
 
 type event struct {
 	Time time.Time
-	Text string
+	Text *texts.Text
 }
 
 type eventLog struct {
@@ -160,7 +160,8 @@ type eventLog struct {
 	ev []event
 }
 
-func (s *Server) Event(text string) {
+// Event 记一条安全记录。日志里写中文，网页上按界面语言显示。
+func (s *Server) Event(text *texts.Text) {
 	log.Printf("[安全] %s", text)
 	s.events.mu.Lock()
 	defer s.events.mu.Unlock()

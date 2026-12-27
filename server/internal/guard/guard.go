@@ -9,6 +9,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // Origin 是请求来源的网络类别。
@@ -22,7 +24,12 @@ const (
 )
 
 func (o Origin) String() string {
-	return [...]string{"本机", "局域网", "组网", "公网"}[o]
+	return o.Text().String()
+}
+
+// Text 是给人看的名字
+func (o Origin) Text() *texts.Text {
+	return texts.T([...]string{"origin_local", "origin_lan", "origin_tailnet", "origin_public"}[o])
 }
 
 // Trusted 表示来自本机、局域网或组网：这些网络本身已有一层准入。

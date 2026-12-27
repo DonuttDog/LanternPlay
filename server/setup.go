@@ -48,7 +48,7 @@ func runSetup(exe, dir, what string) int {
 		err = tray.SetAutoStart(true)
 	case "autostart-off":
 		if bootstart.Enabled() { // 和托盘菜单一样：否则登录后没人接手后台那个，看不到托盘图标
-			err = errors.New("「重启后不登录也能连」还开着，不能只关开机自动启动")
+			err = errors.New("「重启后不登录也能连」还开着，不能只关开机自动启动") // 不翻：只进日志
 		} else if tray.AutoStartEnabled() {
 			err = tray.SetAutoStart(false)
 		}
@@ -67,7 +67,7 @@ func runSetup(exe, dir, what string) int {
 			err = errors.Join(err, firewall.Remove(exe))
 		}
 	default:
-		err = errors.New("不认识的设置：" + what)
+		err = errors.New("不认识的设置：" + what) // 不翻：只进日志
 	}
 	if err != nil {
 		log.Printf("设置 %s 没成功: %v", what, err)

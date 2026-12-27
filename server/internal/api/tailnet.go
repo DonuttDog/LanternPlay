@@ -9,6 +9,7 @@ import (
 
 	"remoteplayer/server/internal/config"
 	"remoteplayer/server/internal/tailnet"
+	"remoteplayer/server/internal/texts"
 )
 
 // Tailnet 内置组网：Node 是节点，Up 打开它并在组网上提供 HTTPS 接口（由 main 提供）。
@@ -42,7 +43,7 @@ func (s *Server) tailnetAction(w http.ResponseWriter, r *http.Request) {
 		Action string `json:"action"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req); err != nil || s.Tailnet == nil {
-		jsonErr(w, http.StatusBadRequest, "请求格式不对")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("bad_request"))
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
@@ -53,22 +54,22 @@ func (s *Server) tailnetAction(w http.ResponseWriter, r *http.Request) {
 		if err = s.Cfg.SetRemote(func(c *config.Config) { c.Tailnet = true }); err == nil {
 			err = s.Tailnet.Up()
 		}
-		s.Event("已打开内置组网")
+		s.Event(texts.T("ev_tailnet_on"))
 	case "off":
 		err = s.Cfg.SetRemote(func(c *config.Config) { c.Tailnet = false })
 		s.Tailnet.Node.Stop()
-		s.Event("已关闭内置组网")
+		s.Event(texts.T("ev_tailnet_off"))
 	case "login":
 		err = s.Tailnet.Node.Login(ctx)
 	case "logout":
 		err = s.logoutTailnet(ctx)
-		s.Event("内置组网已退出登录")
+		s.Event(texts.T("ev_tailnet_logout"))
 	default:
-		jsonErr(w, http.StatusBadRequest, "未知操作")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("unknown_action"))
 		return
 	}
 	if err != nil {
-		jsonErr(w, http.StatusInternalServerError, err.Error())
+		jsonErr(w, r, http.StatusInternalServerError, err)
 		return
 	}
 	writeJSON(w, map[string]bool{"ok": true})
@@ -89,7 +90,7 @@ func (s *Server) logoutTailnet(ctx context.Context) error {
 type tailnetView struct {
 	Available, Enabled bool
 	S                  tailnet.Status
-	Text               string
+	Text               *texts.Text
 }
 
 func (s *Server) tailnetView(r *http.Request) tailnetView {
@@ -97,8 +98,8 @@ func (s *Server) tailnetView(r *http.Request) tailnetView {
 		return tailnetView{}
 	}
 	st := s.Tailnet.Node.Status(r.Context())
-	text := map[string]string{"off": "未打开", "starting": "正在连接…", "login": "需要登录", "approve": "等待组网管理员批准这台电脑",
-		"running": "已连接 · " + st.User, "error": "出错：" + st.Error}[st.State]
+	text := map[string]*texts.Text{"off": texts.T("tailnet_off"), "starting": texts.T("tailnet_starting"), "login": texts.T("tailnet_login"),
+		"approve": texts.T("tailnet_approve"), "running": texts.T("tailnet_running", "User", st.User), "error": texts.T("tailnet_error", "Err", st.Error)}[st.State]
 	return tailnetView{Available: true, Enabled: s.Cfg.Remote().Tailnet, S: st, Text: text}
 }
 
@@ -127,7 +128,7 @@ func (s *Server) adminTailnet(w http.ResponseWriter, r *http.Request) {
 		err = s.logoutTailnet(ctx)
 	}
 	if err != nil {
-		http.Redirect(w, r, "/admin?msg="+url.QueryEscape(err.Error())+"#tailnet", http.StatusSeeOther)
+		http.Redirect(w, r, "/admin?msg="+url.QueryEscape(texts.In(err, texts.UI()))+"#tailnet", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/admin#tailnet", http.StatusSeeOther)

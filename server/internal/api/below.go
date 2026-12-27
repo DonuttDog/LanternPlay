@@ -6,6 +6,7 @@ import (
 
 	"remoteplayer/server/internal/config"
 	"remoteplayer/server/internal/index"
+	"remoteplayer/server/internal/texts"
 )
 
 // 连同子文件夹随机：列表里说明子文件夹里有没有东西可放（below），点了再来取有哪些文件夹（under）或打乱好的一批（shuffle）。
@@ -68,12 +69,12 @@ func (s *Server) belowArgs(w http.ResponseWriter, r *http.Request) (f *index.Fol
 	}
 	f, ok = lib.Index.Folder(r.URL.Query().Get("path"))
 	if !ok || hidden(clientOf(r), conf, f.Path) {
-		jsonErr(w, http.StatusNotFound, "文件夹不存在")
+		jsonErr(w, r, http.StatusNotFound, texts.T("folder_missing"))
 		return nil, conf, "", false
 	}
 	typ = r.URL.Query().Get("type")
 	if typ != index.Video && typ != index.Audio && typ != index.Image {
-		jsonErr(w, http.StatusBadRequest, "不支持的类型")
+		jsonErr(w, r, http.StatusBadRequest, texts.T("unsupported_type"))
 		return nil, conf, "", false
 	}
 	return f, conf, typ, true

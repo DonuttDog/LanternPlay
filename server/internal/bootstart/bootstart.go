@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode/utf16"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // Flag 是任务启动服务时带的参数。
@@ -37,7 +39,7 @@ func taskXML(exe, sid string) string {
 	return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>电脑开机后还没登录时，在后台启动留灯，让手机能连上。登录后由托盘里的留灯接手。</Description>
+    <Description>` + esc(texts.Now("task_description")) + `</Description>
     <SecurityDescriptor>D:(A;;FA;;;BA)(A;;FA;;;SY)(A;;FRFX;;;` + esc(sid) + `)</SecurityDescriptor>
   </RegistrationInfo>
   <Triggers>
