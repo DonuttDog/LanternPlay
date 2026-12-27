@@ -40,13 +40,18 @@ object Shell {
     /** 在资源管理器里选中这个文件 */
     fun reveal(f: File) { runCatching { ProcessBuilder("explorer.exe", "/select,", f.path).start() } }
 
-    /** 在桌面放一个快捷方式。改名前建过的（RemotePlayer，指向同一个程序）改成现在的名字，不留两个 */
+    /** 用过的名字，和安装程序一致：改名、换语言之后，旧的快捷方式照样认得 */
+    private val NAMES = listOf("留灯", "LanternPlay", "RemotePlayer") // 不翻：各语言的都要认
+
+    /** 在桌面放一个快捷方式。以前用别的名字建过的（指向同一个程序）改成现在的名字，不留两个 */
     fun createShortcut(): Boolean {
         val exe = playerExe ?: return false
+        val name = tr(MR.strings.app)
         fun q(s: String) = "'" + s.replace("'", "''") + "'"
         val script = "\$w = New-Object -ComObject WScript.Shell; \$d = [Environment]::GetFolderPath('Desktop'); " +
-            "\$n = Join-Path \$d '留灯.lnk'; \$o = Join-Path \$d 'RemotePlayer.lnk'; " + // 不翻：快捷方式的名字，和安装程序一致
-            "if ((Test-Path \$o) -and !(Test-Path \$n) -and \$w.CreateShortcut(\$o).TargetPath -eq ${q(exe.path)}) { Move-Item \$o \$n }; " +
+            "\$n = Join-Path \$d ${q("$name.lnk")}; " +
+            "foreach (\$x in ${(NAMES - name).joinToString(",") { q("$it.lnk") }}) { \$o = Join-Path \$d \$x; " +
+            "if ((Test-Path \$o) -and \$w.CreateShortcut(\$o).TargetPath -eq ${q(exe.path)}) { if (Test-Path \$n) { Remove-Item \$o } else { Move-Item \$o \$n } } }; " +
             "\$s = \$w.CreateShortcut(\$n); " +
             "\$s.TargetPath = ${q(exe.path)}; \$s.WorkingDirectory = ${q(exe.parent)}; \$s.Save()"
         val b64 = java.util.Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
@@ -74,7 +79,7 @@ object Shell {
                 Advapi32Util.registryCreateKey(HKEY_CURRENT_USER, key)
                 Advapi32Util.registrySetStringValue(HKEY_CURRENT_USER, key, name, v)
             }
-            set(APP_KEY, "FriendlyAppName", "留灯") // 不翻：和安装程序写的一致
+            set(APP_KEY, "FriendlyAppName", tr(MR.strings.app))
             set("$APP_KEY\\shell\\open\\command", "", "\"${exe.path}\" \"%1\"")
             for (e in types) {
                 set("$APP_KEY\\SupportedTypes", e, "")

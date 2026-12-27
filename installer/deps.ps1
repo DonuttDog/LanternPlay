@@ -1,5 +1,5 @@
 # 电脑版要一起打包、但不进仓库的第三方程序：在这里写死版本和 SHA-256，下载后核对，对不上就停。
-# 下载过的放在 installer\deps，不会重复下载。升级时改这里的版本，再看 第三方组件.txt 里写的要不要跟着改。
+# 下载过的放在 installer\deps，不会重复下载。升级时改这里的版本，再看 第三方组件.txt、third-party.txt 里写的要不要跟着改。
 #   . installer\deps.ps1; Get-Deps            取 FFmpeg 和 Vulkan 加载库
 #   . installer\deps.ps1; Get-DepSources <文件>  把 GPL 组件对应的源代码打成一个 zip（和安装程序一起发布）
 $ErrorActionPreference = 'Stop'

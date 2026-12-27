@@ -129,6 +129,24 @@ class TextsTest {
         assertEquals("Unknown sequence after the backslash \\", say(Say.UNKNOWN_SEQUENCE_AFTER_THE_BACKSLASH, "\\"))
     }
 
+    /** 安装程序的两种语言条目、参数一致，用到的都有 */
+    @Test fun installerTexts() {
+        val root = File("../../installer")
+        fun read(lang: String) = root.resolve("$lang.isl").readLines().dropWhile { it != "[CustomMessages]" }.drop(1)
+            .filter { "=" in it }.associate { it.substringBefore('=') to it.substringAfter('=') }
+        val en = read("en")
+        val zh = read("zh")
+        assertEquals(en.keys, zh.keys)
+        for ((k, v) in en) {
+            fun args(s: String) = Regex("%\\d").findAll(s).map { it.value }.toSet()
+            assertEquals(k, args(v), args(zh.getValue(k)))
+            assertTrue(k, !cjk.containsMatchIn(v) && v.isNotBlank())
+        }
+        val used = Regex("\\{cm:(\\w+)}|CustomMessage\\('(\\w+)'\\)").findAll(root.resolve("RemotePlayer.iss").readText())
+            .map { it.groupValues[1] + it.groupValues[2] }.toSet()
+        assertEquals(used, en.keys)
+    }
+
     @Test fun seesChinese() {
         assertEquals(listOf("""val a = "中"""", """b("http://x", "文")"""), hard("""
             val a = "中" // 说明
