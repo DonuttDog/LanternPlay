@@ -182,8 +182,7 @@ private fun freshRow(app: AppState, root: Root, path: String, news: List<FreshGr
                 items(items, key = { it.first }) { g ->
                     val card = Fresh.card(root, g)
                     ItemCard(app, card, Fresh.note(g), true, Modifier.width(widthAt(CONTINUE_HEIGHT, g.type)), { open(g) }) {
-                        entryMenu(app, root, card.path, g.type, "从「新加的」去掉", { open(g) }) { forget { app.fresh.dismiss(root, g) } }
-                            .filterNot { it.label == "打开所在文件夹" && (if (g.folder) g.path else Format.parentOf(g.first)) == path }
+                        entryMenu(app, root, card.path, g.type, "从「新加的」去掉", { open(g) }, goFolder = (if (g.folder) g.path else Format.parentOf(g.first)) != path) { forget { app.fresh.dismiss(root, g) } }
                     }
                 }
             }

@@ -1,10 +1,12 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.util.Said
+
 /** 书里的一张插图。[path] 是它在书这个压缩包里的位置，宽高是图片自己的像素。 */
 data class BookImage(val path: String, val width: Int, val height: Int)
 
 /** 打不开这本书；[message] 直接给用户看。 */
-class BookException(message: String) : Exception(message)
+class BookException(message: String) : Exception(message), Said
 
 /** 一本书：一段一段的文字。段的编号从 0 开始，同一个文件每次打开都一样，阅读位置靠它记。 */
 interface Book {

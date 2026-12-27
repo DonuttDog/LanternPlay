@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.util.Said
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.util.regex.PatternSyntaxException
@@ -10,7 +11,7 @@ data class TocRule(val id: Int, val name: String, val rule: String, val enable: 
 
 data class Chapter(val paragraph: Int, val title: String)
 
-class RegexTimeout : RuntimeException("规则太复杂，匹配超时")
+class RegexTimeout : RuntimeException("规则太复杂，匹配超时"), Said
 
 object TocRules {
     /** 比上游多启用一条带「回、话」的；`\d` 换成了包含全角数字的写法，电脑和安卓的正则对它解释不同。 */

@@ -101,7 +101,7 @@ object TextDecode {
         return strictUtf8(b) ?: String(b, Charset.forName("GB18030"))
     }
 
-    class CannotEncode(message: String) : Exception(message)
+    class CannotEncode(message: String) : Exception(message), Said
 
     /**
      * 把 [original] 改成 [text] 后要写回的内容，编码和文件头（BOM）都照原样。
@@ -172,7 +172,7 @@ object LrcEdit {
     private val tag = Regex("""\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?]""")
     private val offsetTag = Regex("""\[offset:\s*([+-]?\d+)\s*]""", RegexOption.IGNORE_CASE)
 
-    class NotFound : Exception("在歌词文件里没找到这一行，可能已被修改")
+    class NotFound : Exception("在歌词文件里没找到这一行，可能已被修改"), Said
 
     /** [timeMs] 是已扣除 [offset:] 的时间（与服务端约定一致）。返回修改后的全文。 */
     fun edit(text: String, timeMs: Long, oldText: String, newText: String): String {

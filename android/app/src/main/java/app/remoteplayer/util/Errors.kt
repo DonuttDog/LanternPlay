@@ -6,7 +6,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
-/** 把网络异常翻译成用户看得懂的中文原因；其他异常（服务端已给中文说明）原样返回。 */
+/** 把网络异常换成用户看得懂的原因；本来就写给用户看的（见 [Said]）原样返回，其余的用 fallback。 */
 object Errors {
     fun friendly(e: Throwable, fallback: String = "出错了"): String {
         var c: Throwable? = e
@@ -19,8 +19,7 @@ object Errors {
             }
             c = c.cause
         }
-        val m = e.message?.trim().orEmpty()
-        // 纯英文的底层报错对用户没意义
-        return if (m.isEmpty() || m.none { it.code > 0x2E80 }) fallback else m
+        // 底层的报错对用户没意义
+        return (e as? Said)?.takeIf { it.said }?.message?.trim()?.ifEmpty { null } ?: fallback
     }
 }

@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.util.Said
 import android.content.Context
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -14,7 +15,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /** 念不下去了；[message] 直接给用户看 */
-class SpeechProblem(message: String) : Exception(message)
+class SpeechProblem(message: String) : Exception(message), Said
 
 /** 手机上能选的一个声音 */
 data class SpeechVoice(val id: String, val label: String)

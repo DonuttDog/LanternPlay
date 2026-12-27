@@ -146,7 +146,7 @@ private fun RunningSection(s: TailnetStatus, usingNow: Boolean, openAdmin: () ->
         null, "提示", "这台电脑还没在局域网里告诉过手机它的组网地址，现在按名字认出了它；在家连一次后会更可靠。",
     )
     SettingRow(Icons.Rounded.PhoneAndroid, "这部手机", s.name.ifEmpty { "—" } + (s.ips.firstOrNull()?.let { " · $it" } ?: ""))
-    Tailnet.expiryText(s.expiry)?.let { SettingRow(Icons.Rounded.Schedule, "登录有效期", it, titleColor = if (it.contains("过期")) MaterialTheme.colorScheme.error else Color.Unspecified) }
+    Tailnet.expiryText(s.expiry)?.let { SettingRow(Icons.Rounded.Schedule, "登录有效期", it, titleColor = if (Tailnet.expiring(s.expiry)) MaterialTheme.colorScheme.error else Color.Unspecified) }
     val others = s.peers.filter { it !== myPc }
     if (others.isNotEmpty()) {
         SectionHeader("组网里的其他设备")

@@ -1,5 +1,7 @@
 package app.remoteplayer.net
 
+import app.remoteplayer.util.SaidException
+import app.remoteplayer.util.Said
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,10 +30,11 @@ import app.remoteplayer.data.ServerInfo
 import app.remoteplayer.data.ShuffledFiles
 import app.remoteplayer.storage.Settings
 
-class ApiException(val code: Int, message: String) : IOException(message)
+/** 电脑回的错误，或者本机库里等同的情况。[said] 为 false 时没有给原因，[message] 只是状态码 */
+class ApiException(val code: Int, message: String, override val said: Boolean = true) : IOException(message), Said
 
 /** 现在找不到电脑（各个地址都探测过了） */
-class OfflineException(message: String) : IOException(message)
+class OfflineException(message: String) : SaidException(message)
 
 /** 与电脑端服务通信。地址与令牌来自 [Settings]，请求时自动带上令牌。 */
 class Api(private val settings: Settings) : FreshSource, ProgressService {
@@ -89,10 +92,12 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
     private suspend fun getOnce(u: String): String = withContext(Dispatchers.IO) {
         client.newCall(Request.Builder().url(u).build()).execute().use { r ->
             val body = r.body.string()
-            if (!r.isSuccessful) throw ApiException(r.code, errorMessage(body) ?: "HTTP ${r.code}")
+            if (!r.isSuccessful) throw failed(r.code, body)
             body
         }
     }
+
+    private fun failed(code: Int, body: String) = errorMessage(body).let { ApiException(code, it ?: "HTTP $code", said = it != null) }
 
     private fun errorMessage(body: String): String? = runCatching {
         json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.content
@@ -101,7 +106,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
     suspend fun info(baseUrl: String = base): ServerInfo = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(baseUrl.trimEnd('/') + "/api/info").build()
         client.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) throw ApiException(r.code, "HTTP ${r.code}")
+            if (!r.isSuccessful) throw ApiException(r.code, "HTTP ${r.code}", said = false)
             val info = json.decodeFromString<ServerInfo>(r.body.string())
             if (info.app != "RemotePlayer") throw ApiException(0, "这个地址不是留灯服务")
             info
@@ -118,7 +123,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
         val req = Request.Builder().url(baseUrl.trimEnd('/') + "/api/pair").post(body).build()
         client.newCall(req).execute().use { r ->
             val text = r.body.string()
-            if (!r.isSuccessful) throw ApiException(r.code, errorMessage(text) ?: "HTTP ${r.code}")
+            if (!r.isSuccessful) throw failed(r.code, text)
             val o = json.parseToJsonElement(text).jsonObject
             o["fingerprint"]?.jsonPrimitive?.content?.let { settings.certFingerprint.set(it) }
             // 局域网里先在这个端口上核对证书再发令牌；旧版电脑不给，用默认的
@@ -141,7 +146,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
         ).toRequestBody("application/json".toMediaType())
         client.newCall(Request.Builder().url(url("/api/lyrics/line")).post(body).build()).execute().use { r ->
             val text = r.body.string()
-            if (!r.isSuccessful) throw ApiException(r.code, errorMessage(text) ?: "HTTP ${r.code}")
+            if (!r.isSuccessful) throw failed(r.code, text)
         }
     }
 
@@ -164,7 +169,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
         ).toRequestBody("application/json".toMediaType())
         client.newCall(Request.Builder().url(url("/api/progress")).post(body).build()).execute().use { r ->
             // 401（配对失效）、5xx 不能当成已同步；404/403（文件没了、库不再共享）再传也没用，算了
-            if (!r.isSuccessful && r.code != 404 && r.code != 403) throw ApiException(r.code, "HTTP ${r.code}")
+            if (!r.isSuccessful && r.code != 404 && r.code != 403) throw ApiException(r.code, "HTTP ${r.code}", said = false)
         }
     }
 
@@ -177,7 +182,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
             put("all", kotlinx.serialization.json.JsonPrimitive(all))
             put("first", kotlinx.serialization.json.JsonPrimitive(first))
         }.toString().toRequestBody("application/json".toMediaType())
-        client.newCall(Request.Builder().url(url("/api/fresh/seen")).post(body).build()).execute().use { r -> if (!r.isSuccessful) throw ApiException(r.code, "HTTP ${r.code}") }
+        client.newCall(Request.Builder().url(url("/api/fresh/seen")).post(body).build()).execute().use { r -> if (!r.isSuccessful) throw ApiException(r.code, "HTTP ${r.code}", said = false) }
     }
 
     /**
@@ -192,12 +197,12 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
         try {
             client.newCall(req.build()).execute().use { r ->
                 if (r.code == 304 && since != null) return@use
-                if (!r.isSuccessful) throw ApiException(r.code, errorMessage(r.body.string()) ?: "HTTP ${r.code}")
+                if (!r.isSuccessful) throw failed(r.code, r.body.string())
                 if (r.body.contentLength() > limit) throw ApiException(413, "文件太大，打不开")
                 val tmp = java.io.File(cache.path + ".tmp")
                 tmp.outputStream().use { out -> r.body.byteStream().copyTo(out) }
                 date.delete()
-                if (!tmp.renameTo(cache)) throw IOException("保存失败")
+                if (!tmp.renameTo(cache)) throw SaidException("保存失败")
                 r.header("Last-Modified")?.let { date.writeText(it) }
             }
         } catch (e: ApiException) {
@@ -250,7 +255,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
             val body = r.body.string()
             when {
                 r.code == 202 -> null
-                !r.isSuccessful -> throw ApiException(r.code, errorMessage(body) ?: "HTTP ${r.code}")
+                !r.isSuccessful -> throw failed(r.code, body)
                 else -> json.decodeFromString<app.remoteplayer.video.StoryboardInfo>(body)
             }
         }

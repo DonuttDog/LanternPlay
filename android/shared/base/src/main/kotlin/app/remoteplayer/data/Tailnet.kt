@@ -58,6 +58,9 @@ object Tailnet {
         else -> s.state
     }
 
+    /** 登录已过期或快过期了：提示要标红 */
+    fun expiring(expiry: Long, nowMs: Long = System.currentTimeMillis()) = expiry > 0 && (expiry * 1000 - nowMs) / 86_400_000 <= 14
+
     /** 登录到期提示；不过期或已登出时为 null */
     fun expiryText(expiry: Long, nowMs: Long = System.currentTimeMillis()): String? {
         if (expiry <= 0) return null

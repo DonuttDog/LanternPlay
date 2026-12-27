@@ -87,7 +87,7 @@ object DownloadKeeper {
         )
         val pause = PendingIntent.getBroadcast(ctx, 1, Intent(ctx, DownloadActions::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE)
         val pct = if (s.total > 0) (s.done * 100 / s.total).toInt().coerceIn(0, 100) else 0
-        val title = s.waiting?.let { "下载已暂停：$it" } ?: "正在下载 ${s.pending} 个文件"
+        val title = s.waiting?.let { "下载已暂停：${it.text}" } ?: "正在下载 ${s.pending} 个文件"
         val text = buildList {
             if (s.total > 0) add("${Format.size(s.done)} / ${Format.size(s.total)}")
             if (s.speed > 0) add("${Format.size(s.speed)}/秒")

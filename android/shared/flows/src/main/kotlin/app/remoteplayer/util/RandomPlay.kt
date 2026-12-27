@@ -1,5 +1,6 @@
 package app.remoteplayer.util
 
+import app.remoteplayer.util.SaidException
 import app.remoteplayer.data.FileEntry
 import app.remoteplayer.data.History
 import app.remoteplayer.data.MediaFolder
@@ -59,7 +60,7 @@ object RandomPlay {
         val works = RandomPick.works(from.under(type), base, baseTitle, type, whole = way == RandomWay.ALL)
         val used = synchronized(drawn) { drawn.getOrPut("${root.itemKey(base)}|$type|$way") { linkedSetOf() } }
         val c = RandomPick.choose(works, seen(root, type, records), used) ?: return null
-        val gone = IOException("「${c.work.title}」刚刚被移走或删掉了，再试一次")
+        val gone = SaidException("「${c.work.title}」刚刚被移走或删掉了，再试一次")
         if (type == MediaType.IMAGE) {
             val images = from.files(c.part).only(type)
             val spot = records.reading[root.itemKey(c.part)]?.takeIf { c.again }

@@ -1,5 +1,6 @@
 package app.remoteplayer.ui
 
+import app.remoteplayer.download.DlWait
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,7 +117,7 @@ fun DownloadsScreen(nav: NavHostController, private: Boolean = false) {
                         if (pending > 0) {
                             val pct = if (status.total > 0) (status.done.toFloat() / status.total).coerceIn(0f, 1f) else 0f
                             Text(
-                                status.waiting?.let { "还有 $pending 个：$it" }
+                                status.waiting?.let { "还有 $pending 个：${it.text}" }
                                     ?: ("正在下载，还有 $pending 个" + if (status.speed > 0) " · ${Format.size(status.speed)}/秒" else ""),
                                 Modifier.padding(top = Dimens.md), style = MaterialTheme.typography.titleMedium,
                                 color = if (status.waiting != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
@@ -124,8 +125,8 @@ fun DownloadsScreen(nav: NavHostController, private: Boolean = false) {
                             if (status.waiting == null) ThinProgress(pct, Modifier.fillMaxWidth().padding(vertical = Dimens.xs))
                             Row(Modifier.padding(top = Dimens.xs), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                                 QuietButton({ d.pauseAll() }, Modifier.tag("downloads-pause")) { Icon(Icons.Rounded.Pause, null, Modifier.size(Dimens.iconMd)); Text("全部暂停", Modifier.padding(start = Dimens.xs)) }
-                                if (status.waiting == "等待 Wi-Fi") QuietButton({ d.allowMetered = true; d.kick(force = true) }) { Text("用流量下载") }
-                                if (status.waiting == Downloads.NO_SPACE) QuietButton({ d.kick(force = true) }) { Text("腾出空间后继续") }
+                                if (status.waiting == DlWait.WIFI) QuietButton({ d.allowMetered = true; d.kick(force = true) }) { Text("用流量下载") }
+                                if (status.waiting == DlWait.NO_SPACE) QuietButton({ d.kick(force = true) }) { Text("腾出空间后继续") }
                             }
                         } else if (paused > 0) QuietButton({ d.resumeAll() }, Modifier.padding(top = Dimens.sm).tag("downloads-resume")) {
                             Icon(Icons.Rounded.PlayArrow, null, Modifier.size(Dimens.iconMd)); Text("继续 $paused 个暂停或失败的", Modifier.padding(start = Dimens.xs))
