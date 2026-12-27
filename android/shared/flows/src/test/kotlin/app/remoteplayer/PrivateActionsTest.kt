@@ -1,8 +1,10 @@
 package app.remoteplayer
 
+import app.remoteplayer.data.API_VERSION
 import app.remoteplayer.data.Favorite
 import app.remoteplayer.data.History
 import app.remoteplayer.data.HistoryStore
+import app.remoteplayer.data.Library
 import app.remoteplayer.data.MediaType
 import app.remoteplayer.data.PrivateActions
 import app.remoteplayer.data.PrivateAllow
@@ -14,6 +16,7 @@ import app.remoteplayer.data.RecentEntry
 import app.remoteplayer.data.RecordRules
 import app.remoteplayer.data.Root
 import app.remoteplayer.data.SavedPosition
+import app.remoteplayer.data.ServerInfo
 import app.remoteplayer.novel.NovelMark
 import app.remoteplayer.novel.NovelStore
 import org.junit.Assert.assertEquals
@@ -47,6 +50,7 @@ class PrivateActionsTest {
             override fun stopRecording(id: String) { steps += "不再记 $id，首页${home()}，进度${store.history.positions.size}" }
             override fun dropPictures(private: Boolean) { steps += "图片 $private" }
             override fun saveQueue(private: Boolean) { steps += "队列，私密的${settings.now.eachLibrary { it }}" }
+            override fun saveRecords() { steps += "写盘，私密的${settings.now.eachLibrary { it }}，进度${store.history.positions.size}" }
             override fun leave(id: String) { steps += "离开 $id，进度${store.history.positions.size}" }
         })
     }
@@ -112,10 +116,38 @@ class PrivateActionsTest {
     @Test fun remove() {
         fill(); actions.setPrivate("p", "", clear = false); done()
         actions.removeLibrary("p")
-        assertEquals(listOf("离开 p，进度3", "存 []", "图片 false", "队列，私密的[]"), done())
+        assertEquals("记录写完盘才取消私密", listOf("离开 p，进度3", "写盘，私密的[p]，进度2", "存 []", "图片 false", "队列，私密的[]"), done())
         assertEquals(setOf("a:a.mkv", "q:q.mkv"), store.history.positions.keys); assertTrue(store.history.favorites.isEmpty() && page().isEmpty())
         actions.removeLibrary("a")
         assertEquals("普通库没有私密设置要改", listOf("离开 a，进度2"), done())
         assertEquals(listOf("q"), home())
+    }
+
+    private fun info(roots: List<String>, removed: List<String> = emptyList(), paired: Boolean = true, api: Int = API_VERSION) =
+        ServerInfo(paired = paired, api = api, roots = roots.map { Library(it, it) }, removed = removed)
+    private fun private() = settings.now.eachLibrary { it }
+
+    /** 电脑明确说移除了的才清，标记和记录一起；别的库的标记和记录都不动 */
+    @Test fun clearsRemoved() {
+        fill(); actions.setPrivate("p", "", clear = false); actions.setPrivate("q", "", clear = false); done()
+        assertEquals(emptyList<String>(), actions.clearRemoved(info(listOf("a", "q"), removed = listOf("p", "别的")), emptySet()) { false })
+        assertEquals(listOf("q"), private())
+        assertEquals(setOf("a:a.mkv", "q:q.mkv"), store.history.positions.keys)
+        assertEquals(listOf("a"), home()); assertEquals(listOf("q"), page()); assertTrue(store.history.favorites.isEmpty())
+        done()
+        actions.clearRemoved(info(listOf("a", "q"), removed = listOf("p")), emptySet()) { false }
+        assertEquals("没有要清的就什么都不做", emptyList<String>(), done())
+    }
+
+    /** 分不清的一个都不动，只报出来：没共享给这台手机、旧版电脑端不给 removed、换了一台电脑 */
+    @Test fun keepsUnsure() {
+        fill(); actions.setPrivate("p", "", clear = false); actions.setPrivate("q", "", clear = false); actions.setPrivate("local-1", "", clear = false); done()
+        assertEquals(listOf("p"), actions.clearRemoved(info(listOf("a", "q")), setOf("local-1")) { false })
+        assertEquals("电脑还列着的，就算也说移除了，也不清", emptyList<String>(), actions.clearRemoved(info(listOf("p", "q"), removed = listOf("p")), setOf("local-1")) { false })
+        assertEquals("手机上还有下载的留给用户", listOf("p"), actions.clearRemoved(info(listOf("q"), removed = listOf("p")), setOf("local-1")) { it == "p" })
+        // 没配对、电脑端太旧：列表不可信
+        assertEquals(emptyList<String>(), actions.clearRemoved(info(emptyList(), listOf("p"), paired = false), emptySet()) { false })
+        assertEquals(emptyList<String>(), actions.clearRemoved(info(emptyList(), listOf("p"), api = API_VERSION - 1), emptySet()) { false })
+        assertEquals(listOf("p", "q", "local-1"), private()); assertEquals(3, store.history.positions.size); assertTrue(done().isEmpty())
     }
 }

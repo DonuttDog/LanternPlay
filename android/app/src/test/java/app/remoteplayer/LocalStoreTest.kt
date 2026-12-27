@@ -56,6 +56,15 @@ class LocalStoreTest {
         until("清空后存盘") { store.exists() && "片.mkv" !in store.readText() && "片.mkv" !in File(store.path + ".bak").readText() }
     }
 
+    /** 移除私密库时，记录要在取消私密之前写完：[LocalStore.flush] 返回时文件里已经没有它了 */
+    @Test fun flushWritesForgottenLibrary() {
+        val s = filled()
+        s.records.forget(lib.key)
+        s.flush()
+        assertFalse("片.mkv" in store.readText() || "1.mp3" in store.readText())
+        assertNull(open().records.position(lib, "片.mkv"))
+    }
+
     /** 长音频听到哪：和视频进度分开存，听完去掉，跟着「最近听过」一起清 */
     @Test fun longAudioSpots() {
         val s = open()

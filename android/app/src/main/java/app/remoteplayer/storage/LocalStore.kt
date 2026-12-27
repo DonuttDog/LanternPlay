@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -128,6 +129,12 @@ class LocalStore(
                 Records.save(file, json.encodeToString(StoreFile, _data.value))
             }
         }
+    }
+
+    /** 马上存盘，存完才返回。排在正在写的后面，不会被它用旧的盖掉 */
+    fun flush() {
+        runBlocking { scope.launch { Records.save(file, json.encodeToString(StoreFile, _data.value)) }.join() }
+        novels.flush(); shelf.flush()
     }
 
     /** 记录和别的数据存在同一个文件里 */

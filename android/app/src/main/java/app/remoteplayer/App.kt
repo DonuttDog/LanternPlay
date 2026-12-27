@@ -295,9 +295,23 @@ class App : Application(), SingletonImageLoader.Factory {
             playback.dropLibrary(id)
             stopSpeech(id)
             local.remove(id)
+            following.unfollowAll { it.root == id }
         }
+        override fun saveRecords() = store.flush()
         /** 听书停的时候会记位置，要在删记录之前停 */
         private fun stopSpeech(id: String) { if (speech.now.value?.root?.key == id) speech.stop() }
+    }
+
+    /**
+     * 向电脑要一次媒体库列表，顺便清掉电脑上已经移除的私密库（只是比对几个编号）。
+     * 返回电脑没列出来、又不能确定移除了的；连不上电脑时是空的，什么都不动。
+     */
+    suspend fun refreshLibraries(): List<String> {
+        if (!settings.isPaired) return emptyList()
+        val info = try { api.info() } catch (_: java.io.IOException) { return emptyList() } catch (_: kotlinx.serialization.SerializationException) { return emptyList() }
+        if (!info.paired || info.outdated) return emptyList()
+        settings.rememberLibraries(info.roots)
+        return privateActions.clearRemoved(info, local.libs.value.map { it.id }.toSet(), downloads::keeps)
     }
 
     /** 清除缓存：图片（含私密库的）、不在家时的播放缓存、本机视频缩略图、字幕副本、看过的小说、更新包。播放记录、收藏等不受影响 */

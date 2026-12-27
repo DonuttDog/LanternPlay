@@ -2,6 +2,7 @@ package app.remoteplayer.ui.settings
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Fingerprint
@@ -40,7 +41,9 @@ import app.remoteplayer.data.Root
 import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.PrivateCacheKeep
 import app.remoteplayer.ui.components.ConfirmDialog
+import app.remoteplayer.ui.components.MissingLibrariesDialog
 import app.remoteplayer.ui.components.OptionDialog
+import app.remoteplayer.ui.components.missingLibraries
 import app.remoteplayer.ui.components.SetPinDialog
 import app.remoteplayer.ui.components.SettingRow
 import app.remoteplayer.ui.components.SettingsGroup
@@ -67,6 +70,8 @@ internal fun PrivacySettings(onBack: () -> Unit) {
     val hasPin = priv.hasPin
     val unlocked = priv.unlocked
     val none = priv.count == 0
+    // 这里会列出私密库的名字：解锁后同样先清掉已经移除的
+    val missing = if (unlocked) missingLibraries() else emptyList()
     val bio by p.biometric.collectAsState()
     val delay by p.lockDelaySec.collectAsState()
     // 开了「藏起私密库」且锁着：私密库那几节整个不显示，看起来像没用这个功能（长按首页标题解锁后才出现）
@@ -89,13 +94,14 @@ internal fun PrivacySettings(onBack: () -> Unit) {
             if (!hasPin) {
                 SettingRow(Icons.Rounded.Password, tr(MR.strings.set_a_pin), tr(MR.strings.then_you_can_make_libraries_private)) { dialog = "pin" }
             } else {
-                val names = priv.eachLibrary { Root.of(it).title }
+                val names = priv.eachLibrary { id -> Root.of(id).title.takeIf { id !in missing } }.filterNotNull()
                 if (unlocked && !none) ShieldScreen() // 下面列着私密库的名字
                 SettingRow(
                     if (unlocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
-                    if (none) tr(MR.strings.no_private_libraries_yet) else if (unlocked) tr(MR.strings.private_libraries_3, names.joined()) else tr(MR.strings.private_libraries_names_show_once, priv.count),
+                    if (none) tr(MR.strings.no_private_libraries_yet) else if (unlocked && names.isNotEmpty()) tr(MR.strings.private_libraries_3, names.joined()) else if (unlocked) tr(MR.strings.private_libraries_2) else tr(MR.strings.private_libraries_names_show_once, priv.count),
                     if (unlocked) tr(MR.strings.unlocked_tap_to_lock_now) else tr(MR.strings.locked_tap_to_unlock),
                 ) { if (unlocked) { p.lock(); AppMessages.show(tr(MR.strings.locked)) } else afterUnlock = {} }
+                if (missing.isNotEmpty()) SettingRow(Icons.AutoMirrored.Rounded.HelpOutline, trn(MR.plurals.missing_libraries, missing.size, missing.size), tr(MR.strings.not_on_the_pcs_list_tap_to_check)) { dialog = "missing" }
                 SettingRow(Icons.Rounded.LockClock, tr(MR.strings.lock_automatically), delayTitle(delay)) { dialog = "delay" }
                 SwitchRow(
                     Icons.Rounded.VisibilityOff, tr(MR.strings.hide_private_libraries),
@@ -180,6 +186,7 @@ internal fun PrivacySettings(onBack: () -> Unit) {
 
     afterUnlock?.let { f -> UnlockDialog(onUnlocked = { afterUnlock = null; f() }, onDismiss = { afterUnlock = null }) }
     when (dialog) {
+        "missing" -> if (missing.isNotEmpty()) MissingLibrariesDialog(missing) { dialog = null }
         "pin" -> SetPinDialog(onDone = { dialog = null; AppMessages.show(tr(MR.strings.pin_saved)) }, onDismiss = { dialog = null })
         "cacheKeep" -> OptionDialog(tr(MR.strings.how_long_to_keep_the_private_picture), PrivateCacheKeep.entries, app.privacy.cacheKeep.collectAsState().value, { tr(MR.strings.text_4, it.title, it.summary) }, { p.setCacheKeep(it) }, { dialog = null })
         "clearPrivateCache" -> ConfirmDialog(tr(MR.strings.delete_the_private_picture_cache), tr(MR.strings.thumbnails_and_pictures_youve_viewed), tr(MR.strings.delete), destructive = true,

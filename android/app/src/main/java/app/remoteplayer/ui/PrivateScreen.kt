@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Lock
@@ -72,6 +73,8 @@ import app.remoteplayer.ui.components.AppTopBar
 import app.remoteplayer.ui.components.ConfirmDialog
 import app.remoteplayer.ui.components.MediaRow
 import app.remoteplayer.ui.components.MiniPlayer
+import app.remoteplayer.ui.components.MissingLibrariesDialog
+import app.remoteplayer.ui.components.missingLibraries
 import app.remoteplayer.ui.components.SectionHeader
 import app.remoteplayer.ui.novel.Segments
 import app.remoteplayer.ui.theme.Dimens
@@ -107,10 +110,9 @@ fun PrivateScreen(nav: NavHostController) {
     val localLibs = app.local.libs.collectAsState().value.filter { priv.isPrivateLibrary(it.id) }
     val localStats = localStats(localLibs)
     val pcLibs = rememberPcLibraries().filter { priv.isPrivateLibrary(it.id) }
-    // 库的数量可能变了：连得上就刷新一次，连不上用上次记下的
-    LaunchedEffect(Unit) {
-        if (app.settings.isPaired) runCatching { app.api.info() }.onSuccess { if (it.paired && !it.outdated) app.settings.rememberLibraries(it.roots) }
-    }
+    // 库的数量可能变了：连得上就刷新一次，连不上用上次记下的。电脑上移除了的私密库也在这时清掉
+    val missing = missingLibraries()
+    var showMissing by remember { mutableStateOf(false) }
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var allRecents by rememberSaveable { mutableStateOf(false) }
@@ -211,6 +213,12 @@ fun PrivateScreen(nav: NavHostController) {
                         trailing = { IconButton(onClick = menuOf) { Icon(Icons.Rounded.MoreVert, tr(MR.strings.manage, r.title), tint = MaterialTheme.colorScheme.onSurfaceVariant) } },
                     )
                 }
+                if (missing.isNotEmpty()) item(key = "missing", span = full) {
+                    MediaRow(
+                        trn(MR.plurals.missing_libraries, missing.size, missing.size), tr(MR.strings.not_on_the_pcs_list_tap_to_check),
+                        leading = { IconTile(Icons.AutoMirrored.Rounded.HelpOutline) }, onClick = { showMissing = true }, modifier = Modifier.tag("private-missing"),
+                    )
+                }
                 if (favorites.isNotEmpty()) {
                     item(key = "fh", span = full) { SectionHeader(tr(MR.strings.favorites)) }
                     items(favorites, key = { "f:${it.root}:${it.path}" }, span = { full() }) { f ->
@@ -230,6 +238,7 @@ fun PrivateScreen(nav: NavHostController) {
     menu?.let { m -> ItemActionsSheet(m, onOpenFolder = { nav.openFolder(m.root, m.folder) }) { menu = null } }
     manage?.let { c -> LocalLibraryManager(c, onDismiss = { manage = null }, onPrivacy = { privacyFor = it }) }
     privacyFor?.let { r -> PrivacyMenu(r, onDismiss = { privacyFor = null }) }
+    if (showMissing) MissingLibrariesDialog(missing) { showMissing = false }
     val dismiss = { confirm = null }
     when (confirm) {
         "continue" -> ConfirmDialog(

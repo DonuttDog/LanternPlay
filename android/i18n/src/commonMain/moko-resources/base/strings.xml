@@ -1746,4 +1746,13 @@
     <string name="volume_down">Volume down</string>
     <string name="pause_lock_private_libraries_and_hide">Pause, lock private libraries and hide the window</string>
     <string name="new_version">new version</string>
+    <string name="not_on_the_pcs_list_tap_to_check">Not on the PC's list · Tap to check</string>
+    <string name="clean_up_missing_libraries">Clean up private libraries</string>
+    <string name="missing_libraries_may_only_be_unshared">The PC doesn't list these right now. They may have been removed, or just aren't shared with this phone or can't be seen from this network. If one comes back after you clean it up, it will be a normal library.</string>
+    <string name="cleaning_up_deletes_its_history">Cleaning up also deletes their history, favorites and bookmarks on this phone. Files on the PC aren't affected.</string>
+    <string name="unnamed_library">Unnamed (%1$s)</string>
+    <string name="has_this_file">Includes: %1$s</string>
+    <string name="still_has_downloads_on_this_phone">Still has downloads. Delete them under Downloaded first</string>
+    <string name="clean_up">Clean up</string>
+    <string name="cleaned_up">Cleaned up</string>
 </resources>

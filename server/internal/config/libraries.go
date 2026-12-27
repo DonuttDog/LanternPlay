@@ -1,6 +1,7 @@
 package config
 
 import (
+	"log"
 	"os"
 	"path"
 	"path/filepath"
@@ -116,7 +117,7 @@ func (c *Config) AddLibrary(name, path string, shareAll bool) (LibraryConf, erro
 			return LibraryConf{}, texts.T("lib_added_already", "Name", l.Name)
 		}
 	}
-	l := LibraryConf{ID: "lib-" + randomHex(6), Name: name, Path: p, ShareAll: shareAll, Remote: true}
+	l := LibraryConf{ID: newLibraryID + randomHex(6), Name: name, Path: p, ShareAll: shareAll, Remote: true}
 	c.Libraries = append(c.Libraries, l)
 	c.mu.Unlock()
 	return c.clone(l), c.Save()
@@ -185,5 +186,36 @@ func (c *Config) RemoveLibrary(id string) error {
 	if !removed {
 		return ErrLibraryNotFound
 	}
-	return c.Save()
+	// 移除已经写进配置，才算数：没写进去的话，重启后这个库又会回来，手机却已经把它的私密标记清掉了
+	if err := c.Save(); err != nil {
+		return err
+	}
+	if !strings.HasPrefix(id, newLibraryID) {
+		return nil
+	}
+	c.mu.Lock()
+	c.Removed = append(c.Removed, id)
+	c.mu.Unlock()
+	if err := c.Save(); err != nil {
+		log.Printf("[媒体库] 没记下移除过哪个库，手机要手动清理: %v", err)
+	}
+	return nil
+}
+
+// newLibraryID 是随机生成的库 ID 的开头。0.7 及以前的两个库在每台电脑上都叫 video 和 music，
+// 移除后不记：手机上的 video 可能是另一台电脑的。
+const newLibraryID = "lib-"
+
+// RemovedLibraries 返回确实移除了、不会再回来的库的 ID，手机据此清掉它留下的私密标记和记录。
+// 用旧的配置恢复过的，库还在就不算。
+func (c *Config) RemovedLibraries() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := []string{}
+	for _, id := range c.Removed {
+		if !slices.ContainsFunc(c.Libraries, func(l LibraryConf) bool { return l.ID == id }) {
+			out = append(out, id)
+		}
+	}
+	return out
 }

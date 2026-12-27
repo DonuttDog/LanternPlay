@@ -162,6 +162,9 @@ class Downloads(private val context: Context, private val api: Api, private val 
 
     fun hasAny(root: Root): Boolean = _items.value.values.any { it.root == root.key && it.complete }
 
+    /** 这个库还有下载，包括没下完的、刚删还能撤销的 */
+    fun keeps(root: String): Boolean = (_items.value.values + dying.values).any { it.root == root }
+
     /** 手机上下载占用的空间 */
     fun usedBytes(): Long = _items.value.values.sumOf { if (it.complete) it.stored.takeIf { s -> s > 0 } ?: it.size else it.done }
 

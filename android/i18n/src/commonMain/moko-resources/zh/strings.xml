@@ -1746,4 +1746,13 @@
     <string name="volume_down">音量减小</string>
     <string name="pause_lock_private_libraries_and_hide">暂停、锁上私密库并隐藏窗口</string>
     <string name="new_version">新版本</string>
+    <string name="not_on_the_pcs_list_tap_to_check">电脑没有列出来 · 点开看看</string>
+    <string name="clean_up_missing_libraries">清理找不到的私密库</string>
+    <string name="missing_libraries_may_only_be_unshared">电脑现在没有列出这些库：可能已经移除，也可能只是没共享给这台手机，或者在外面看不到。清理以后它要是又出现，就是普通库，不再私密。</string>
+    <string name="cleaning_up_deletes_its_history">清理会连同它们在这台手机上的记录、收藏和书签一起删掉，不影响电脑上的文件。</string>
+    <string name="unnamed_library">没有名字（%1$s）</string>
+    <string name="has_this_file">里面有：%1$s</string>
+    <string name="still_has_downloads_on_this_phone">手机上还有它的下载，先在「已下载」里删掉</string>
+    <string name="clean_up">清理</string>
+    <string name="cleaned_up">已清理</string>
 </resources>
