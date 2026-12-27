@@ -160,8 +160,8 @@
     <string name="oldest_first">Oldest first</string>
     <string name="largest_first">Largest first</string>
     <string name="smallest_first">Smallest first</string>
-    <string name="season_episode">Season %1$s, episode %2$s</string>
-    <string name="episode">Episode %1$s</string>
+    <string name="season_episode">S%1$s E%2$s</string>
+    <string name="episode">Ep. %1$s</string>
     <string name="plays_next">“%1$s” plays next</string>
     <string name="added_to_the_queue">Added “%1$s” to the queue</string>
     <string name="play_in_order">Play in order</string>
@@ -527,7 +527,7 @@
     <string name="left">%1$s left. %2$s</string>
     <string name="downloading_left">Downloading, %1$s left</string>
     <string name="use_mobile_data">Use mobile data</string>
-    <string name="continue_after_freeing_up_space">Continue after freeing up space</string>
+    <string name="continue_after_freeing_up_space">Check space again</string>
     <string name="continue_paused_or_failed">Continue %1$s paused or failed</string>
     <string name="no_downloads_yet">No downloads yet</string>
     <string name="open_a_folder_and_tap_the_download">Open a folder and tap the download button at the top right, or press and hold a single file. Downloads work without a network and while the PC is off.</string>
@@ -641,7 +641,7 @@
     <string name="on_this_phone">On this phone</string>
     <string name="watched">Watched</string>
     <string name="continue__2">Continue %1$s</string>
-    <string name="from_the_start">From the start</string>
+    <string name="from_the_start">Start over</string>
     <string name="p">P</string>
     <string name="open_the_player">Open the player</string>
     <string name="tap_to_unlock">Tap to unlock</string>
@@ -778,7 +778,7 @@
     <string name="cancel_download">Cancel download</string>
     <string name="download_again_last_time">Download again (last time: %1$s)</string>
     <string name="failed_2">failed</string>
-    <string name="continue_download">Continue download</string>
+    <string name="continue_download">Continue downloading</string>
     <string name="the_file_on_the_pc_has_changed_download">The file on the PC has changed. Download again</string>
     <string name="delete_the_downloaded_file">Delete the downloaded file (%1$s)</string>
     <string name="delete_the_downloaded_file_2">Delete the downloaded file</string>

@@ -1,49 +1,52 @@
-name: 报告问题
-description: 哪里不对、放不出来、闪退
+name: 报告问题 / Bug report
+description: 哪里不对、放不出来、闪退 / Something is wrong, doesn't play or crashes
 labels: [bug]
 body:
   - type: textarea
     id: what
     attributes:
-      label: 发生了什么
-      description: 你做了什么、看到什么、本来应该怎样
+      label: 发生了什么 / What happened
+      description: 你做了什么、看到什么、本来应该怎样 / What you did, what you saw and what you expected
       placeholder: |
-        1. 打开……
-        2. 点……
-        3. 看到……，本来应该……
+        1. 打开…… / Open …
+        2. 点…… / Tap …
+        3. 看到……，本来应该…… / I see …, but expected …
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: 版本
-      description: 设置 → 关于。手机和电脑不一样时都写
-      placeholder: 手机 0.28.1，电脑 0.28.1
+      label: 版本 / Version
+      description: 设置 → 关于。手机和电脑不一样时都写 / Settings → About. List both if the phone and the PC differ
+      placeholder: 手机 phone 0.28.1，电脑 PC 0.28.1
     validations:
       required: true
   - type: dropdown
     id: part
     attributes:
-      label: 哪一端
+      label: 哪一端 / Which part
       multiple: true
-      options: [手机 App, 电脑播放器, 电脑服务（托盘）]
+      options: [手机 App / Phone app, 电脑播放器 / Desktop player, 电脑服务（托盘） / PC service (tray)]
     validations:
       required: true
   - type: input
     id: device
     attributes:
-      label: 手机型号和系统、Windows 版本
+      label: 手机型号和系统、Windows 版本 / Phone model and system, Windows version
       placeholder: Pixel 9，Android 16；Windows 11 24H2
   - type: dropdown
     id: network
     attributes:
-      label: 当时怎么连的
-      description: 首页电脑名旁边写着
-      options: [局域网, 内置组网, 外网直连, 没连电脑, 和连接无关]
+      label: 当时怎么连的 / How the phone was connected
+      description: 首页电脑名旁边写着 / Shown next to the PC's name on Home
+      options: [局域网 / Local network, 内置组网 / Built-in network, 外网直连 / Internet access, 没连电脑 / Not connected, 和连接无关 / Not related]
   - type: textarea
     id: logs
     attributes:
-      label: 日志和截图
+      label: 日志和截图 / Logs and screenshots
       description: |
         服务的日志是 %LOCALAPPDATA%\RemotePlayer\server\server.log（用安装程序装的），或者 RemotePlayerServer.exe 旁边的 server.log（用压缩包的）；电脑播放器的是 %APPDATA%\RemotePlayer\desktop.log。
         贴之前删掉文件名、路径、配对码和 IP 地址。
+
+        The service writes %LOCALAPPDATA%\RemotePlayer\server\server.log if you used the installer, or server.log next to RemotePlayerServer.exe if you used the ZIP. The desktop player writes %APPDATA%\RemotePlayer\desktop.log. The logs are in Chinese.
+        Remove file names, paths, pairing codes and IP addresses before you post them.
