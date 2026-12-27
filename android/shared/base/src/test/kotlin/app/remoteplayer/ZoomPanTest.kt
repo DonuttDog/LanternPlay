@@ -8,6 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ZoomPanTest {
+    init { ChineseTexts.use() }
+
     @Test fun fitKeepsRatioAndDoesNotEnlarge() {
         assertEquals(1000f to 500f, ZoomPan.fit(4000, 2000, 1000f, 800f))
         assertEquals(100f to 50f, ZoomPan.fit(100, 50, 1000f, 800f))

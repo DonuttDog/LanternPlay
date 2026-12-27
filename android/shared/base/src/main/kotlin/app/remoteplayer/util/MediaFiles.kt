@@ -1,6 +1,7 @@
 package app.remoteplayer.util
 
 import app.remoteplayer.data.MediaType
+import app.remoteplayer.text.*
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CharacterCodingException
@@ -120,8 +121,8 @@ object TextDecode {
             } catch (_: CharacterCodingException) { return null }
             return original.copyOf(bom) + ByteArray(out.remaining()).also(out::get)
         }
-        if (encode(decode(original))?.contentEquals(original) != true) throw CannotEncode("认不准这个歌词文件的编码，改了会弄坏别的行。请先把它另存为 UTF-8")
-        return encode(text) ?: throw CannotEncode("这个歌词文件的编码写不出新的字。请先把它另存为 UTF-8")
+        if (encode(decode(original))?.contentEquals(original) != true) throw CannotEncode(say(Say.CANT_TELL_THIS_LYRICS_FILES_ENCODING))
+        return encode(text) ?: throw CannotEncode(say(Say.THIS_LYRICS_FILES_ENCODING_CANT_STORE))
     }
 
     /** 原文件的编码，写回时沿用 */
@@ -172,7 +173,7 @@ object LrcEdit {
     private val tag = Regex("""\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?]""")
     private val offsetTag = Regex("""\[offset:\s*([+-]?\d+)\s*]""", RegexOption.IGNORE_CASE)
 
-    class NotFound : Exception("在歌词文件里没找到这一行，可能已被修改"), Said
+    class NotFound : Exception(say(Say.COULDNT_FIND_THIS_LINE_IN_THE_LYRICS)), Said
 
     /** [timeMs] 是已扣除 [offset:] 的时间（与服务端约定一致）。返回修改后的全文。 */
     fun edit(text: String, timeMs: Long, oldText: String, newText: String): String {
@@ -180,14 +181,14 @@ object LrcEdit {
         if (oldText.contains('\n') || newText.contains('\n')) {
             val olds = oldText.split('\n')
             val news = newText.replace("\r", "").split('\n')
-            require(olds.size == news.size) { "请保持行数不变" }
+            require(olds.size == news.size) { say(Say.KEEP_THE_SAME_NUMBER_OF_LINES) }
             return olds.indices.fold(text) { acc, k -> if (olds[k].trim() == news[k].trim()) acc else editOne(acc, timeMs, olds[k], news[k]) }
         }
         return editOne(text, timeMs, oldText, newText)
     }
 
     private fun editOne(text: String, timeMs: Long, oldText: String, newText: String): String {
-        require(!newText.contains('\n') && !newText.contains('\r')) { "歌词不能换行" }
+        require(!newText.contains('\n') && !newText.contains('\r')) { say(Say.LYRICS_CANT_CONTAIN_LINE_BREAKS) }
         val offset = offsetTag.find(text)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
         val nl = if (text.contains("\r\n")) "\r\n" else "\n"
         val lines = text.split(Regex("\r?\n")).toMutableList()

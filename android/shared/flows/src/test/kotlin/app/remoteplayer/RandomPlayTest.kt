@@ -17,6 +17,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RandomPlayTest {
+    init { ChineseTexts.use() }
+
     /** 每个测试一个库，挑过的不互相影响 */
     private val root = Root("t" + System.nanoTime(), "库")
     private class Files(vararg paths: String) : RandomPlay.Source {

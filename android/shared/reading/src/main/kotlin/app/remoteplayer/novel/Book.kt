@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.text.*
 import app.remoteplayer.util.Said
 
 /** 书里的一张插图。[path] 是它在书这个压缩包里的位置，宽高是图片自己的像素。 */
@@ -80,7 +81,7 @@ internal class BookBuilder {
         val text = value.trim { it.isWhitespace() || Character.isSpaceChar(it) || it == '\uFEFF' || it == '\u200B' }
         if (text.isEmpty()) return
         chars += text.length
-        if (chars > MAX_CHARS) throw BookException("这本书的文字太多，打不开")
+        if (chars > MAX_CHARS) throw BookException(say(Say.THIS_BOOK_HAS_TOO_MUCH_TEXT_TO_OPEN))
         if (level > 0 && text.length <= MAX_TITLE) {
             titles += next
             heads += Head(next, level)

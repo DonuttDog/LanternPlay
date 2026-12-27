@@ -1,12 +1,17 @@
 package app.remoteplayer.util
 
 import app.remoteplayer.data.ReadSpot
+import app.remoteplayer.text.*
 
 /** 看图的阅读方式，按文件夹记住 */
-enum class ReadMode(val title: String, val hint: String) {
-    LTR("左右翻页", "普通图片、美漫"),
-    RTL("从右往左翻", "日漫"),
-    VERTICAL("竖向连续滚动", "条漫"),
+enum class ReadMode(private val say: Say, private val used: Say) {
+    LTR(Say.SWIPE_SIDEWAYS, Say.PICTURES_WESTERN_COMICS),
+    RTL(Say.RIGHT_TO_LEFT, Say.MANGA),
+    VERTICAL(Say.SCROLL_DOWN, Say.WEBTOONS);
+
+    val title get() = say(say)
+    /** 哪种书用 */
+    val hint get() = say(used)
 }
 
 object Reader {

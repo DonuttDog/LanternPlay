@@ -1,5 +1,6 @@
 package app.remoteplayer.novel
 
+import app.remoteplayer.text.*
 import org.jsoup.nodes.Element
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
@@ -28,15 +29,15 @@ class BookFile private constructor(private val zip: BookZip, val book: ParsedBoo
                 val book = when {
                     "META-INF/container.xml" in zip || zip.names.any { it.endsWith(".opf", true) } -> EpubReader(zip, sizer).read()
                     "[Content_Types].xml" in zip -> DocxReader(zip, sizer).read()
-                    else -> throw BookException("这个文件里没有找到书的内容")
+                    else -> throw BookException(say(Say.NO_BOOK_CONTENT_FOUND_IN_THIS_FILE))
                 }
-                if (book.size == 0) throw BookException("这本书里没有文字")
+                if (book.size == 0) throw BookException(say(Say.THIS_BOOK_HAS_NO_TEXT))
                 return BookFile(zip, book)
             } catch (e: Throwable) {
                 zip.close()
                 throw when (e) {
                     is BookException, is OutOfMemoryError -> e
-                    is Exception -> BookException("这本书的内容坏了，打不开").apply { initCause(e) }
+                    is Exception -> BookException(say(Say.THIS_BOOK_IS_DAMAGED_AND_CANT_BE_OPENED)).apply { initCause(e) }
                     else -> e
                 }
             }
@@ -60,7 +61,7 @@ internal class BookZip private constructor(private val zip: ZipFile) : Closeable
             while (true) {
                 val n = input.read(buffer)
                 if (n < 0) break
-                if (out.size() + n > limit) throw BookException("这本书太大，打不开")
+                if (out.size() + n > limit) throw BookException(say(Say.THIS_BOOK_IS_TOO_LARGE_TO_OPEN))
                 out.write(buffer, 0, n)
             }
         }
@@ -76,15 +77,15 @@ internal class BookZip private constructor(private val zip: ZipFile) : Closeable
             val head = file.inputStream().use { input -> ByteArray(4).also { input.read(it) } }
             // 老式 DOC 和加了密码的 DOCX 都是这个开头
             if (head.contentEquals(byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte())))
-                throw BookException("这是老式 DOC，或者加了密码，打不开。用 Word 另存为没有密码的 DOCX 就能看")
+                throw BookException(say(Say.THIS_IS_AN_OLD_DOC_FILE_OR_IT_HAS_A))
             return BookZip(
                 try {
                     ZipFile(file)
                 } catch (e: ZipException) {
                     // 文件名不是 UTF-8 的压缩包
-                    try { ZipFile(file, Charset.forName("GB18030")) } catch (_: ZipException) { throw BookException("这个文件坏了，或者没有下载完整") }
+                    try { ZipFile(file, Charset.forName("GB18030")) } catch (_: ZipException) { throw BookException(say(Say.THIS_FILE_IS_DAMAGED_OR_WASNT_FULLY)) }
                 } catch (e: IllegalArgumentException) {
-                    throw BookException("这个文件坏了，或者没有下载完整")
+                    throw BookException(say(Say.THIS_FILE_IS_DAMAGED_OR_WASNT_FULLY))
                 },
             )
         }

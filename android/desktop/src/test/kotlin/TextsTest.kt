@@ -1,4 +1,8 @@
+import app.remoteplayer.data.Fresh
+import app.remoteplayer.data.FreshGroup
+import app.remoteplayer.data.MediaType
 import app.remoteplayer.i18n.*
+import app.remoteplayer.text.*
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,6 +58,11 @@ class TextsTest {
         for ((lang, m) in langs) for ((k, v) in m) assertTrue("$lang $k：「$v」", v.isNotBlank() && v == v.trim() && "  " !in v)
     }
 
+    /** 安卓把这几个当特殊写法，会丢字。引号用 “”，反斜杠用变量传进来 */
+    @Test fun noAndroidSpecials() {
+        for ((lang, m) in langs) for ((k, v) in m) assertTrue("$lang $k：「$v」", '"' !in v && '\\' !in v.replace("\\n", "") && v[0] !in "@?")
+    }
+
     @Test fun englishHasNoChinese() = english.forEach { (k, v) -> assertTrue("$k：$v", !cjk.containsMatchIn(v)) }
 
     /** 电脑系统是中文时选英文，要真的出英文，不能退回系统语言 */
@@ -81,18 +90,46 @@ class TextsTest {
      */
     @Test fun noChineseInCode() {
         val root = File("..")
-        val found = listOf("app/src/main", "desktop/src/main", "shared-ui").flatMap { root.resolve(it).walkTopDown().filter { f -> f.extension == "kt" } }
+        val found = listOf("app/src/main", "desktop/src/main", "shared-ui", "shared").flatMap { root.resolve(it).walkTopDown().filter { f -> f.extension == "kt" && "/src/test/" !in f.invariantSeparatorsPath && "/build/" !in f.invariantSeparatorsPath } }
+            .filter { it.name !in rules }
             .mapNotNull { f -> hard(f.readText()).firstOrNull()?.let { f.relativeTo(root).invariantSeparatorsPath to it } }.toMap()
         val todo = File("src/test/resources/todo-texts.txt").readLines().filter { it.isNotBlank() }.toSet()
         assertEquals("这几行的中文要放进 i18n", emptyMap<String, String>(), found - todo)
         assertEquals("已经搬完，从 todo-texts.txt 里删掉", emptySet<String>(), todo - found.keys)
     }
 
+    /** 里面的中文是认书名、章节、集数、标点用的规则，或要存盘的标记，不是给人看的 */
+    private val rules = setOf(
+        "MediaFiles.kt", "Format.kt", "Reader.kt", "Series.kt", "RandomPick.kt", "PlayQueue.kt", "Records.kt",
+        "TocRules.kt", "RuleMaker.kt", "HardWrap.kt", "SpeechText.kt", "ChineseLineBreaker.kt", "NovelText.kt", "PageLayout.kt", "EpubReader.kt", "DocxReader.kt",
+    )
+
     private fun hard(text: String): List<String> {
         // 先把注释换成空的，字符串里的 // 不算注释
         val skip = Regex(""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'|/\*[\s\S]*?\*/|//.*""")
         val code = skip.replace(text) { m -> if (m.value[0] != '/') m.value else if ("不翻：" in m.value) "\u0000" else "\n".repeat(m.value.count { it == '\n' }) }
         return code.lines().filter { cjk.containsMatchIn(it) && '\u0000' !in it && !Regex("""\bLog\.[a-z]+\(""").containsMatchIn(it) }.map { it.trim() }
+    }
+
+    /** 共用代码的代号和语言文件里的名字一样，单元测试才能按代号找到文字 */
+    @Test fun wordsMatch() {
+        val text = File("../shared-ui/app/remoteplayer/text/AppWords.kt").readText()
+        val pairs = Regex("""SayN?\.(\w+) -> MR\.\w+\.(\w+)""").findAll(text).map { it.groupValues[1].lowercase() to it.groupValues[2] }.toList()
+        assertTrue(pairs.size > 200)
+        assertEquals(emptyList<Any>(), pairs.filter { (say, name) -> say != name })
+    }
+
+    /** 共用代码的话也跟着换语言，日期按那种语言写 */
+    @Test fun sharedCodeFollows() {
+        Words.current = AppWords
+        fun note(tag: String, days: Long): String {
+            Lang.tag = tag
+            val now = java.time.Instant.parse("2026-03-20T04:00:00Z")
+            return Fresh.note(FreshGroup("剧", "剧", folder = true, videos = 2, episodes = true, first = "a", added = now.toEpochMilli() - days * 86_400_000), now.toEpochMilli(), java.time.ZoneId.of("UTC"))
+        }
+        assertEquals(listOf("今天 · 2 集", "周二 · 2 集", "3 月 1 日 · 2 集"), listOf(0L, 3, 19).map { note("zh-CN", it) })
+        assertEquals(listOf("Today · 2 episodes", "Tue · 2 episodes", "Mar 1 · 2 episodes"), listOf(0L, 3, 19).map { note("en", it) })
+        assertEquals("Unknown sequence after the backslash \\", say(Say.UNKNOWN_SEQUENCE_AFTER_THE_BACKSLASH, "\\"))
     }
 
     @Test fun seesChinese() {

@@ -15,6 +15,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SeriesTest {
+    init { ChineseTexts.use() }
+
     private fun next(cur: String, vararg names: String) = Series.of(names.map { "剧/$it" })?.next("剧/$cur")?.removePrefix("剧/")
 
     @Test fun 各种写法都找得到下一集() {
