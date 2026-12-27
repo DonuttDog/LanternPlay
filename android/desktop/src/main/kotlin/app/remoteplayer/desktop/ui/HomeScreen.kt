@@ -86,6 +86,7 @@ import app.remoteplayer.desktop.ui.settings.chooseFolder
 import app.remoteplayer.desktop.ui.settings.rememberPrivacyToggle
 import app.remoteplayer.desktop.ui.theme.Dimens
 import app.remoteplayer.desktop.ui.theme.iconOf
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.NovelRecord
 import app.remoteplayer.desktop.playback.PlaybackUi
 import app.remoteplayer.desktop.win.Shell
@@ -108,7 +109,7 @@ fun HomeScreen(app: AppState) {
     LaunchedEffect(attempt) {
         runCatching { app.api.info() }
             .onSuccess { info = it; error = null }
-            .onFailure { error = it.message ?: "连不上本机服务" }
+            .onFailure { error = it.message ?: tr(MR.strings.cant_reach_the_app_service) }
     }
     // 服务没在运行就自动启动它（每次打开播放器只试一次：之后用户自己退出服务的话不再拉起来）
     LaunchedEffect(error) { if (error != null && info == null && !app.triedServer) { app.triedServer = true; app.serverStarting = Shell.startServer(); attempt++ } }
@@ -123,12 +124,12 @@ fun HomeScreen(app: AppState) {
     if (error != null && info == null) {
         if (app.serverStarting && attempt < 25) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                androidx.compose.material3.CircularProgressIndicator(); Spacer(Modifier.height(Dimens.lg)); Text("正在启动留灯服务…")
+                androidx.compose.material3.CircularProgressIndicator(); Spacer(Modifier.height(Dimens.lg)); Text(tr(MR.strings.starting_the_app_service))
             }
         } else if (Shell.serverExe != null) {
-            EmptyState("留灯服务没有运行", Icons.Rounded.CloudOff, "媒体库由它读取，启动后留在任务栏右下角") { Button({ app.serverStarting = Shell.startServer(); attempt = 1 }) { Text("启动服务") } }
+            EmptyState(tr(MR.strings.the_app_service_isnt_running), Icons.Rounded.CloudOff, tr(MR.strings.it_reads_your_libraries_once_started_it)) { Button({ app.serverStarting = Shell.startServer(); attempt = 1 }) { Text(tr(MR.strings.start_service)) } }
         } else {
-            ErrorState("请先运行 RemotePlayerServer.exe（在 desktop 文件夹的上一级）", "连不上本机的留灯服务") { attempt++ }
+            ErrorState(tr(MR.strings.run_remoteplayerserver_exe_first_one), tr(MR.strings.cant_reach_the_app_service_on_this_pc)) { attempt++ }
         }
         return
     }
@@ -153,12 +154,12 @@ fun HomeScreen(app: AppState) {
     var allRecents by rememberSaveable { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<String?>(null) }
     when (confirm) {
-        "going" -> Confirm("清空「继续」？", "只清空这个列表，看到哪、书签都留着，再打开会接着看。", "清空", { confirm = null }) { app.store.records.clearContinue() }
-        "recents" -> Confirm("清空「最近」？", "只清空这个列表，不影响看到哪和上面的「继续」。", "清空", { confirm = null }) { app.store.clearRecents(keep = going.map { it.key }.toSet()) }
+        "going" -> Confirm(tr(MR.strings.clear_continue_2), tr(MR.strings.this_only_empties_the_list_your_2), tr(MR.strings.clear_2), { confirm = null }) { app.store.records.clearContinue() }
+        "recents" -> Confirm(tr(MR.strings.clear_recent_2), tr(MR.strings.this_only_empties_the_list_your), tr(MR.strings.clear_2), { confirm = null }) { app.store.clearRecents(keep = going.map { it.key }.toSet()) }
     }
     val open: (Root, String, MediaType) -> Unit = { root, path, type -> scope.launch { openEntry(app, root, path, type) } }
     fun goOn(i: ShelfItem) { scope.launch { continueEntry(app, i) } }
-    fun goingMenu(i: ShelfItem) = entryMenu(app, i.root, i.path, i.type, "从「继续」移除（看到哪留着）", { goOn(i) }) { app.store.records.removeContinue(i.key) }
+    fun goingMenu(i: ShelfItem) = entryMenu(app, i.root, i.path, i.type, tr(MR.strings.remove_from_continue_keeps_your_2), { goOn(i) }) { app.store.records.removeContinue(i.key) }
     val playing by app.playback.ui.collectAsState()
     val sounding by remember { app.playback.state.map { !it.paused }.distinctUntilChanged() }.collectAsState(false)
     val header: @Composable (onPicture: Boolean) -> Unit = { onPicture ->
@@ -166,14 +167,14 @@ fun HomeScreen(app: AppState) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Dimens.xl, vertical = Dimens.md), verticalAlignment = Alignment.CenterVertically) {
                 // 长按标题进私密库：开了「藏起私密库」时这是唯一的入口；没有提示，它是藏起来的入口
                 Text(
-                    "留灯", style = MaterialTheme.typography.titleLarge,
+                    tr(MR.strings.app), style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { if (app.privacy.hasPin) app.openPrivate() }) },
                 )
-                Text(info?.name ?: "正在连接本机服务…", Modifier.padding(start = Dimens.md).weight(1f), style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.copy(alpha = 0.7f), maxLines = 1)
-                if (unlocked && lockCard) TipButton(Icons.Rounded.LockOpen, "锁上私密库", onClick = app::lockPrivate)
-                if (libs.isNotEmpty()) TipButton(Icons.Rounded.Search, "搜索所有媒体库（Ctrl+F）") { app.nav.open(Screen.Search(null)) }
-                TipButton(Icons.Rounded.FileOpen, "打开文件") { scope.launch { app.chooseAndOpen() } }
-                TipButton(Icons.Rounded.Settings, "设置") { app.nav.open(Screen.Settings()) }
+                Text(info?.name ?: tr(MR.strings.connecting_to_the_app_service), Modifier.padding(start = Dimens.md).weight(1f), style = MaterialTheme.typography.bodyMedium, color = LocalContentColor.current.copy(alpha = 0.7f), maxLines = 1)
+                if (unlocked && lockCard) TipButton(Icons.Rounded.LockOpen, tr(MR.strings.lock_private_libraries_2), onClick = app::lockPrivate)
+                if (libs.isNotEmpty()) TipButton(Icons.Rounded.Search, tr(MR.strings.search_all_libraries_ctrl_f)) { app.nav.open(Screen.Search(null)) }
+                TipButton(Icons.Rounded.FileOpen, tr(MR.strings.open_file)) { scope.launch { app.chooseAndOpen() } }
+                TipButton(Icons.Rounded.Settings, tr(MR.strings.settings)) { app.nav.open(Screen.Settings()) }
             }
         }
     }
@@ -187,7 +188,7 @@ fun HomeScreen(app: AppState) {
             Column(Modifier.padding(start = Dimens.xl, end = Dimens.xl, bottom = Dimens.xl)) {
                 val rest = going - setOfNotNull(first)
                 if (rest.isNotEmpty()) {
-                    SectionTitle("继续", "清空") { confirm = "going" }
+                    SectionTitle(tr(MR.strings.continue_), tr(MR.strings.clear_2)) { confirm = "going" }
                     // 刚看过的排到最前时回到开头，不停在原来那张上
                     val row = rememberLazyListState()
                     LaunchedEffect(rest.first().key) { row.scrollToItem(0) }
@@ -197,31 +198,31 @@ fun HomeScreen(app: AppState) {
                         }
                     }
                 }
-                if (all.isNotEmpty()) SectionTitle("媒体库", "添加", addFolder)
+                if (all.isNotEmpty()) SectionTitle(tr(MR.strings.libraries), tr(MR.strings.add), addFolder)
                 if (info != null && all.isEmpty()) Column(Modifier.fillMaxWidth().padding(vertical = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("还没有媒体库", style = MaterialTheme.typography.titleLarge)
+                    Text(tr(MR.strings.no_libraries_yet), style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(Dimens.sm))
-                    Text("把放视频、音乐、图片或小说的文件夹加进来，就能在这里和手机上看。也可以直接把文件或文件夹拖到这个窗口。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(MR.strings.add_folders_with_videos_music_pictures), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(Dimens.xl))
-                    androidx.compose.material3.Button(addFolder) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(Dimens.xs)); Text("添加文件夹") }
+                    androidx.compose.material3.Button(addFolder) { Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(Dimens.xs)); Text(tr(MR.strings.add_folder)) }
                 }
                 LibraryGrid(libs + listOfNotNull(LOCK.takeIf { lockCard }), width, { it.key }) { r ->
-                    if (r === LOCK) LibraryCard(Modifier, app, null, "私密库", if (unlocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock, null, true, if (unlocked) "已解锁，点此打开" else "输入密码查看") { app.openPrivate() }
+                    if (r === LOCK) LibraryCard(Modifier, app, null, tr(MR.strings.private_libraries), if (unlocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock, null, true, if (unlocked) tr(MR.strings.unlocked_tap_to_open) else tr(MR.strings.enter_pin_to_view)) { app.openPrivate() }
                     else LibraryTile(app, info!!.roots.first { it.id == r.key }, false, toggle, Fresh.withoutChased(r, news[r.key].orEmpty(), going))
                 }
                 // 窗口够宽时收藏和最近并排，不让右边空着
                 val both = width >= 900.dp && favorites.isNotEmpty() && recents.isNotEmpty()
                 val favoriteList: @Composable () -> Unit = {
-                    SectionTitle("收藏")
+                    SectionTitle(tr(MR.strings.favorites))
                     FavoriteRows(app, favorites, data, columns = if (both) 1 else 2)
                 }
                 val recentList: @Composable () -> Unit = {
-                    SectionTitle("最近", "清空") { confirm = "recents" }
+                    SectionTitle(tr(MR.strings.recent), tr(MR.strings.clear_2)) { confirm = "recents" }
                     TwoColumns(if (allRecents) recents else recents.take(FEW_RECENTS), if (both) 1 else 2) { r ->
                         val go = { open(r.rootRef, r.path, r.type) }
-                        RecentRow(app, r, whereIs(r.rootRef, r.path), data, true, go) { entryMenu(app, r.rootRef, r.path, r.type, "从「最近」移除", go) { app.store.removeRecent(r.key) } }
+                        RecentRow(app, r, whereIs(r.rootRef, r.path), data, true, go) { entryMenu(app, r.rootRef, r.path, r.type, tr(MR.strings.remove_from_recent), go) { app.store.removeRecent(r.key) } }
                     }
-                    if (recents.size > FEW_RECENTS) MoreButton(allRecents, "全部 ${recents.size} 条") { allRecents = !allRecents }
+                    if (recents.size > FEW_RECENTS) MoreButton(allRecents, tr(MR.strings.show_all, recents.size)) { allRecents = !allRecents }
                 }
                 if (both) Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
                     Column(Modifier.weight(1f)) { recentList() }
@@ -262,14 +263,14 @@ internal fun LibraryTile(app: AppState, l: Library, private: Boolean, toggle: Pr
     val r = Root.of(l)
     /** 库的文件夹路径：从服务的设置里查 */
     fun withPath(f: (String) -> Unit) = scope.launch {
-        runCatching { app.api.adminState().libraries.first { it.id == r.key }.path }.onSuccess(f).onFailure { app.toast("读不到这个库的设置") }
+        runCatching { app.api.adminState().libraries.first { it.id == r.key }.path }.onSuccess(f).onFailure { app.toast(tr(MR.strings.couldnt_read_this_librarys_settings)) }
     }
     ContextMenuArea({
         listOf(
-            ContextMenuItem("打开") { app.nav.open(Screen.Browse(r)) },
-            ContextMenuItem("在资源管理器中打开") { withPath { p -> runCatching { java.awt.Desktop.getDesktop().open(java.io.File(p)) } } },
-            ContextMenuItem(if (private) "取消私密" else "设为私密…") { withPath { p -> toggle.toggle(r.key, r.title, p, !private) } },
-            ContextMenuItem("媒体库设置") { app.nav.open(Screen.Settings(SettingsPage.LIBRARIES, r.key)) },
+            ContextMenuItem(tr(MR.strings.open)) { app.nav.open(Screen.Browse(r)) },
+            ContextMenuItem(tr(MR.strings.open_in_file_explorer)) { withPath { p -> runCatching { java.awt.Desktop.getDesktop().open(java.io.File(p)) } } },
+            ContextMenuItem(if (private) tr(MR.strings.make_normal) else tr(MR.strings.make_private)) { withPath { p -> toggle.toggle(r.key, r.title, p, !private) } },
+            ContextMenuItem(tr(MR.strings.library_settings)) { app.nav.open(Screen.Settings(SettingsPage.LIBRARIES, r.key)) },
         )
     }) {
         LibraryCard(Modifier.fillMaxWidth(), app, r, r.title, iconOf(l), l, private, Format.brief(l), fresh) { app.nav.open(Screen.Browse(r)) }

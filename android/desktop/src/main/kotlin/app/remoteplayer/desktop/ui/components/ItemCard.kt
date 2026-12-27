@@ -48,6 +48,7 @@ import app.remoteplayer.desktop.ui.BookTile
 import app.remoteplayer.desktop.ui.Screen
 import app.remoteplayer.desktop.ui.theme.Dimens
 import app.remoteplayer.desktop.ui.theme.hoverScale
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.art.BookCover
 import app.remoteplayer.ui.art.SongSleeve
 import app.remoteplayer.util.Format
@@ -74,7 +75,7 @@ internal fun SectionTitle(title: String, action: String? = null, onAction: () ->
 
 /** 列表只露出前几条时，下面的「全部 N 条」 */
 @Composable
-internal fun MoreButton(open: Boolean, more: String, onClick: () -> Unit) = Row { QuietText(onClick) { Text(if (open) "收起" else more) } }
+internal fun MoreButton(open: Boolean, more: String, onClick: () -> Unit) = Row { QuietText(onClick) { Text(if (open) tr(MR.strings.collapse) else more) } }
 
 /** 画面：[path] 为 null 或 [show] 关掉时只画图标。音乐的 [path] 是文件夹 */
 @Composable
@@ -109,7 +110,7 @@ internal fun ItemCard(app: AppState, i: ShelfItem, note: String, thumbs: Boolean
 
 /** 「最近」和收藏里一项在哪：库名和文件夹。听歌听的是整个库时名字就是库名，不重复写 */
 internal fun whereIs(root: Root, path: String): String = when {
-    path.isEmpty() -> "整个库"
+    path.isEmpty() -> tr(MR.strings.whole_library)
     root.isExternal -> Format.parentOf(path)
     else -> "${root.title}/${Format.parentOf(path)}".trimEnd('/')
 }
@@ -130,16 +131,16 @@ internal suspend fun continueEntry(app: AppState, i: ShelfItem) {
         !app.isGone(i.root, file) -> openEntry(app, i.root, i.path, i.type)
         // 只少了看到的那张，别的还在
         i.type == MediaType.IMAGE && !app.isFolderGone(i.root, i.path) -> app.nav.open(Screen.Browse(i.root, i.path))
-        else -> { app.store.records.removeContinue(i.key); app.toast("文件已不存在，已从「继续」移除") }
+        else -> { app.store.records.removeContinue(i.key); app.toast(tr(MR.strings.this_file_no_longer_exists_so_it_was)) }
     }
 }
 
 /** 一项的右键菜单。已经在那个文件夹里时 [goFolder] 为 false，不列「打开所在文件夹」 */
 internal fun entryMenu(app: AppState, root: Root, path: String, type: MediaType, remove: String, onOpen: () -> Unit, goFolder: Boolean = true, onRemove: () -> Unit): List<ContextMenuItem> = listOfNotNull(
-    ContextMenuItem("打开", onOpen),
-    if (root.isExternal) ContextMenuItem("在文件夹中显示") { app.reveal(root, path) }
+    ContextMenuItem(tr(MR.strings.open), onOpen),
+    if (root.isExternal) ContextMenuItem(tr(MR.strings.show_in_folder)) { app.reveal(root, path) }
     else if (!goFolder) null
-    else ContextMenuItem("打开所在文件夹") { app.nav.open(Screen.Browse(root, if (type == MediaType.IMAGE || type == MediaType.AUDIO) path else Format.parentOf(path))) },
+    else ContextMenuItem(tr(MR.strings.open_containing_folder)) { app.nav.open(Screen.Browse(root, if (type == MediaType.IMAGE || type == MediaType.AUDIO) path else Format.parentOf(path))) },
     ContextMenuItem(remove, onRemove),
 )
 
@@ -186,7 +187,7 @@ internal fun FavoriteRows(app: AppState, list: List<Favorite>, store: DesktopDat
     TwoColumns(list, columns) { f ->
         val root = f.rootRef
         val open: () -> Unit = { if (f.folder) app.nav.open(Screen.Browse(root, f.path)) else scope.launch { app.openIn(root, f.path) } }
-        ContextMenuArea({ listOf(ContextMenuItem("打开", open), ContextMenuItem("取消收藏") { app.store.records.toggleFavorite(root, f.path, f.name, f.folder) }) }) {
+        ContextMenuArea({ listOf(ContextMenuItem(tr(MR.strings.open), open), ContextMenuItem(tr(MR.strings.remove_from_favorites)) { app.store.records.toggleFavorite(root, f.path, f.name, f.folder) }) }) {
             val title = if (f.folder) f.name else Format.stripExt(f.name)
             Line({
                 when (val t = f.type) {

@@ -47,6 +47,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import app.remoteplayer.desktop.win.Win32
+import app.remoteplayer.i18n.*
 import app.remoteplayer.music.lyricbar.Presets
 import app.remoteplayer.util.Format
 import kotlinx.coroutines.FlowPreview
@@ -114,7 +115,7 @@ fun DesktopLyrics(app: AppState) {
 
     Window(
         onCloseRequest = { app.store.update { it.copy(desk = it.desk.copy(enabled = false)) } },
-        state = state, title = "桌面歌词", undecorated = true, transparent = true, visible = show,
+        state = state, title = tr(MR.strings.desktop_lyrics), undecorated = true, transparent = true, visible = show,
         resizable = false, alwaysOnTop = true, focusable = false,
     ) {
         LaunchedEffect(Unit) { awt = window }
@@ -143,7 +144,7 @@ fun DesktopLyrics(app: AppState) {
                 val idx = lyrics?.takeIf { it.synced }?.indexAt(st.posMs) ?: -1
                 // 间奏的空行显示 ♪，不跳回歌名；还没到第一句或没有歌词时显示歌名
                 val cur = lyrics?.lines?.getOrNull(idx)?.text?.let { it.ifBlank { "♪" } }
-                    ?: ui.current?.let { it.file.title } ?: "桌面歌词会显示在这里"
+                    ?: ui.current?.let { it.file.title } ?: tr(MR.strings.desktop_lyrics_will_show_here)
                 val next = lyrics?.lines?.getOrNull(idx + 1)?.text.orEmpty()
                 Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                     OutlinedLine(cur, prefs.sizeSp, Color(preset.fill), Color(preset.stroke), preset.strokeDp, alpha = 1f)
@@ -153,16 +154,16 @@ fun DesktopLyrics(app: AppState) {
                 }
             }
             if (editing) {
-                Text("拖动到想要的位置，再点「完成」", Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 6.dp), color = Color.White, fontSize = 12.sp)
+                Text(tr(MR.strings.drag_to_where_you_want_it_then_click), Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 6.dp), color = Color.White, fontSize = 12.sp)
                 Row(Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
                     fun desk(f: (app.remoteplayer.desktop.storage.DeskLyricsPrefs) -> app.remoteplayer.desktop.storage.DeskLyricsPrefs) = app.store.update { it.copy(desk = f(it.desk)) }
-                    IconButton({ desk { it.copy(sizeSp = (it.sizeSp - 2).coerceAtLeast(16)) } }, Modifier.size(32.dp)) { Icon(Icons.Rounded.TextDecrease, "缩小", tint = Color.White) }
-                    IconButton({ desk { it.copy(sizeSp = (it.sizeSp + 2).coerceAtMost(64)) } }, Modifier.size(32.dp)) { Icon(Icons.Rounded.TextIncrease, "放大", tint = Color.White) }
+                    IconButton({ desk { it.copy(sizeSp = (it.sizeSp - 2).coerceAtLeast(16)) } }, Modifier.size(32.dp)) { Icon(Icons.Rounded.TextDecrease, tr(MR.strings.smaller), tint = Color.White) }
+                    IconButton({ desk { it.copy(sizeSp = (it.sizeSp + 2).coerceAtMost(64)) } }, Modifier.size(32.dp)) { Icon(Icons.Rounded.TextIncrease, tr(MR.strings.larger), tint = Color.White) }
                     IconButton({
                         val i = Presets.all.indexOfFirst { it.id == preset.id }
                         desk { it.copy(presetId = Presets.all[(i + 1) % Presets.all.size].id) }
-                    }, Modifier.size(32.dp)) { Icon(Icons.Rounded.Palette, "换配色", tint = Color.White) }
-                    TextButton({ lock() }) { Text("完成", color = Color.White) }
+                    }, Modifier.size(32.dp)) { Icon(Icons.Rounded.Palette, tr(MR.strings.change_colors), tint = Color.White) }
+                    TextButton({ lock() }) { Text(tr(MR.strings.done_3), color = Color.White) }
                 }
             }
         }

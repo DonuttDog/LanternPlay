@@ -100,6 +100,7 @@ import app.remoteplayer.desktop.ui.theme.Dimens
 import app.remoteplayer.desktop.ui.theme.LocalDark
 import app.remoteplayer.desktop.ui.theme.LocalTiming
 import app.remoteplayer.desktop.ui.theme.Motion
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.NovelLook
 import app.remoteplayer.novel.NovelPictures
 import app.remoteplayer.novel.NovelReader
@@ -114,6 +115,7 @@ import app.remoteplayer.novel.argb
 import app.remoteplayer.novel.percent
 import app.remoteplayer.novel.spotAt
 import app.remoteplayer.ui.ThinSlider
+import dev.icerock.moko.resources.StringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -123,9 +125,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 
 /** 右边的面板，同一时间只有一个。[typing] 里有输入框，按键要留给它 */
-private enum class Side(val title: String, val typing: Boolean = false) {
-    TOC("目录"), STYLE("排版和主题"), FONT("选字体", true), MORE("更多"), ENCODING("换编码"),
-    SEARCH("在书里搜索", true), REPLACE("文本替换", true), RULES("章节规则", true), PASSAGE("这一段", true)
+private enum class Side(private val titleText: StringResource, val typing: Boolean = false) {
+    TOC(MR.strings.contents), STYLE(MR.strings.layout_and_themes), FONT(MR.strings.choose_font, true), MORE(MR.strings.more), ENCODING(MR.strings.change_encoding),
+    SEARCH(MR.strings.search_in_this_book, true), REPLACE(MR.strings.text_replacement, true), RULES(MR.strings.chapter_rules, true), PASSAGE(MR.strings.this_paragraph, true);
+
+    val title get() = tr(titleText)
 }
 
 /** 跳转后「回到刚才」先写着字，过这么久缩成一个图标，不挡正文 */
@@ -160,7 +164,7 @@ fun NovelScreen(app: AppState, root: Root, path: String) {
             when (val p = reader.phase) {
                 is NovelReader.Phase.Failed -> Column {
                     TopBar(reader.title, onBack = app.nav::back)
-                    ErrorState(p.reason, "打不开这本书", onRetry = reader::retry)
+                    ErrorState(p.reason, tr(MR.strings.cant_open_this_book), onRetry = reader::retry)
                 }
                 // 第一次排版要知道版心多大，所以还在加载时阅读页就得在
                 else -> Reading(app, reader, scope, look, data.novelPages, night, paper)
@@ -210,8 +214,8 @@ private fun Reading(app: AppState, reader: NovelReader, scope: CoroutineScope, l
         val to = Spread.next(reader.pages, now, step, two)
         if (to != null) { hit = null; moved = step; reader.settled(to.left); return }
         // 前后的章节还没排好时先不动，只有真的到头才说
-        if (step > 0 && now.last.progress >= 1f) app.toast("已经是最后一页")
-        else if (step < 0 && now.left.start.paragraph == 0) app.toast("已经是第一页")
+        if (step > 0 && now.last.progress >= 1f) app.toast(tr(MR.strings.this_is_the_last_page))
+        else if (step < 0 && now.left.start.paragraph == 0) app.toast(tr(MR.strings.this_is_the_first_page))
     }
     /** 要跳走了，记下从哪走的。连着跳几次（一直点下一章）时，回到的是最开始的地方 */
     fun leaving() { if (backTo == null || turned > 1) backTo = reader.position; turned = 0; jumps++ }
@@ -226,7 +230,7 @@ private fun Reading(app: AppState, reader: NovelReader, scope: CoroutineScope, l
         leaving()
         if (reader.stepChapter(step)) return
         backTo = from.first; turned = from.second
-        app.toast(if (step > 0) "已经是最后一章" else "已经是第一章")
+        app.toast(if (step > 0) tr(MR.strings.this_is_the_last_chapter) else tr(MR.strings.this_is_the_first_chapter))
     }
     fun toggle(s: Side) { if (side == s) close() else { pressed = null; side = s } }
     fun fontBy(d: Int) = reader.setStyle(style.copy(fontSp = (style.fontSp + d).coerceIn(FONT_RANGE)))
@@ -298,13 +302,13 @@ private fun Reading(app: AppState, reader: NovelReader, scope: CoroutineScope, l
     val top: @Composable () -> Unit = {
         TopBar(reader.title, onBack = { if (full) app.nav.fullscreen = false else app.nav.back() }, subtitle = reader.page?.chapterTitle?.ifEmpty { null } ?: " ") {
             if (!ready) return@TopBar
-            TipButton(Icons.AutoMirrored.Rounded.FormatListBulleted, "目录和书签（T）") { toggle(Side.TOC) }
-            TipButton(Icons.Rounded.Search, "在书里搜索（Ctrl+F）") { toggle(Side.SEARCH) }
-            TipButton(if (marked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, if (marked) "去掉这页的书签（B）" else "给这页加书签（B）", tint = if (marked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) { mark() }
-            TipButton(Icons.Rounded.TextFields, "排版和主题（S）") { toggle(Side.STYLE) }
-            TipButton(if (night) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, if (night) "白天（N）" else "夜间（N）") { toggleNight() }
-            TipButton(Icons.Rounded.MoreHoriz, "编码、文本替换、章节规则") { toggle(Side.MORE) }
-            TipButton(if (full) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (full) "退出全屏（F）" else "全屏（F）") { app.nav.fullscreen = !app.nav.fullscreen }
+            TipButton(Icons.AutoMirrored.Rounded.FormatListBulleted, tr(MR.strings.contents_and_bookmarks_t)) { toggle(Side.TOC) }
+            TipButton(Icons.Rounded.Search, tr(MR.strings.search_in_this_book_ctrl_f)) { toggle(Side.SEARCH) }
+            TipButton(if (marked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, if (marked) tr(MR.strings.remove_the_bookmark_on_this_page_b) else tr(MR.strings.bookmark_this_page_b), tint = if (marked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) { mark() }
+            TipButton(Icons.Rounded.TextFields, tr(MR.strings.layout_and_themes_s)) { toggle(Side.STYLE) }
+            TipButton(if (night) Icons.Rounded.LightMode else Icons.Rounded.DarkMode, if (night) tr(MR.strings.day_n) else tr(MR.strings.night_n)) { toggleNight() }
+            TipButton(Icons.Rounded.MoreHoriz, tr(MR.strings.encoding_text_replacement_chapter_rules)) { toggle(Side.MORE) }
+            TipButton(if (full) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (full) tr(MR.strings.exit_full_screen_f) else tr(MR.strings.full_screen_f)) { app.nav.fullscreen = !app.nav.fullscreen }
         }
     }
     val bottom: @Composable () -> Unit = { spread?.let { s -> BottomBar(reader, s, nowPlaying.current != null, ::chapter, ::toPage) } }
@@ -427,9 +431,9 @@ private fun Reading(app: AppState, reader: NovelReader, scope: CoroutineScope, l
             ) {
                 Column(Modifier.shadow(12.dp).width(400.dp).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainer).clickable(null, null) {}) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp, end = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
-                        if (last == Side.FONT) TipButton(Icons.AutoMirrored.Rounded.ArrowBack, "回到排版") { side = Side.STYLE }
+                        if (last == Side.FONT) TipButton(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back_to_layout)) { side = Side.STYLE }
                         Text(last.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        TipButton(Icons.Rounded.Close, "收起（Esc）") { close() }
+                        TipButton(Icons.Rounded.Close, tr(MR.strings.collapse_esc)) { close() }
                     }
                     when (last) {
                         Side.TOC -> TocPanel(app, reader, onRules = { ruleSeed = null; side = Side.RULES }) { spot -> jump { reader.go(spot) } }
@@ -453,8 +457,8 @@ private fun Reading(app: AppState, reader: NovelReader, scope: CoroutineScope, l
                         .clickable { backTo?.let(reader::go); backTo = null; hit = null }.heightIn(min = 40.dp).padding(horizontal = if (backWide) 20.dp else Dimens.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.AutoMirrored.Rounded.Undo, if (backWide) null else "回到刚才看的地方", Modifier.padding(end = if (backWide) Dimens.sm else 0.dp))
-                    if (backWide) Text("回到刚才看的地方", style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.AutoMirrored.Rounded.Undo, if (backWide) null else tr(MR.strings.back_to_where_you_were_reading), Modifier.padding(end = if (backWide) Dimens.sm else 0.dp))
+                    if (backWide) Text(tr(MR.strings.back_to_where_you_were_reading), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -474,13 +478,13 @@ private fun BottomBar(reader: NovelReader, s: Spread, music: Boolean, onChapter:
             dragging?.let { "${it.roundToInt() + 1} / $pages" } ?: pageText(s.left, s.last), Modifier.widthIn(min = 88.dp),
             style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        TipButton(Icons.Rounded.KeyboardDoubleArrowLeft, "上一章（[）", enabled = reader.chapters.withIndex().any { (i, c) -> i < reader.chapter && !c.hidden }) { onChapter(-1) }
+        TipButton(Icons.Rounded.KeyboardDoubleArrowLeft, tr(MR.strings.previous_chapter_2), enabled = reader.chapters.withIndex().any { (i, c) -> i < reader.chapter && !c.hidden }) { onChapter(-1) }
         ThinSlider(
-            dragging ?: s.left.index.toFloat(), { dragging = it }, Modifier.weight(1f).semantics { contentDescription = "本章进度" },
+            dragging ?: s.left.index.toFloat(), { dragging = it }, Modifier.weight(1f).semantics { contentDescription = tr(MR.strings.position_in_this_chapter) },
             enabled = pages > 1, valueRange = 0f..(pages - 1).coerceAtLeast(1).toFloat(), onValueChangeFinished = { dragging?.let { onPage(it.roundToInt()) }; dragging = null },
             color = if (music) color else MaterialTheme.colorScheme.primary,
         )
-        TipButton(Icons.Rounded.KeyboardDoubleArrowRight, "下一章（]）", enabled = reader.chapters.withIndex().any { (i, c) -> i > reader.chapter && !c.hidden }) { onChapter(1) }
-        Text("全书 ${percent(s.last.progress)}", Modifier.padding(start = Dimens.sm), style = MaterialTheme.typography.labelLarge, color = color)
+        TipButton(Icons.Rounded.KeyboardDoubleArrowRight, tr(MR.strings.next_chapter_2), enabled = reader.chapters.withIndex().any { (i, c) -> i > reader.chapter && !c.hidden }) { onChapter(1) }
+        Text(tr(MR.strings.of_the_book, percent(s.last.progress)), Modifier.padding(start = Dimens.sm), style = MaterialTheme.typography.labelLarge, color = color)
     }
 }

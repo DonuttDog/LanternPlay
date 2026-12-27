@@ -16,6 +16,7 @@ import app.remoteplayer.desktop.ui.settings.relativeTo
 import app.remoteplayer.desktop.ui.video.PictureControl
 import app.remoteplayer.desktop.win.HotAction
 import app.remoteplayer.desktop.win.Shell
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.Format
 import app.remoteplayer.util.MediaExts
 import app.remoteplayer.util.Notice
@@ -79,7 +80,7 @@ class AppState(val nav: Navigator, private val services: Services) {
         // 新版本已经放在旁边：提醒一下关掉再开就是新版
         scope.launch(Dispatchers.IO) {
             kotlinx.coroutines.delay(3000)
-            Shell.stagedVersion()?.let { toast("播放器 $it 已准备好：关掉播放器，过一分钟再打开就是新版本") }
+            Shell.stagedVersion()?.let { toast(tr(MR.strings.player_is_ready_close_the_player_and, it)) }
         }
     }
 
@@ -109,7 +110,7 @@ class AppState(val nav: Navigator, private val services: Services) {
         if (on && !lyricsShowing && !lyricsForced && playback.isPlaying) { lyricsForced = true; return }
         lyricsForced = !on
         store.update { it.copy(desk = it.desk.copy(enabled = !on, locked = true)) }
-        if (!on && playback.current?.isVideo == true) toast("桌面歌词在放歌曲时显示")
+        if (!on && playback.current?.isVideo == true) toast(tr(MR.strings.desktop_lyrics_show_when_a_song_is))
     }
 
     /** 解锁桌面歌词来移动它，或锁回去 */
@@ -161,12 +162,12 @@ class AppState(val nav: Navigator, private val services: Services) {
 
     /** 在资源管理器里显示 */
     fun reveal(root: Root, path: String) = scope.launch {
-        runCatching { Shell.reveal(java.io.File(api.localPath(root, path))) }.onFailure { toast("找不到文件") }
+        runCatching { Shell.reveal(java.io.File(api.localPath(root, path))) }.onFailure { toast(tr(MR.strings.file_not_found_4)) }
     }
 
     /** 用系统对话框选文件来播放 */
     fun chooseAndOpen() {
-        val d = java.awt.FileDialog(null as java.awt.Frame?, "选择视频、音乐、图片或小说", java.awt.FileDialog.LOAD).apply { isMultipleMode = true; isVisible = true }
+        val d = java.awt.FileDialog(null as java.awt.Frame?, tr(MR.strings.choose_videos_music_pictures_or_books), java.awt.FileDialog.LOAD).apply { isMultipleMode = true; isVisible = true }
         openFiles(d.files.toList())
     }
 
@@ -186,13 +187,13 @@ class AppState(val nav: Navigator, private val services: Services) {
             val books = of(MediaType.BOOK)
             val subs = files.filter { MediaExts.ext(it.name) in MediaExts.playerSubs }
             when {
-                media.size > 1 -> play(External.root, media.map(::entry), null, "打开的文件", shuffle = false)
+                media.size > 1 -> play(External.root, media.map(::entry), null, tr(MR.strings.opened_files), shuffle = false)
                 media.size == 1 -> openOne(media.first())
                 images.size > 1 -> nav.open(Screen.Image(External.root, images.map(::entry), 0))
                 images.size == 1 -> openOne(images.first())
                 books.isNotEmpty() -> openOne(books.first())
-                subs.isNotEmpty() -> if (showingPicture) subs.forEach(picture::addSub) else toast("先播放视频，再把字幕拖进来")
-                else -> toast("不支持这种文件：${files.first().name}")
+                subs.isNotEmpty() -> if (showingPicture) subs.forEach(picture::addSub) else toast(tr(MR.strings.play_a_video_first_then_drop_the))
+                else -> toast(tr(MR.strings.this_kind_of_file_isnt_supported, files.first().name))
             }
         }
     }

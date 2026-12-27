@@ -2,6 +2,7 @@ package app.remoteplayer.desktop.ui.video
 
 import androidx.compose.ui.input.key.Key
 import app.remoteplayer.desktop.ui.AppState
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.Format
 import app.remoteplayer.util.Notice
 import app.remoteplayer.util.SpeedGesture
@@ -33,40 +34,41 @@ class PictureControl(private val app: AppState) {
     // ---------- 字幕 ----------
     /** 点了提示上的按钮 */
     fun act(n: Notice) { if (_osd.value !== n) return; osdJob?.cancel(); _osd.value = null; n.onAction() }
-    fun addSub(f: java.io.File) { pb.addSub(f.absolutePath); flash("已加载字幕 ${f.name}") }
+    fun addSub(f: java.io.File) { pb.addSub(f.absolutePath); flash(tr(MR.strings.subtitles_loaded, f.name)) }
 
     fun chooseSub() {
         val dir = pb.currentFile?.parent
-        val d = java.awt.FileDialog(null as java.awt.Frame?, "选择字幕文件", java.awt.FileDialog.LOAD).apply { directory = dir; file = "*.srt;*.ass;*.ssa;*.vtt;*.sub;*.sup"; isVisible = true }
+        val d = java.awt.FileDialog(null as java.awt.Frame?, tr(MR.strings.choose_a_subtitle_file), java.awt.FileDialog.LOAD).apply { directory = dir; file = "*.srt;*.ass;*.ssa;*.vtt;*.sub;*.sup"; isVisible = true }
         d.files.forEach(::addSub)
     }
 
     fun subScaleBy(x: Float) {
         app.store.update { it.copy(subScale = (it.subScale + x).coerceIn(0.5f, 3f)) }
-        pb.applySubStyle(); flash("字幕大小 ${(app.store.data.value.subScale * 100).roundToInt()}%")
+        pb.applySubStyle(); flash(tr(MR.strings.subtitle_size, (app.store.data.value.subScale * 100).roundToInt()))
     }
 
     fun subPosBy(x: Int) {
         app.store.update { it.copy(subPos = (it.subPos + x).coerceIn(50, 100)) }
-        pb.applySubStyle(); flash("字幕位置 ${app.store.data.value.subPos}%")
+        pb.applySubStyle(); flash(tr(MR.strings.subtitle_position, app.store.data.value.subPos))
     }
 
     // ---------- 控制（界面与快捷键共用） ----------
     fun seekBy(ms: Long) {
         pb.seekBy(ms)
         val to = (st.posMs + ms).coerceIn(0, st.durMs.coerceAtLeast(0))
-        flash("${if (ms > 0) "快进" else "后退"} ${kotlin.math.abs(ms) / 1000} 秒   ${Format.time(to)} / ${Format.time(st.durMs)}")
+        val n = (kotlin.math.abs(ms) / 1000).toInt()
+        flash((if (ms > 0) trn(MR.plurals.forward_seconds_2, n, n) else trn(MR.plurals.back_seconds, n, n)) + "   ${Format.time(to)} / ${Format.time(st.durMs)}")
     }
     fun volumeBy(d: Int) { pb.setVolume(app.store.data.value.volume + d); showVolume() }
     fun toggleMute() { pb.toggleMute(); showVolume() }
-    private fun showVolume() = app.store.data.value.volume.let { flash(if (it == 0) "静音" else "音量 $it%") }
-    fun setSpeed(s: Double) { gesture.reset(); pb.setSpeed(s); flash("倍速 ${SpeedGesture.label(s.toFloat())}") }
+    private fun showVolume() = app.store.data.value.volume.let { flash(if (it == 0) tr(MR.strings.mute) else tr(MR.strings.volume_2, it)) }
+    fun setSpeed(s: Double) { gesture.reset(); pb.setSpeed(s); flash(tr(MR.strings.speed_2, SpeedGesture.label(s.toFloat()))) }
     fun subDelayBy(ms: Long) {
         val d = st.subDelayMs + ms
         pb.setSubDelay(d)
-        flash("字幕延迟 ${if (d > 0) "+" else ""}${"%.1f".format(d / 1000.0)} 秒")
+        flash(tr(MR.strings.subtitle_delay_s, "%+.1f".format(d / 1000.0)))
     }
-    fun resetSubDelay() { pb.setSubDelay(0); flash("字幕延迟已归零") }
+    fun resetSubDelay() { pb.setSubDelay(0); flash(tr(MR.strings.subtitle_delay_reset)) }
 
     // ---------- 按住倍速 ----------
     // 键盘 →：点一下快进 5 秒；按住超过 0.35 秒变 2× 播放，松开恢复。←：只在按下时后退一次，按住不连跳。
@@ -137,14 +139,14 @@ class PictureControl(private val app: AppState) {
             delay(550)
             val st = gesture.begin()
             // 操作提示只在前几次显示，之后只显示倍速，少挡画面
-            startBoost(st.speed, if (hintsLeft-- > 0) "左右拖换档 · 上拖锁定" else "")
+            startBoost(st.speed, if (hintsLeft-- > 0) tr(MR.strings.drag_sideways_to_change_drag_up_to_lock) else "")
         }
     }
 
     fun mouseDrag(dx: Float, dy: Float) {
         if (!gesture.active) return
         val st = gesture.move(dx, dy)
-        if (st.changed) startBoost(st.speed, if (st.lockArmed) "松手锁定" else "")
+        if (st.changed) startBoost(st.speed, if (st.lockArmed) tr(MR.strings.release_to_keep_this_speed_2) else "")
     }
 
     /** 鼠标松开；返回 true 表示这次是按住倍速（不要再当作单击处理） */
@@ -153,7 +155,7 @@ class PictureControl(private val app: AppState) {
         if (!gesture.active) return false
         val keep = gesture.end().toDouble()
         endBoost(if (gesture.locked) keep else speedBeforeBoost)
-        if (gesture.locked) app.toast("已锁定 ${SpeedGesture.label(keep.toFloat())} 播放（倍速菜单可恢复）")
+        if (gesture.locked) app.toast(tr(MR.strings.playing_at_from_now_on_change_it_in_the, SpeedGesture.label(keep.toFloat())))
         return true
     }
 }

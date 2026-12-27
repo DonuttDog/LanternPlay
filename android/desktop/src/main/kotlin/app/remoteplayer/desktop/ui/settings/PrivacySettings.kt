@@ -1,5 +1,6 @@
 package app.remoteplayer.desktop.ui.settings
 
+import app.remoteplayer.desktop.win.shownHotkey
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,7 +65,7 @@ import app.remoteplayer.util.Format
 class PrivacyToggle internal constructor(private val app: AppState, private val ask: (id: String, name: String, path: String) -> Unit) {
     fun toggle(id: String, name: String, path: String, on: Boolean) {
         if (on) ask(id, name, path)
-        else app.requireUnlock { app.privateActions.setNormal(id); app.toast("「$name」不再是私密库") }
+        else app.requireUnlock { app.privateActions.setNormal(id); app.toast(tr(MR.strings.is_no_longer_private, name)) }
     }
 }
 
@@ -79,7 +80,7 @@ fun rememberPrivacyToggle(app: AppState): PrivacyToggle {
         else MakePrivateDialog(name, { pending = null }) { clear ->
             app.privateActions.setPrivate(id, path, clear)
             app.requireUnlock {} // 刚设置过密码时已经是解锁状态
-            app.toast("已设为私密。首页右上角可以随时锁上")
+            app.toast(tr(MR.strings.made_private_you_can_lock_it_at_any))
         }
     }
     return t
@@ -89,15 +90,10 @@ fun rememberPrivacyToggle(app: AppState): PrivacyToggle {
 private fun MakePrivateDialog(name: String, onDismiss: () -> Unit, onOk: (clear: Boolean) -> Unit) {
     var clear by remember { mutableStateOf(false) }
     AppDialog(
-    onDismiss, title = { Text("把「$name」设为私密？") },
+    onDismiss, title = { Text(tr(MR.strings.make_private_3, name)) },
     text = { Column {
         Text(
-            "设为私密后：\n" +
-                "· 锁着时首页和设置里都不显示这个库，打开要输入密码\n" +
-                "· 只在这台电脑上记进度（在库里面接着看），不进首页的最近列表，也不同步给手机\n" +
-                "· 不显示桌面歌词，托盘图标不显示歌名；截屏、录屏和屏幕共享拍不到播放器窗口\n" +
-                "· 这些都可以在「设置 → 隐私与私密库」里调整\n" +
-                "· 只在播放器里隐藏：会用资源管理器的人仍然能找到这个文件夹",
+            tr(MR.strings.once_its_private_n_while_locked_home),
         )
         // 清掉就找不回来了：要自己勾，不跟「确定」放在一起
         Row(
@@ -106,13 +102,13 @@ private fun MakePrivateDialog(name: String, onDismiss: () -> Unit, onOk: (clear:
         ) {
             Checkbox(clear, null, Modifier.padding(end = Dimens.sm))
             Column {
-                Text("同时清除这个库已有的记录", style = MaterialTheme.typography.bodyMedium)
-                Text("最近看过和看到哪，不能恢复。收藏、书签留着", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(MR.strings.also_clear_this_librarys_existing), style = MaterialTheme.typography.bodyMedium)
+                Text(tr(MR.strings.recent_items_and_progress_this_cant_be), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     } },
-    confirmButton = { TextButton({ onDismiss(); onOk(clear) }) { Text("设为私密") } },
-    dismissButton = { QuietText(onDismiss) { Text("取消") } },
+    confirmButton = { TextButton({ onDismiss(); onOk(clear) }) { Text(tr(MR.strings.make_private_2)) } },
+    dismissButton = { QuietText(onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }
 
@@ -131,28 +127,28 @@ fun PrivacyPage(app: AppState, s: AdminState?, toggle: PrivacyToggle, go: (Setti
     /** 放开限制、看私密库名字之类要先解锁；收紧随时可以 */
     fun guarded(f: () -> Unit) { if (!hasPin || unlocked) f() else app.requireUnlock(f) }
 
-    PageTitle("隐私与私密库")
-    Note("私密库在这台电脑上要输入密码才看得到，和手机上的私密设置互不相干。")
+    PageTitle(tr(MR.strings.privacy_and_private_libraries))
+    Note(tr(MR.strings.private_libraries_on_this_pc_need_a_pin))
 
-    if (!concealed) SettingsGroup("私密媒体库") {
+    if (!concealed) SettingsGroup(tr(MR.strings.private_libraries_2)) {
         if (!hasPin) {
-            SettingsCard(Icons.Rounded.Lock, "还没有设置密码", "设好密码后，就能在下面、媒体库的设置里或首页库卡片的右键菜单里把库设为私密") {
-                Button({ dialog = "pin" }) { Text("设置密码") }
+            SettingsCard(Icons.Rounded.Lock, tr(MR.strings.no_pin_set_yet), tr(MR.strings.once_you_set_a_pin_you_can_make)) {
+                Button({ dialog = "pin" }) { Text(tr(MR.strings.set_a_pin)) }
             }
         } else {
             val names = s?.libraries?.filter { priv.isPrivateLibrary(it.id) }?.map { it.name }.orEmpty()
             SettingsCard(
                 if (unlocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
                 when {
-                    priv.count == 0 -> "还没有私密库"
-                    unlocked && names.isNotEmpty() -> "私密库：" + names.joinToString("、")
-                    else -> "${priv.count} 个私密库（解锁后显示名称）"
+                    priv.count == 0 -> tr(MR.strings.no_private_libraries_yet)
+                    unlocked && names.isNotEmpty() -> tr(MR.strings.private_libraries_3, names.joined())
+                    else -> trn(MR.plurals.private_libraries_names_show_once, priv.count, priv.count)
                 },
-                if (unlocked) "已解锁" else "已锁上",
+                if (unlocked) tr(MR.strings.unlocked) else tr(MR.strings.locked),
             ) {
-                if (unlocked) QuietButton(app::lockPrivate) { Text("立即锁上") } else Button({ app.requireUnlock {} }) { Text("解锁") }
+                if (unlocked) QuietButton(app::lockPrivate) { Text(tr(MR.strings.lock_now)) } else Button({ app.requireUnlock {} }) { Text(tr(MR.strings.unlock)) }
             }
-            SettingsCard(Icons.Rounded.LockClock, "自动锁上", "正在放私密库里的音乐时，等放完或暂停后再锁") {
+            SettingsCard(Icons.Rounded.LockClock, tr(MR.strings.lock_automatically), tr(MR.strings.if_music_from_a_private_library_is)) {
                 ChoiceButton(LOCK_DELAYS, lockDelay.takeIf { it in LOCK_DELAYS } ?: 60, ::lockDelayTitle) { sec ->
                     // 改得更久（或从不）算放宽，要先解锁
                     val looser = sec < 0 || (lockDelay >= 0 && sec > lockDelay)
@@ -161,99 +157,99 @@ fun PrivacyPage(app: AppState, s: AdminState?, toggle: PrivacyToggle, go: (Setti
             }
             val k = app.hotkey(HotAction.PANIC)
             SettingsCard(
-                Icons.Rounded.Keyboard, "老板键",
-                if (k.isEmpty()) "还没有设置。设好后在任何程序里按下：暂停播放、锁上私密库并把播放器收到后台" else "在任何程序里按 $k：暂停播放、锁上私密库并把播放器收到后台",
+                Icons.Rounded.Keyboard, tr(MR.strings.boss_key),
+                if (k.isEmpty()) tr(MR.strings.not_set_yet_once_set_pressing_it_in_any) else tr(MR.strings.press_in_any_program_to_pause_playback, shownHotkey(k)),
             ) {
-                QuietButton({ recording = true }) { Text(k.ifEmpty { "设置" }) }
-                if (k.isNotEmpty()) QuietText({ app.store.update { it.copy(hotkeys = it.hotkeys + (HotAction.PANIC.id to "")) } }) { Text("清除") }
+                QuietButton({ recording = true }) { Text(shownHotkey(k).ifEmpty { tr(MR.strings.settings) }) }
+                if (k.isNotEmpty()) QuietText({ app.store.update { it.copy(hotkeys = it.hotkeys + (HotAction.PANIC.id to "")) } }) { Text(tr(MR.strings.clear)) }
             }
             SwitchCard(
-                Icons.Rounded.VisibilityOff, "藏起私密库",
-                "锁着时首页和设置里都不提私密库，长按首页左上角的「留灯」才能解锁",
+                Icons.Rounded.VisibilityOff, tr(MR.strings.hide_private_libraries),
+                tr(MR.strings.while_locked_home_and_the_settings),
                 priv.hideEntry,
             ) { on -> if (on) dialog = "hide" else app.privacy.setHideEntry(false) }
-            SettingsCard(Icons.Rounded.Password, "修改密码", null, onClick = { dialog = "change" })
-            SettingsCard(Icons.Rounded.NoEncryption, "关闭私密功能", "所有私密库恢复成普通媒体库，删除密码", danger = true, onClick = { dialog = "off" })
+            SettingsCard(Icons.Rounded.Password, tr(MR.strings.change_pin), null, onClick = { dialog = "change" })
+            SettingsCard(Icons.Rounded.NoEncryption, tr(MR.strings.turn_off_private_libraries), tr(MR.strings.makes_all_private_libraries_normal_and), danger = true, onClick = { dialog = "off" })
         }
     }
 
-    if (s != null && s.libraries.isNotEmpty() && (unlocked || !hasPin)) SettingsGroup("哪些库是私密的") {
+    if (s != null && s.libraries.isNotEmpty() && (unlocked || !hasPin)) SettingsGroup(tr(MR.strings.which_libraries_are_private)) {
         s.libraries.forEach { lib ->
             SwitchCard(iconOf(lib), lib.name, Format.counts(lib, books = true).ifEmpty { null }, priv.isPrivateLibrary(lib.id)) { on -> toggle.toggle(lib.id, lib.name, lib.path, on) }
         }
-    } else if (hasPin && !unlocked && priv.count > 0 && !concealed) SettingsGroup("哪些库是私密的") {
-        SettingsCard(Icons.Rounded.Lock, "解锁后可以修改", null) { Button({ app.requireUnlock {} }) { Text("解锁") } }
+    } else if (hasPin && !unlocked && priv.count > 0 && !concealed) SettingsGroup(tr(MR.strings.which_libraries_are_private)) {
+        SettingsCard(Icons.Rounded.Lock, tr(MR.strings.unlock_to_change_this), null) { Button({ app.requireUnlock {} }) { Text(tr(MR.strings.unlock)) } }
     }
 
-    if (hasPin && !concealed) SettingsGroup("私密库里允许", "除了「记住进度」默认都关着。打开要先解锁") {
+    if (hasPin && !concealed) SettingsGroup(tr(MR.strings.allowed_in_private_libraries), tr(MR.strings.everything_except_remember_progress_is)) {
         fun set(a: PrivateAllow, on: Boolean) { if (on) guarded { app.privateActions.setAllowed(a, true) } else app.privateActions.setAllowed(a, false) }
         SwitchCard(
-            Icons.Rounded.Bookmark, "记住进度",
-            "视频、漫画和小说从上次的位置接着看。只存在这台电脑上，不进首页，不同步给手机",
+            Icons.Rounded.Bookmark, tr(MR.strings.remember_progress),
+            tr(MR.strings.continue_videos_comics_and_books_where),
             priv.allows(PrivateAllow.PROGRESS),
         ) { on -> if (on) set(PrivateAllow.PROGRESS, true) else dialog = "progressOff" }
         SwitchCard(
-            Icons.Rounded.History, "最近看过、听过的列表",
-            "显示在解锁后的私密库页面，不会出现在播放器首页。关闭时清除已有的列表",
+            Icons.Rounded.History, tr(MR.strings.list_of_recently_played_items),
+            tr(MR.strings.shown_on_the_unlocked_private_page),
             priv.allows(PrivateAllow.HISTORY),
         ) { set(PrivateAllow.HISTORY, it) }
-        SwitchCard(Icons.Rounded.Image, "私密库页面显示缩略图和封面", "关闭时只显示文件名", priv.allows(PrivateAllow.RECENT_THUMBS)) { set(PrivateAllow.RECENT_THUMBS, it) }
-        SwitchCard(Icons.Rounded.Lyrics, "桌面歌词", "放私密库的歌时也显示桌面歌词（要先打开桌面歌词）", priv.allows(PrivateAllow.DESKTOP_LYRICS)) { set(PrivateAllow.DESKTOP_LYRICS, it) }
-        SwitchCard(Icons.Rounded.Notifications, "托盘图标显示歌名", "关闭时托盘的提示和右键菜单里显示「私密内容」", priv.allows(PrivateAllow.MEDIA_INFO)) { set(PrivateAllow.MEDIA_INFO, it) }
+        SwitchCard(Icons.Rounded.Image, tr(MR.strings.thumbnails_and_covers_on_the_private_2), tr(MR.strings.only_file_names_are_shown_when_off), priv.allows(PrivateAllow.RECENT_THUMBS)) { set(PrivateAllow.RECENT_THUMBS, it) }
+        SwitchCard(Icons.Rounded.Lyrics, tr(MR.strings.desktop_lyrics), tr(MR.strings.also_shows_desktop_lyrics_for_songs_in), priv.allows(PrivateAllow.DESKTOP_LYRICS)) { set(PrivateAllow.DESKTOP_LYRICS, it) }
+        SwitchCard(Icons.Rounded.Notifications, tr(MR.strings.titles_on_the_tray_icon), tr(MR.strings.when_off_the_tray_tooltip_and_menu_show), priv.allows(PrivateAllow.MEDIA_INFO)) { set(PrivateAllow.MEDIA_INFO, it) }
         SwitchCard(
-            Icons.Rounded.Screenshot, "截屏、录屏和屏幕共享",
-            "关闭时，显示着私密内容的播放器窗口不会出现在截图、录屏和会议共享屏幕里（Windows 10 2004 及以上）",
+            Icons.Rounded.Screenshot, tr(MR.strings.screenshots_recordings_and_screen),
+            tr(MR.strings.when_off_a_player_window_showing),
             priv.allows(PrivateAllow.CAPTURE),
         ) { set(PrivateAllow.CAPTURE, it) }
     }
 
-    SettingsGroup("播放记录", "对所有库生效") {
-        SwitchCard(Icons.Rounded.OndemandVideo, "记录最近看过和进度", "关掉后视频每次都从头放，也不和手机互相同步进度；小说和图片也不记看到哪", !data.noVideoHistory) { on -> app.store.update { it.copy(noVideoHistory = !on) } }
-        SwitchCard(Icons.Rounded.MusicNote, "记录最近听过", "关掉后长音频听到哪也不记", !data.noMusicHistory) { on -> app.store.update { it.copy(noMusicHistory = !on) } }
+    SettingsGroup(tr(MR.strings.history), tr(MR.strings.applies_to_all_libraries)) {
+        SwitchCard(Icons.Rounded.OndemandVideo, tr(MR.strings.record_recently_watched_and_progress), tr(MR.strings.when_off_videos_always_start_from_the), !data.noVideoHistory) { on -> app.store.update { it.copy(noVideoHistory = !on) } }
+        SwitchCard(Icons.Rounded.MusicNote, tr(MR.strings.record_recently_listened), tr(MR.strings.when_off_your_place_in_long_audio_isnt), !data.noMusicHistory) { on -> app.store.update { it.copy(noMusicHistory = !on) } }
     }
-    SettingsGroup("清除记录", "进度会和手机同步；这里清除只影响这台电脑") {
-        SettingsCard(Icons.Rounded.History, "清除最近看过", null, onClick = { dialog = "clearVideo" })
-        SettingsCard(Icons.Rounded.MusicNote, "清除最近听过", null, onClick = { dialog = "clearMusic" })
-        SettingsCard(Icons.Rounded.Bookmark, "清除这台电脑上的视频进度和「看过」标记", "和手机同步过的进度还存在服务里，打开时仍会接着放", onClick = { dialog = "clearPos" })
-        SettingsCard(Icons.AutoMirrored.Rounded.MenuBook, "清除小说和图片看到哪", "首页「继续」里的也会没有；书签和每本书的设置留着", onClick = { dialog = "clearRead" })
-        SettingsCard(Icons.Rounded.DeleteSweep, "全部清除", "这台电脑上的最近看过、听过、进度、看书的位置和「看过」标记。设置、媒体库和文件不受影响", danger = true, onClick = { dialog = "clearAll" })
+    SettingsGroup(tr(MR.strings.clear_history_2), tr(MR.strings.progress_syncs_with_phones_clearing)) {
+        SettingsCard(Icons.Rounded.History, tr(MR.strings.clear_recently_watched), null, onClick = { dialog = "clearVideo" })
+        SettingsCard(Icons.Rounded.MusicNote, tr(MR.strings.clear_recently_listened), null, onClick = { dialog = "clearMusic" })
+        SettingsCard(Icons.Rounded.Bookmark, tr(MR.strings.clear_video_progress_and_watched_marks), tr(MR.strings.progress_already_synced_with_phones), onClick = { dialog = "clearPos" })
+        SettingsCard(Icons.AutoMirrored.Rounded.MenuBook, tr(MR.strings.clear_your_place_in_books_and_pictures), tr(MR.strings.these_are_also_removed_from_continue_on), onClick = { dialog = "clearRead" })
+        SettingsCard(Icons.Rounded.DeleteSweep, tr(MR.strings.clear_everything), tr(MR.strings.recent_items_progress_reading_positions), danger = true, onClick = { dialog = "clearAll" })
     }
 
     if (recording) RecordDialog(HotAction.PANIC, { recording = false }) { c -> app.store.update { it.copy(hotkeys = it.hotkeys + (HotAction.PANIC.id to c.toString())) } }
     when (dialog) {
         "progressOff" -> AppDialog(
-            { dialog = null }, title = { Text("不再记住进度") },
-            text = { Text("私密库里已经记下的（视频放到哪、漫画和小说看到哪）要不要清掉？清掉不能恢复；留着的话，以后重新打开这个开关还能接着看。") },
+            { dialog = null }, title = { Text(tr(MR.strings.stop_remembering_progress)) },
+            text = { Text(tr(MR.strings.clear_whats_already_remembered_in)) },
             confirmButton = {
                 Row {
-                    TextButton({ dialog = null; app.privateActions.setAllowed(PrivateAllow.PROGRESS, false, clearProgress = true); app.toast("以后不记了，已有的也清掉了") }) { Text("清掉已有的", color = MaterialTheme.colorScheme.error) }
-                    TextButton({ dialog = null; app.privateActions.setAllowed(PrivateAllow.PROGRESS, false); app.toast("以后不记了，已有的留着") }) { Text("只是不再记") }
+                    TextButton({ dialog = null; app.privateActions.setAllowed(PrivateAllow.PROGRESS, false, clearProgress = true); app.toast(tr(MR.strings.nothing_new_will_be_remembered_and_what)) }) { Text(tr(MR.strings.clear_it_too), color = MaterialTheme.colorScheme.error) }
+                    TextButton({ dialog = null; app.privateActions.setAllowed(PrivateAllow.PROGRESS, false); app.toast(tr(MR.strings.nothing_new_will_be_remembered_whats)) }) { Text(tr(MR.strings.just_stop_remembering)) }
                 }
             },
-            dismissButton = { QuietText({ dialog = null }) { Text("取消") } },
+            dismissButton = { QuietText({ dialog = null }) { Text(tr(MR.strings.cancel)) } },
         )
-        "pin" -> SetPinDialog(app, { dialog = null }) { app.toast("密码已设置，现在可以把库设为私密了") }
+        "pin" -> SetPinDialog(app, { dialog = null }) { app.toast(tr(MR.strings.pin_set_you_can_now_make_libraries)) }
         "hide" -> Confirm(
-            "藏起私密库？",
-            "锁着时：首页不再显示「私密媒体库」，设置里也不提私密库，看起来像没有用这个功能。\n\n" +
-                "要打开时：在首页长按左上角的「留灯」，再输入密码。\n\n请记住这个方法（项目的使用教程里也写着）。",
-            "藏起来", { dialog = null },
-        ) { app.privacy.setHideEntry(true); app.toast("已藏起，锁上后首页和设置里就看不到了") }
-        "change" -> UnlockDialog(app, "输入现在的密码", { if (dialog == "change") dialog = null }) { dialog = "newPin" }
-        "newPin" -> SetPinDialog(app, { dialog = null }) { app.toast("密码已修改") }
-        "off" -> UnlockDialog(app, "输入密码以关闭私密功能", { if (dialog == "off") dialog = null }) { dialog = "offConfirm" }
-        "offConfirm" -> Confirm("关闭私密功能？", "所有私密库会恢复成普通媒体库，直接显示在首页；密码会被删除。", "关闭", { dialog = null }) {
-            app.privateActions.turnOff(); app.toast("私密功能已关闭")
+            tr(MR.strings.hide_private_libraries_2),
+            tr(MR.strings.while_locked_home_no_longer_shows) + "\n\n" +
+                tr(MR.strings.to_open_them_press_and_hold_app_at_the_2) + "\n\n" + tr(MR.strings.please_remember_this_its_also_in_the),
+            tr(MR.strings.hide), { dialog = null },
+        ) { app.privacy.setHideEntry(true); app.toast(tr(MR.strings.hidden_once_locked_home_and_the)) }
+        "change" -> UnlockDialog(app, tr(MR.strings.enter_your_current_pin), { if (dialog == "change") dialog = null }) { dialog = "newPin" }
+        "newPin" -> SetPinDialog(app, { dialog = null }) { app.toast(tr(MR.strings.pin_changed)) }
+        "off" -> UnlockDialog(app, tr(MR.strings.enter_your_pin_to_turn_off_private), { if (dialog == "off") dialog = null }) { dialog = "offConfirm" }
+        "offConfirm" -> Confirm(tr(MR.strings.turn_off_private_libraries_2), tr(MR.strings.all_private_libraries_become_normal_and_2), tr(MR.strings.turn_off), { dialog = null }) {
+            app.privateActions.turnOff(); app.toast(tr(MR.strings.private_libraries_turned_off))
         }
-        "clearVideo" -> Confirm("清除最近看过？", "只清除列表，进度不受影响。", "清除", { dialog = null }) { app.store.records.clearRecents(music = false); app.toast("已清除") }
-        "clearMusic" -> Confirm("清除最近听过？", "长音频听到哪也一起清掉，下次从头放。", "清除", { dialog = null }) { app.store.records.clearRecents(music = true); app.toast("已清除") }
-        "clearPos" -> Confirm("清除这台电脑上的视频进度？", "「看过」的标记也会去掉。和手机同步过的进度存在服务里，不受影响，打开那些视频时仍会接着放。", "清除", { dialog = null }) { app.store.records.clearPositions(); app.toast("已清除") }
-        "clearRead" -> Confirm("清除小说和图片看到哪？", "打开时会从头开始看。书签、编码和章节规则这些留着。", "清除", { dialog = null }) { app.store.records.clearReading(); app.toast("已清除") }
-        "clearAll" -> Confirm("全部清除？", "这台电脑上的最近看过、最近听过、视频进度、小说和图片看到的位置、「看过」标记都会清掉，不能恢复。" +
+        "clearVideo" -> Confirm(tr(MR.strings.clear_recently_watched_2), tr(MR.strings.only_the_list_is_cleared_progress_isnt), tr(MR.strings.clear), { dialog = null }) { app.store.records.clearRecents(music = false); app.toast(tr(MR.strings.cleared)) }
+        "clearMusic" -> Confirm(tr(MR.strings.clear_recently_listened_2), tr(MR.strings.your_place_in_long_audio_is_cleared_too), tr(MR.strings.clear), { dialog = null }) { app.store.records.clearRecents(music = true); app.toast(tr(MR.strings.cleared)) }
+        "clearPos" -> Confirm(tr(MR.strings.clear_video_progress_on_this_pc), tr(MR.strings.watched_marks_are_removed_too_progress), tr(MR.strings.clear), { dialog = null }) { app.store.records.clearPositions(); app.toast(tr(MR.strings.cleared)) }
+        "clearRead" -> Confirm(tr(MR.strings.clear_your_place_in_books_and_pictures_2), tr(MR.strings.they_will_open_from_the_beginning), tr(MR.strings.clear), { dialog = null }) { app.store.records.clearReading(); app.toast(tr(MR.strings.cleared)) }
+        "clearAll" -> Confirm(tr(MR.strings.clear_everything_2), tr(MR.strings.recent_items_video_progress_your_place) +
             // 藏起了私密库又锁着时，这里也不提它
-            (if (priv.count > 0 && !concealed) "\n\n私密库的也一起清：看过什么、看到哪。只想清普通库的，用上面几项。" else "") +
-            "\n\n书签、收藏、设置、媒体库和文件不受影响。", "全部清除", { dialog = null }) {
-            app.store.records.clearAllHistory(); app.toast("播放记录已全部清除")
+            (if (priv.count > 0 && !concealed) "\n\n" + tr(MR.strings.private_libraries_are_cleared_too_what_3) else "") +
+            "\n\n" + tr(MR.strings.bookmarks_favorites_settings_libraries), tr(MR.strings.clear_everything), { dialog = null }) {
+            app.store.records.clearAllHistory(); app.toast(tr(MR.strings.all_playback_history_cleared))
         }
     }
 }

@@ -11,6 +11,7 @@ import app.remoteplayer.desktop.ui.components.dialogs
 import app.remoteplayer.data.PrivateAllow
 import app.remoteplayer.desktop.ui.components.ShortcutsDialog
 import app.remoteplayer.desktop.ui.components.hotkey
+import app.remoteplayer.i18n.*
 import java.io.File
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
@@ -122,7 +123,7 @@ fun main(args: Array<String>) {
         val lockDelay by app.privacy.lockDelaySec.collectAsState()
         // 私密的歌：托盘里默认只写「私密内容」
         val song = playing.current?.let { c ->
-            if (priv.blocks(c.root.key, c.file.path, PrivateAllow.MEDIA_INFO)) "私密内容" else c.file.title
+            if (priv.blocks(c.root.key, c.file.path, PrivateAllow.MEDIA_INFO)) tr(MR.strings.private_content) else c.file.title
         }
         fun toBackground() {
             app.nav.windowVisible = false
@@ -130,7 +131,7 @@ fun main(args: Array<String>) {
             if (!data.backgroundHintShown) {
                 app.store.update { it.copy(backgroundHintShown = true) }
                 tray.show(true)
-                tray.notify("留灯还在后台运行", "点击任务栏右下角的留灯图标可以回到播放器，右键可以切歌或退出。")
+                tray.notify(tr(MR.strings.app_is_still_running_in_the_background), tr(MR.strings.click_the_app_icon_at_the_bottom_right))
             }
         }
 
@@ -145,7 +146,7 @@ fun main(args: Array<String>) {
             },
             visible = app.nav.windowVisible,
             state = winState,
-            title = "留灯",
+            title = tr(MR.strings.app),
             icon = icon,
             alwaysOnTop = app.nav.mini,
             // 有对话框时按键只给对话框：Esc 关闭，其余给输入框，不触发播放快捷键

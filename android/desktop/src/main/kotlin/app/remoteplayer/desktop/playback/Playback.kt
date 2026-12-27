@@ -10,6 +10,7 @@ import app.remoteplayer.desktop.util.Log
 import app.remoteplayer.data.PrivateAllow
 import app.remoteplayer.desktop.storage.DesktopStore
 import app.remoteplayer.desktop.net.LocalApi
+import app.remoteplayer.i18n.*
 import app.remoteplayer.playback.SavedItem
 import app.remoteplayer.desktop.mpv.MpvEvent
 import app.remoteplayer.desktop.mpv.MpvPlayer
@@ -51,6 +52,9 @@ data class PlaybackUi(
     /** 视频放不了时的原因，显示在画面位置 */
     val error: String? = null,
 ) {
+    /** 界面上写的队列名字；混在一起时存的是标记，换成当前语言 */
+    val queueName: String get() = if (folderName == MIXED_QUEUE) tr(MR.strings.queue) else folderName
+
     val current: QueueItem? get() = queue.current
 }
 
@@ -121,11 +125,11 @@ class Playback(
                 sleepJob = scope.launch {
                     delay(t.atMs - System.currentTimeMillis())
                     _sleep.value = null
-                    if (isPlaying) { pause(); say("睡眠定时到了，已暂停") }
+                    if (isPlaying) { pause(); say(tr(MR.strings.paused_by_the_sleep_timer)) }
                 }
             }
         }
-        say(when (minutes) { null -> "已取消睡眠定时"; 0 -> "放完这个就停"; else -> "$minutes 分钟后停止播放" })
+        say(when (minutes) { null -> tr(MR.strings.sleep_timer_canceled); 0 -> tr(MR.strings.will_stop_after_this_one); else -> trn(MR.plurals.will_stop_in_minutes, minutes, minutes) })
     }
 
     val current: QueueItem? get() = _ui.value.current
@@ -169,7 +173,7 @@ class Playback(
         _ui.update { it.copy(queue = q, folderName = folderName) }
         begin(quiet = before != null)
         saveQueue()
-        if (before != null) _messages.tryEmit(undo("已换成新列表", before) { bringBack(before) })
+        if (before != null) _messages.tryEmit(undo(tr(MR.strings.switched_to_a_new_list), before) { bringBack(before) })
     }
 
     private fun snapshot() = QueueSnapshot(_ui.value.queue, _ui.value.folderName, _state.value.posMs, _state.value.durMs, isPlaying)
@@ -185,7 +189,7 @@ class Playback(
      */
     private fun undo(text: String, before: QueueSnapshot, back: () -> Unit): Notice {
         val at = locks; val removed = removals
-        return Notice.undo(text) { if (removals == removed && (locks == at || before.queue.items.all(::recordable))) back() else say("已经不能撤销了") }
+        return Notice.undo(text) { if (removals == removed && (locks == at || before.queue.items.all(::recordable))) back() else say(tr(MR.strings.this_cant_be_undone_anymore)) }
     }
 
     /** 回到 [s] 那时候：原来在放就从原来的位置接着放，停着的还停着 */
@@ -213,12 +217,12 @@ class Playback(
             val pos = fromMs ?: if (item.isVideo) resumePosition(item) else store.records.listening(item.root, item.file.path)?.positionMs ?: 0L
             val abs = runCatching { api.localPath(item.root, item.file.path) }.getOrElse {
                 if (it is CancellationException) throw it // 又点了别的（或双击又点了一次）：不是这个文件的错，别跳到下一个
-                onFailed("找不到文件：${it.message}"); return@launch
+                onFailed(tr(MR.strings.file_not_found_3, it.message)); return@launch
             }
             target = Target(item, abs, pos)
             if (fromMs == null && pos > 0 && !quiet) {
-                if (item.isVideo) say("从 ${Format.time(pos)} 继续播放")
-                else _messages.tryEmit(Notice("从 ${Format.time(pos)} 接着放", "从头放") { if (current?.uid == item.uid) seekTo(0) })
+                if (item.isVideo) say(tr(MR.strings.continuing_from, Format.time(pos)))
+                else _messages.tryEmit(Notice(tr(MR.strings.playing_from, Format.time(pos)), tr(MR.strings.start_over)) { if (current?.uid == item.uid) seekTo(0) })
             }
             open()
         }
@@ -241,7 +245,7 @@ class Playback(
         // 私密内容：系统媒体控件（音量浮窗、锁屏）不显示标题、歌手和封面，除非隐私设置里放开了
         val hide = store.privacy.now.blocks(t.item.root.key, t.item.file.path, PrivateAllow.MEDIA_INFO)
         out.setProp("media-controls", if (hide) "no" else "yes")
-        out.setProp("force-media-title", if (hide) "私密内容" else t.item.file.title)
+        out.setProp("force-media-title", if (hide) tr(MR.strings.private_content) else t.item.file.title)
         out.setVolume(store.data.value.volume)
         out.setSpeed(if (t.item.isVideo) videoSpeed else 1.0)
         if (out === video) { out.setSubDelay(0); applySubStyle() }
@@ -318,7 +322,7 @@ class Playback(
                         else if (record) events.heard(t.item.root, t.item.file.path, t.item.file.name)
                         events.started(t.item.root, t.item.file.path)
                     }
-                    is MpvEvent.Ended -> if (e.eof) onEnd() else onFailed(e.error ?: "未知错误")
+                    is MpvEvent.Ended -> if (e.eof) onEnd() else onFailed(e.error ?: tr(MR.strings.unknown_error))
                     is MpvEvent.MediaButton -> if (e.name == "next") next() else previous()
                 }
             }
@@ -335,11 +339,11 @@ class Playback(
         saveProgress()
         if (_sleep.value?.afterCurrent == true) {
             _sleep.value = null; wantPlay = false; active?.setPaused(true)
-            say("睡眠定时：放完了，已停止"); return
+            say(tr(MR.strings.sleep_timer_finished_and_stopped)); return
         }
         val n = _ui.value.queue.afterEnd()
         when {
-            n == null -> { wantPlay = false; active?.setPaused(true); say("列表放完了") }
+            n == null -> { wantPlay = false; active?.setPaused(true); say(tr(MR.strings.reached_the_end_of_the_list)) }
             n.current?.uid == item.uid -> { active?.seekTo(0); active?.setPaused(false) }
             else -> go(n)
         }
@@ -352,9 +356,9 @@ class Playback(
         failures++
         if (PlayRules.shouldStop(failures, _ui.value.queue.size)) {
             failures = 0; standBy()
-            say("放不了「${item.file.title}」，已停止（$error）")
+            say(tr(MR.strings.cant_play_stopped, item.file.title, error))
         } else {
-            say("放不了「${item.file.title}」，跳到下一个（$error）")
+            say(tr(MR.strings.cant_play_skipped_to_the_next_one, item.file.title, error))
             go(_ui.value.queue.next())
         }
     }
@@ -396,10 +400,10 @@ class Playback(
             if (t == null) {
                 _ui.update { it.copy(queue = q, lyrics = null, storyboard = null, error = null) }
                 standBy(leaving = true); loadExtras(c)
-                say("轮到视频了，打开播放器看画面时接着放")
+                say(tr(MR.strings.a_video_is_next_open_the_player_to))
                 saveQueuePosition(); return
             }
-            if (t.current?.uid != c.uid) say("后台不放视频，跳过了「${c.file.title}」")
+            if (t.current?.uid != c.uid) say(tr(MR.strings.skipped_because_videos_dont_play_in_the, c.file.title))
             _ui.update { it.copy(queue = t) }
         } else {
             if (c != null && c.isVideo && !pageOpen() && !store.data.value.videoBackground) showPicture()
@@ -418,10 +422,10 @@ class Playback(
         val keeps = c.isVideo || LongAudio.isLong(s.durMs)
         when (val p = PlayRules.previous(_ui.value.queue, s.posMs, keeps, ProgressPolicy.MIN_MS, restart = active != null, ok = ::playable)) {
             is Previous.Go -> go(p.queue)
-            Previous.Blocked -> say("前面都是视频，打开播放器才能看画面")
+            Previous.Blocked -> say(tr(MR.strings.everything_before_this_is_a_video_open))
             is Previous.Restart -> {
                 seekTo(0)
-                if (p.canReturn) _messages.tryEmit(Notice("从头放", "回到 ${Format.time(s.posMs)}") { if (current?.uid == c.uid) seekTo(s.posMs) })
+                if (p.canReturn) _messages.tryEmit(Notice(tr(MR.strings.start_over), tr(MR.strings.back_to, Format.time(s.posMs))) { if (current?.uid == c.uid) seekTo(s.posMs) })
             }
         }
     }
@@ -497,7 +501,7 @@ class Playback(
             _ui.value = PlaybackUi(q.add(list.map { QueueItem(root, it) }, next = false), folderName = MIXED_QUEUE)
             current?.let(::loadExtras)
             saveQueue()
-            say("已加入队列，按播放开始")
+            say(tr(MR.strings.added_to_the_queue_press_play_to_start_2))
             return
         }
         _ui.update { it.copy(queue = it.queue.add(list.map { f -> QueueItem(root, f) }, next)) }
@@ -512,7 +516,7 @@ class Playback(
         val after = before.queue.remove(i)
         edit(after)
         val left = _ui.value.folderName
-        _messages.tryEmit(undo(if (recordable(gone)) "已移出「${gone.file.title}」" else "已移出队列", before) {
+        _messages.tryEmit(undo(if (recordable(gone)) tr(MR.strings.removed, gone.file.title) else tr(MR.strings.removed_from_the_queue), before) {
             val name = _ui.value.folderName
             before.undoRemove(i, after, now = _ui.value.queue)?.let { edit(it, if (name == left) before.folderName else name) } ?: bringBack(before)
         })

@@ -16,6 +16,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.remoteplayer.data.FileEntry
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
+import dev.icerock.moko.resources.StringResource
 
 sealed interface Screen {
     data object Home : Screen
@@ -42,16 +44,18 @@ sealed interface Screen {
 }
 
 /** 设置的分类（左边的导航） */
-enum class SettingsPage(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    LIBRARIES("媒体库", Icons.Rounded.VideoLibrary),
-    DEVICES("手机", Icons.Rounded.PhoneAndroid),
-    REMOTE("在外面访问", Icons.Rounded.Public),
-    PRIVACY("隐私与私密库", Icons.Rounded.Lock),
-    APPEARANCE("外观", Icons.Rounded.Palette),
-    PLAYBACK("播放与歌词", Icons.Rounded.PlayCircle),
-    HOTKEYS("快捷键", Icons.Rounded.Keyboard),
-    SYSTEM("窗口与系统", Icons.Rounded.DesktopWindows),
-    ABOUT("关于", Icons.Rounded.Info),
+enum class SettingsPage(private val titleText: StringResource, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    LIBRARIES(MR.strings.libraries, Icons.Rounded.VideoLibrary),
+    DEVICES(MR.strings.phones, Icons.Rounded.PhoneAndroid),
+    REMOTE(MR.strings.access_away_from_home, Icons.Rounded.Public),
+    PRIVACY(MR.strings.privacy_and_private_libraries, Icons.Rounded.Lock),
+    APPEARANCE(MR.strings.appearance, Icons.Rounded.Palette),
+    PLAYBACK(MR.strings.playback_and_lyrics, Icons.Rounded.PlayCircle),
+    HOTKEYS(MR.strings.keyboard_shortcuts, Icons.Rounded.Keyboard),
+    SYSTEM(MR.strings.window_and_system, Icons.Rounded.DesktopWindows),
+    ABOUT(MR.strings.about, Icons.Rounded.Info);
+
+    val title get() = tr(titleText)
 }
 
 /** 现在在哪个页面，窗口是什么样子。只管切换：要不要先输密码、打开后放什么由 [AppState] 决定 */

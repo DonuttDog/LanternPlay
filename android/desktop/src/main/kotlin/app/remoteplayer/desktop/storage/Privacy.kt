@@ -6,6 +6,7 @@ import app.remoteplayer.data.PrivateAllow
 import app.remoteplayer.data.PrivateSettings
 import app.remoteplayer.data.PrivateState
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,11 +36,11 @@ private val DESK_DEFAULT = setOf(PrivateAllow.PROGRESS)
 /** 自动锁上的时机（秒）：0 = 窗口最小化或收到后台就锁，-1 = 只在手动锁上或退出时 */
 val LOCK_DELAYS = listOf(0, 60, 300, 1800, -1)
 fun lockDelayTitle(s: Int) = when (s) {
-    0 -> "最小化或收到后台时立即"
-    60 -> "最小化或收到后台 1 分钟后"
-    300 -> "最小化或收到后台 5 分钟后"
-    1800 -> "最小化或收到后台 30 分钟后"
-    else -> "只在手动锁上或退出播放器时"
+    0 -> tr(MR.strings.as_soon_as_its_minimized_or_sent_to_the)
+    60 -> tr(MR.strings.n1_minute_after_minimizing_or_going_to)
+    300 -> tr(MR.strings.n5_minutes_after_minimizing_or_going_to)
+    1800 -> tr(MR.strings.n30_minutes_after_minimizing_or_going_to)
+    else -> tr(MR.strings.only_when_i_lock_it_or_exit_the_player)
 }
 
 @Serializable
@@ -124,7 +125,7 @@ class Privacy(private val file: File, private val uptime: () -> Long = { Win32.u
     fun unlock(pin: String): String? {
         val d = _data.value
         val wait = PinBackoff.leftMs(d.fails, d.failedUptime, uptime())
-        if (wait > 0) return "错误次数太多，请 ${wait / 1000 + 1} 秒后再试"
+        if (wait > 0) return trn(MR.plurals.too_many_wrong_tries_try_again_in_2, (wait / 1000 + 1).toInt(), wait / 1000 + 1)
         val dec = Base64.getDecoder()
         if (PinHasher.matches(pin, dec.decode(d.salt), dec.decode(d.hash))) {
             if (d.fails > 0) save(d.copy(fails = 0, failedUptime = 0))
@@ -132,7 +133,7 @@ class Privacy(private val file: File, private val uptime: () -> Long = { Win32.u
             return null
         }
         save(d.copy(fails = d.fails + 1, failedUptime = uptime()))
-        return PinBackoff.waitMs(d.fails + 1).let { if (it > 0) "密码不对，请 ${it / 1000} 秒后再试" else "密码不对" }
+        return PinBackoff.waitMs(d.fails + 1).let { if (it > 0) trn(MR.plurals.wrong_pin_try_again_in_seconds, (it / 1000).toInt(), it / 1000) else tr(MR.strings.wrong_pin) }
     }
 
     fun lock() = setUnlocked(false)

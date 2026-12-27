@@ -40,6 +40,7 @@ import app.remoteplayer.data.Tailnet
 import app.remoteplayer.data.TailnetPeer
 import app.remoteplayer.data.TailnetStatus
 import app.remoteplayer.desktop.net.TailnetState
+import app.remoteplayer.i18n.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.awt.Desktop
@@ -69,13 +70,13 @@ fun TailnetPanel(app: AppState) {
     fun act(action: String, then: () -> Unit = {}) {
         busy = true
         scope.launch {
-            runCatching { app.api.tailnetAction(action) }.onFailure { app.toast(it.message ?: "操作失败") }.onSuccess { then() }
+            runCatching { app.api.tailnetAction(action) }.onFailure { app.toast(it.message ?: tr(MR.strings.something_went_wrong)) }.onSuccess { then() }
             busy = false
             tick++
         }
     }
     fun browse(url: String) {
-        runCatching { Desktop.getDesktop().browse(URI(url)) }.onFailure { app.toast("打不开浏览器：$url") }
+        runCatching { Desktop.getDesktop().browse(URI(url)) }.onFailure { app.toast(tr(MR.strings.couldnt_open_the_browser, url)) }
     }
 
     val s = st ?: return
@@ -87,9 +88,9 @@ fun TailnetPanel(app: AppState) {
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("在外面也能连", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(tr(MR.strings.connect_from_anywhere), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         TextButton({ help = !help }) {
-            Text(if (help) "收起教程" else "怎么用？")
+            Text(if (help) tr(MR.strings.hide_steps) else tr(MR.strings.how_does_it_work))
             Icon(if (help) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
         }
     }
@@ -104,9 +105,9 @@ fun TailnetPanel(app: AppState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             StateDot(ts)
             Column(Modifier.weight(1f).padding(start = Dimens.md)) {
-                Text("内置组网（Tailscale）", fontWeight = FontWeight.Medium)
+                Text(tr(MR.strings.built_in_network_tailscale), fontWeight = FontWeight.Medium)
                 Text(
-                    if (s.enabled) Tailnet.stateText(ts) else "未打开",
+                    if (s.enabled) Tailnet.stateText(ts) else tr(MR.strings.off),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -116,49 +117,49 @@ fun TailnetPanel(app: AppState) {
             "login" -> Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
                 if (ts.authUrl.isNotEmpty()) {
                     Button({ openedUrl = ts.authUrl; browse(ts.authUrl) }) {
-                        Icon(Icons.Rounded.OpenInBrowser, null); Spacer(Modifier.width(Dimens.xs)); Text("在浏览器里登录")
+                        Icon(Icons.Rounded.OpenInBrowser, null); Spacer(Modifier.width(Dimens.xs)); Text(tr(MR.strings.sign_in_in_the_browser))
                     }
-                    Text("登录完成后这里会自动变成「已连接」", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(MR.strings.this_changes_to_connected_by_itself), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    QuietButton({ openedUrl = "pending"; act("login") }, enabled = !busy) { Text("获取登录链接") }
+                    QuietButton({ openedUrl = "pending"; act("login") }, enabled = !busy) { Text(tr(MR.strings.get_sign_in_link)) }
                 }
             }
             "running" -> {
                 Text(
-                    "这台电脑：${ts.name.ifEmpty { "—" }}" + (ts.ips.firstOrNull()?.let { " · $it" } ?: ""),
+                    tr(MR.strings.this_pc_2, ts.name.ifEmpty { "—" }) + (ts.ips.firstOrNull()?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Tailnet.expiryText(ts.expiry)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = if (Tailnet.expiring(ts.expiry)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val phones = ts.peers.filter { !it.pc }
-                Text("组网里的其他设备", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = Dimens.xs))
+                Text(tr(MR.strings.other_devices_in_your_network), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = Dimens.xs))
                 if (ts.peers.isEmpty()) Text(
-                    "还没有。在手机 App 的「设置 → 远程访问 → 内置组网」里用同一个账号登录。",
+                    tr(MR.strings.none_yet_in_the_phone_app_open_settings),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 ts.peers.forEach { PeerRow(it) }
                 if (ts.peers.isNotEmpty() && phones.none { it.app }) Text(
-                    "还没看到装了留灯的手机：在手机 App 的「设置 → 远程访问 → 内置组网」里用同一个账号登录。",
+                    tr(MR.strings.no_phone_with_app_found_yet_in_the),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    TextButton({ browse("https://login.tailscale.com/admin/machines") }) { Text("Tailscale 网页后台") }
-                    TextButton({ confirmLogout = true }, enabled = !busy) { Text("退出登录", color = MaterialTheme.colorScheme.error) }
+                    TextButton({ browse("https://login.tailscale.com/admin/machines") }) { Text(tr(MR.strings.tailscale_admin_console)) }
+                    TextButton({ confirmLogout = true }, enabled = !busy) { Text(tr(MR.strings.sign_out), color = MaterialTheme.colorScheme.error) }
                 }
             }
             "approve" -> Text(
-                "你的组网开启了「设备需要批准」。请在 Tailscale 网页后台批准这台电脑。",
+                tr(MR.strings.your_network_requires_device_approval_2),
                 style = MaterialTheme.typography.bodySmall,
             )
-            "error" -> QuietButton({ act("off") { act("on") } }, enabled = !busy) { Text("重新连接") }
+            "error" -> QuietButton({ act("off") { act("on") } }, enabled = !busy) { Text(tr(MR.strings.reconnect)) }
             "starting" -> if (ts.health.isNotEmpty()) Text(ts.health.first(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     if (confirmLogout) Confirm(
-        "退出内置组网的登录？",
-        "这台电脑会从你的组网里移除，手机在外面就连不上它了。要再用时重新登录即可。",
-        "退出登录", { confirmLogout = false },
+        tr(MR.strings.sign_out_of_the_built_in_network),
+        tr(MR.strings.this_pc_will_be_removed_from_your),
+        tr(MR.strings.sign_out), { confirmLogout = false },
     ) { act("logout") }
 }
 
@@ -179,11 +180,11 @@ private fun PeerRow(p: TailnetPeer) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(if (p.online) Color(0xFF34A853) else MaterialTheme.colorScheme.outline))
         Column(Modifier.padding(start = Dimens.md)) {
             Text(
-                p.name + (if (p.app) (if (p.pc) "（留灯电脑）" else "（留灯手机）") else ""),
+                if (!p.app) p.name else if (p.pc) tr(MR.strings.app_pc, p.name) else tr(MR.strings.app_phone, p.name),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                (if (p.online) "" else "离线 · ") + p.detail,
+                (if (p.online) "" else tr(MR.strings.offline) + " · ") + p.detail,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -209,7 +210,7 @@ fun TailnetHelp() {
                 }
             }
         }
-        Text("常见问题", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = Dimens.xs))
+        Text(tr(MR.strings.questions_and_answers), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = Dimens.xs))
         Tailnet.FAQ.forEach { (q, a) -> FaqItem(q, a) }
     }
 }

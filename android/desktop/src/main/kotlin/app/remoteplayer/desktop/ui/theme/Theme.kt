@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.remoteplayer.data.Counted
 import app.remoteplayer.data.MediaType
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.Palette
 import app.remoteplayer.ui.Seeds
 import app.remoteplayer.ui.Style
@@ -42,13 +43,18 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.PermMedia
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.VideoLibrary
+import dev.icerock.moko.resources.StringResource
 
 /** 当前深浅、动画时长（颜色和圆角在 core 的 [Style] 里，和手机共用） */
 val LocalDark = staticCompositionLocalOf { true }
 val LocalTiming = staticCompositionLocalOf { Timing.NORMAL }
 
 /** 主题设置：深色 / 浅色 / 跟随 Windows */
-enum class ThemeChoice(val title: String) { DARK("深色"), LIGHT("浅色"), SYSTEM("跟随 Windows") }
+enum class ThemeChoice(private val titleText: StringResource) {
+    DARK(MR.strings.dark), LIGHT(MR.strings.light), SYSTEM(MR.strings.same_as_windows);
+
+    val title get() = tr(titleText)
+}
 
 fun schemeOf(seeds: Seeds, dark: Boolean): ColorScheme {
     val p = Palette(seeds, dark)

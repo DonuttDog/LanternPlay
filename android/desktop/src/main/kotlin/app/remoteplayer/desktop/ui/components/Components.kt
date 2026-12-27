@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import app.remoteplayer.desktop.ui.theme.Dimens
 import app.remoteplayer.desktop.ui.theme.LocalTiming
 import app.remoteplayer.desktop.ui.theme.Motion
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.ThinSlider
 import kotlin.math.roundToInt
 import androidx.compose.material3.CircularProgressIndicator
@@ -194,7 +195,7 @@ fun autoFocus(): androidx.compose.ui.focus.FocusRequester {
 fun Confirm(title: String, text: String?, ok: String, onDismiss: () -> Unit, onOk: () -> Unit) = AppDialog(
     onDismissRequest = onDismiss, title = { Text(title) }, text = text?.let { { Text(it) } },
     confirmButton = { androidx.compose.material3.TextButton({ onDismiss(); onOk() }) { Text(ok) } },
-    dismissButton = { QuietText(onDismiss) { Text("取消") } },
+    dismissButton = { QuietText(onDismiss) { Text(tr(MR.strings.cancel)) } },
 )
 
 @Composable
@@ -204,7 +205,7 @@ fun TopBar(title: String, onBack: (() -> Unit)?, subtitle: String? = null, actio
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            TipButton(Icons.AutoMirrored.Rounded.ArrowBack, "返回（Esc）", onClick = onBack)
+            TipButton(Icons.AutoMirrored.Rounded.ArrowBack, tr(MR.strings.back_esc), onClick = onBack)
         } else Spacer(Modifier.width(Dimens.sm))
         Column(Modifier.weight(1f).padding(start = Dimens.sm)) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -238,8 +239,8 @@ fun EmptyState(title: String, icon: ImageVector = Icons.Rounded.FolderOpen, mess
 }
 
 @Composable
-fun ErrorState(message: String, title: String = "出了点问题", onRetry: () -> Unit) =
-    EmptyState(title, Icons.Rounded.CloudOff, message) { QuietButton(onRetry) { Text("重试") } }
+fun ErrorState(message: String, title: String = tr(MR.strings.something_went_wrong_3), onRetry: () -> Unit) =
+    EmptyState(title, Icons.Rounded.CloudOff, message) { QuietButton(onRetry) { Text(tr(MR.strings.retry)) } }
 
 /** 次要的按钮：灰底。橙色只留给主要的那一个 */
 @Composable
@@ -261,7 +262,7 @@ fun IconLabel(icon: ImageVector, text: String) { Icon(icon, null, Modifier.size(
 @Composable
 fun PickItem(text: String, on: Boolean, onClick: () -> Unit) = DropdownMenuItem(
     { Text(text) }, onClick,
-    leadingIcon = { if (on) Icon(Icons.Rounded.Check, "已选", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) else Spacer(Modifier.size(20.dp)) },
+    leadingIcon = { if (on) Icon(Icons.Rounded.Check, tr(MR.strings.selected_2), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) else Spacer(Modifier.size(20.dp)) },
 )
 
 /** 搜索框：灰底没有描边 */
@@ -270,7 +271,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifie
     value, onChange, modifier, singleLine = true, shape = CircleShape,
     placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
     leadingIcon = { Icon(Icons.Rounded.Search, null) },
-    trailingIcon = { if (value.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, "清空") } },
+    trailingIcon = { if (value.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Rounded.Close, tr(MR.strings.clear_2)) } },
     colors = TextFieldDefaults.colors(
         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
@@ -281,5 +282,5 @@ fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifie
 /** 音量：灰色的细滑块，不和播放进度抢眼。[value] 是 0~130 */
 @Composable
 fun VolumeSlider(value: Int, modifier: Modifier = Modifier, onChange: (Int) -> Unit) = ThinSlider(
-    value / 130f, { onChange((it * 130).roundToInt()) }, modifier.semantics { contentDescription = "音量" }, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    value / 130f, { onChange((it * 130).roundToInt()) }, modifier.semantics { contentDescription = tr(MR.strings.volume) }, color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
