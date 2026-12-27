@@ -298,6 +298,8 @@ function Wait-Emulator {
     foreach ($a in $oldApk, "$bin\apk\smoke.apk") {
         [void](Wait-For "装上 $(Split-Path $a -Leaf)" { "$(Adb install -r -g $a)" -match 'Success' } 90)
     }
+    # 测试按中文找字。模拟器的系统是英文，0.29 起新装的跟着系统走，所以先指定中文
+    Adb shell cmd locale set-app-locales app.remoteplayer --user 0 --locales zh-CN | Out-Null
     Adb shell appops set app.remoteplayer REQUEST_INSTALL_PACKAGES allow | Out-Null
     # install -g 连「显示在其他应用上层」也给了。收回：更新后不会自己打开，好检查「已更新」通知
     Adb shell appops set app.remoteplayer SYSTEM_ALERT_WINDOW deny | Out-Null
