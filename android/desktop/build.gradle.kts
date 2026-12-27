@@ -35,6 +35,9 @@ dependencies {
 tasks.test {
     inputs.files(listOf("app/src/main", "shared-ui", "shared", "i18n/src").map { dir -> fileTree(rootDir.resolve(dir)) { include("**/*.kt", "**/*.xml"); exclude("**/build/**") } })
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // TextsTest 也查安装程序和服务的译文：只改了那边也要重跑
+    inputs.files(fileTree(rootDir.resolve("../installer")) { include("*.isl", "*.iss") }, fileTree(rootDir.resolve("../server/internal/texts/locales")))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 /** 播放器版本：安装包版本号，也会写进程序里显示在「设置 → 关于」。只在仓库根目录的 VERSION 里改 */

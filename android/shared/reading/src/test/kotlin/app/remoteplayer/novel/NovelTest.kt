@@ -14,6 +14,13 @@ import kotlin.random.Random
 class NovelTest {
     init { ChineseTexts.use() }
 
+    /** 搜索结果的摘录不从英文单词中间开始；汉字从哪个字开始都行 */
+    @Test fun excerptStartsAtWord() {
+        assertEquals("10 begins ", "Chapter 10 begins here".let { it.substring(wordStart(it, 3, 18), 18).trimStart() })
+        assertEquals("章灯火通明", "第十章灯火通明".let { it.substring(wordStart(it, 2, 7), 7) })
+        assertEquals("tional", "Unconditional".let { it.substring(wordStart(it, 7, 13), 13) })
+    }
+
     /** 汉字和全角标点 10，其余 5。 */
     private object Mono : GlyphMeasurer {
         override fun width(cluster: String) = when {

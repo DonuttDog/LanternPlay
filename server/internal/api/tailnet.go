@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"time"
@@ -37,6 +38,14 @@ func (s *Server) tailnetState(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"enabled": s.Cfg.Remote().Tailnet, "available": s.Tailnet != nil, "status": st})
 }
 
+// tailnetSay 把组网的错误换成有译文的。
+func tailnetSay(err error) error {
+	if errors.Is(err, tailnet.ErrOff) {
+		return texts.T("tailnet_not_on")
+	}
+	return err
+}
+
 // tailnetAction：on 打开 / off 关闭 / login 重新登录 / logout 退出登录。
 func (s *Server) tailnetAction(w http.ResponseWriter, r *http.Request) {
 	var req struct {
@@ -69,7 +78,7 @@ func (s *Server) tailnetAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		jsonErr(w, r, http.StatusInternalServerError, err)
+		jsonErr(w, r, http.StatusInternalServerError, tailnetSay(err))
 		return
 	}
 	writeJSON(w, map[string]bool{"ok": true})
@@ -128,7 +137,7 @@ func (s *Server) adminTailnet(w http.ResponseWriter, r *http.Request) {
 		err = s.logoutTailnet(ctx)
 	}
 	if err != nil {
-		http.Redirect(w, r, "/admin?msg="+url.QueryEscape(texts.In(err, texts.UI()))+"#tailnet", http.StatusSeeOther)
+		http.Redirect(w, r, "/admin?msg="+url.QueryEscape(texts.In(tailnetSay(err), texts.UI()))+"#tailnet", http.StatusSeeOther)
 		return
 	}
 	http.Redirect(w, r, "/admin#tailnet", http.StatusSeeOther)

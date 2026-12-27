@@ -1,7 +1,6 @@
 package app.remoteplayer.data
 
 import app.remoteplayer.text.*
-import java.time.format.TextStyle
 import java.time.format.DateTimeFormatter
 import app.remoteplayer.util.Format
 import app.remoteplayer.util.ReadMode
@@ -55,7 +54,7 @@ object Fresh {
         return when (ChronoUnit.DAYS.between(d, today)) {
             in Long.MIN_VALUE..0L -> say(Say.TODAY)
             1L -> say(Say.YESTERDAY)
-            in 2L..6L -> d.dayOfWeek.getDisplayName(TextStyle.SHORT, wordsLocale())
+            in 2L..6L -> say(Say.WEEKDAYS).split(' ')[d.dayOfWeek.ordinal] // 不问 Java 要：打包带的精简 Java 只有英文
             else -> d.format(DateTimeFormatter.ofPattern(say(Say.DATE_MONTH_DAY), wordsLocale()))
         }
     }

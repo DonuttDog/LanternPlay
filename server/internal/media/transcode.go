@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"remoteplayer/server/internal/texts"
 )
 
 // Transcoder 把手机放不了的文件实时转成 H.264 + AAC 的分片 MP4 流。
@@ -115,13 +117,15 @@ func (t *Transcoder) Stream(w http.ResponseWriter, r *http.Request, src string, 
 	foreground(cmd)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		http.Error(w, err.Error(), 500)
+		log.Printf("转码启动失败: %v", err)
+		texts.Fail(w, r, 500, texts.T("ffmpeg_not_started"))
 		return
 	}
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	if err := StartTracked(cmd); err != nil {
-		http.Error(w, err.Error(), 500)
+		log.Printf("转码启动失败: %v", err)
+		texts.Fail(w, r, 500, texts.T("ffmpeg_not_started"))
 		return
 	}
 	if audioOnly {

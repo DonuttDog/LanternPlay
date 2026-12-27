@@ -18,6 +18,9 @@ object Lang {
 
     var tag by mutableStateOf(CHINESE)
 
+    /** 词比汉字长的语言：按两三个汉字定的格子要放宽。中文保持原样 */
+    val wide: Boolean get() = tag != CHINESE
+
     /** 设置里的选项：跟随系统，加上每种语言 */
     val choices: List<String> get() = listOf(AUTO) + all.map { it.first }
     fun title(choice: String): String = all.firstOrNull { it.first == choice }?.second ?: tr(MR.strings.follow_system)

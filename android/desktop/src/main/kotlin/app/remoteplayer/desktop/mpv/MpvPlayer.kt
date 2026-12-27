@@ -52,6 +52,13 @@ sealed interface MpvEvent {
     data class MediaButton(val name: String) : MpvEvent
 }
 
+/** 视频带多种语言时先选哪种字幕、哪种音轨，跟界面语言走；都没有时由 mpv 自己挑。中文界面沿用一直以来的顺序 */
+internal fun trackLanguages(tag: String): Pair<String, String> {
+    if (tag == Lang.CHINESE) return "chi,zho,zh,chs,sc,zh-hans,cht,zh-hant,eng,en" to "chi,zho,zh,jpn,ja,eng,en"
+    val own = Locale.forLanguageTag(tag).let { listOf(it.isO3Language, it.language, "eng", "en") }.distinct().joinToString(",")
+    return own to own
+}
+
 /**
  * 一个 libmpv 实例。[wid] 给出时把画面嵌进该窗口（AWT Canvas 的 HWND），否则只放音频。
  * 事件在独立线程里读取，状态通过 [state] 发布。
@@ -80,7 +87,6 @@ class MpvPlayer(wid: Long?) : PlayerOutput {
             "osc" to "no", "osd-level" to "0", "cursor-autohide" to "no",
             "hwdec" to "auto-safe", "vo" to "gpu-next",
             "sub-auto" to "fuzzy", "sub-codepage" to "auto",
-            "slang" to "chi,zho,zh,chs,sc,zh-hans,cht,zh-hant,eng,en", "alang" to "chi,zho,zh,jpn,ja,eng,en",
             "screenshot-directory" to "~~desktop/",
             // Windows 系统媒体控件（SMTC）：音量浮窗、锁屏显示正在播放并可控制
             "media-controls" to "yes",
@@ -121,6 +127,7 @@ class MpvPlayer(wid: Long?) : PlayerOutput {
     override fun load(path: String, startMs: Long, paused: Boolean) {
         loadGen.incrementAndGet()
         setPaused(paused)
+        trackLanguages(Lang.tag).let { (sub, audio) -> setProp("slang", sub); setProp("alang", audio) }
         val start = String.format(Locale.ROOT, "start=%.3f", startMs / 1000.0)
         command("loadfile", path, "replace", "-1", start)
         // 系统媒体控件只在 mpv 播放列表前后有项时才启用「上一首/下一首」；

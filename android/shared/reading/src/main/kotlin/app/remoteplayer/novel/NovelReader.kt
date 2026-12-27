@@ -721,7 +721,7 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
                     emit(
                         SearchHit(
                             i, from, maxOf(p.originOf(end), from + 1), heads.getOrNull(head)?.title.orEmpty(),
-                            shown.text.substring(maxOf(0, at - 14), at).trimStart(), shown.text.substring(at, end),
+                            shown.text.substring(wordStart(shown.text, maxOf(0, at - 14), at), at).trimStart(), shown.text.substring(at, end),
                             shown.text.substring(end, minOf(shown.text.length, end + 30)),
                         ),
                     )
@@ -784,4 +784,13 @@ class NovelReader(val root: Root, val path: String, private val scope: Coroutine
         /** 搜索和试规则时一批处理多少段 */
         private const val BATCH = 400
     }
+}
+
+/** 摘录从 [from] 开始，正好落在一个英文单词中间时挪到下一个词；[at] 前面没有别的词就不挪 */
+internal fun wordStart(text: String, from: Int, at: Int): Int {
+    fun word(i: Int) = text[i].isLetterOrDigit() && text[i].code < 0x2E80 // 往后是汉字、假名这些，从哪个字开始都行
+    if (from == 0 || !word(from - 1)) return from
+    var i = from
+    while (i < at && word(i)) i++
+    return if (i < at) i else from
 }

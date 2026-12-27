@@ -465,7 +465,7 @@ private fun SubtitleMenu(app: AppState, st: MpvState, onMenu: (Int) -> Unit) {
             HorizontalDivider()
             PickItem(tr(MR.strings.subtitles_0_1_s_earlier_z), false) { s.subDelayBy(-100) }
             PickItem(tr(MR.strings.subtitles_0_1_s_later_x), false) { s.subDelayBy(100) }
-            PickItem(tr(MR.strings.reset_subtitle_delay_now_s, "%+.1f".format(st.subDelayMs / 1000.0)), false) { s.resetSubDelay() }
+            PickItem(tr(MR.strings.reset_subtitle_delay_now_s, delayText(st.subDelayMs)), false) { s.resetSubDelay() }
         }
     }
 }

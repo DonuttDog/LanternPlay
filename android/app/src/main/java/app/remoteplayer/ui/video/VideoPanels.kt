@@ -153,7 +153,7 @@ internal fun TrackSettings(
     } else SectionLabel(tr(MR.strings.built_in_subtitles_cant_be_shifted))
     SectionLabel(tr(MR.strings.size_2))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SubtitleStyle.sizeTitles.forEachIndexed { i, t -> Choice(t, i == size, Modifier.weight(1f)) { onSize(i) } }
+        SubtitleStyle.sizeMarks.forEachIndexed { i, t -> Choice(t, i == size, Modifier.weight(1f)) { onSize(i) } }
     }
 }
 

@@ -177,4 +177,7 @@
     <plurals name="private_libraries_names_show_once">
         <item quantity="other">%1$s 个私密库（解锁后显示名称）</item>
     </plurals>
+    <plurals name="sign_in_expires_on_days_left_just_sign">
+        <item quantity="other">登录将在 %1$s 过期（还剩 %2$s 天），到时重新登录即可</item>
+    </plurals>
 </resources>

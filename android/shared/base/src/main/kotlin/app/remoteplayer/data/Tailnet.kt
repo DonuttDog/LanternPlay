@@ -69,7 +69,7 @@ object Tailnet {
         val date = SimpleDateFormat("yyyy-MM-dd").format(Date(expiry * 1000))
         return when {
             days < 0 -> say(Say.SIGN_IN_EXPIRED_PLEASE_SIGN_IN_AGAIN)
-            days <= 14 -> say(Say.SIGN_IN_EXPIRES_ON_DAYS_LEFT_JUST_SIGN, date, days)
+            days <= 14 -> sayN(SayN.SIGN_IN_EXPIRES_ON_DAYS_LEFT_JUST_SIGN, days.toInt(), date, days)
             else -> say(Say.SIGNED_IN_UNTIL, date)
         }
     }

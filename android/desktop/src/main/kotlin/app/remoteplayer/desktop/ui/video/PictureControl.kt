@@ -66,7 +66,7 @@ class PictureControl(private val app: AppState) {
     fun subDelayBy(ms: Long) {
         val d = st.subDelayMs + ms
         pb.setSubDelay(d)
-        flash(tr(MR.strings.subtitle_delay_s, "%+.1f".format(d / 1000.0)))
+        flash(tr(MR.strings.subtitle_delay_s, delayText(d)))
     }
     fun resetSubDelay() { pb.setSubDelay(0); flash(tr(MR.strings.subtitle_delay_reset)) }
 
@@ -159,3 +159,6 @@ class PictureControl(private val app: AppState) {
         return true
     }
 }
+
+/** 字幕延迟的秒数，带正负号；没有延迟就写 0.0 */
+internal fun delayText(ms: Long): String = if (ms == 0L) "0.0" else "%+.1f".format(ms / 1000.0)

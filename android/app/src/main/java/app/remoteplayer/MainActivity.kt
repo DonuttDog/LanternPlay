@@ -67,6 +67,18 @@ import app.remoteplayer.ui.DownloadsScreen
 class MainActivity : ComponentActivity() {
     /** 从通知/悬浮窗打开时要跳转的页面；计数器保证同一页面也能再次触发 */
     private var openRequest by mutableStateOf(0 to "")
+    /** 要跳但还没跳的页面。更新后第一次打开时系统可能因为换语言把这里重建一次，得带过去 */
+    private var pending: String? = null
+
+    private fun open(route: String) {
+        pending = route
+        openRequest = (openRequest.first + 1) to route
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING, pending)
+    }
 
     private fun handle(intent: Intent?) {
         val uri = intent?.data
@@ -78,7 +90,7 @@ class MainActivity : ComponentActivity() {
                 App.get().playback.playNow(External.root, f, External.root.title)
                 Routes.PLAYER
             }
-            openRequest = (openRequest.first + 1) to route
+            open(route)
             return
         }
         val route = when {
@@ -86,7 +98,7 @@ class MainActivity : ComponentActivity() {
             intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false) -> Routes.PLAYER
             else -> intent.getStringExtra(EXTRA_OPEN_ROUTE)
         } ?: return
-        openRequest = (openRequest.first + 1) to route
+        open(route)
     }
 
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -105,7 +117,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // 进程被杀后从最近任务恢复时，系统会把当初启动用的 intent 再交一次（removeExtra 只改了内存里那份），
         // 不能再处理一遍：否则会重新播放当初「打开方式」传进来的文件、或者又跳一次页面
-        if (savedInstanceState == null) handle(intent)
+        if (savedInstanceState == null) handle(intent) else savedInstanceState.getString(PENDING)?.let(::open)
         setContent {
             RemotePlayerTheme {
                 // 状态栏/导航栏图标颜色跟随 App 主题（而不是系统主题）
@@ -131,7 +143,7 @@ class MainActivity : ComponentActivity() {
                     var voiced by remember { mutableStateOf(false) }
                     LaunchedEffect(listening) { voiced = listening?.let { voiced || it.playing && !it.waiting } == true }
                     if (voiced) AskNotificationPermission()
-                    AppNav(openRequest)
+                    AppNav(openRequest) { pending = null }
                     app.remoteplayer.ui.components.AppMessageTimer()
                     AppSnackbarHost(
                         if (app.remoteplayer.util.AppMessages.onTop) Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp)
@@ -197,6 +209,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val PENDING = "pending"
         const val EXTRA_OPEN_PLAYER = "open_player"
         const val EXTRA_OPEN_ROUTE = "open_route"
         const val EXTRA_OPEN_EXTERNAL = "open_external"
@@ -249,13 +262,13 @@ private fun androidx.compose.animation.AnimatedContentScope.Scoped(content: @Com
     androidx.compose.runtime.CompositionLocalProvider(LocalNavScope provides this, content = content)
 
 @Composable
-private fun AppNav(openRequest: Pair<Int, String>) {
+private fun AppNav(openRequest: Pair<Int, String>, onOpened: () -> Unit) {
     val app = App.get()
     val nav = rememberNavController()
     // 首页就是播放器本身；连接电脑是可选的
     val start = Routes.HOME
     LaunchedEffect(openRequest) {
-        if (openRequest.first > 0) nav.navigate(openRequest.second) { launchSingleTop = true }
+        if (openRequest.first > 0) { nav.navigate(openRequest.second) { launchSingleTop = true }; onOpened() }
     }
     val t = LocalTiming.current
     fun isPlayer(e: androidx.navigation.NavBackStackEntry) = e.destination.route == Routes.PLAYER

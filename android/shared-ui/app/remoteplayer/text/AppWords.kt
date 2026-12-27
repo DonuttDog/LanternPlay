@@ -75,6 +75,7 @@ object AppWords : Words {
         Say.KEEP_LISTENING -> MR.strings.keep_listening
         Say.KEEP_READING -> MR.strings.keep_reading
         Say.KEEP_THE_SAME_NUMBER_OF_LINES -> MR.strings.keep_the_same_number_of_lines
+        Say.KEEP_VIEWING -> MR.strings.keep_viewing
         Say.KEEP_WATCHING -> MR.strings.keep_watching
         Say.LARGEST_FIRST -> MR.strings.largest_first
         Say.LONDON -> MR.strings.london
@@ -142,7 +143,6 @@ object AppWords : Words {
         Say.SEC_LEFT -> MR.strings.sec_left
         Say.SIGNED_IN_UNTIL -> MR.strings.signed_in_until
         Say.SIGN_IN_EXPIRED_PLEASE_SIGN_IN_AGAIN -> MR.strings.sign_in_expired_please_sign_in_again
-        Say.SIGN_IN_EXPIRES_ON_DAYS_LEFT_JUST_SIGN -> MR.strings.sign_in_expires_on_days_left_just_sign
         Say.SIGN_IN_NEEDED -> MR.strings.sign_in_needed
         Say.SIGN_IN_TO_THE_SAME_FREE_TAILSCALE -> MR.strings.sign_in_to_the_same_free_tailscale
         Say.SIGN_IN_WITH_THE_SAME_ACCOUNT_ON_THE -> MR.strings.sign_in_with_the_same_account_on_the
@@ -200,6 +200,7 @@ object AppWords : Words {
         Say.WARSAW -> MR.strings.warsaw
         Say.WAS_JUST_MOVED_OR_DELETED_TRY_AGAIN -> MR.strings.was_just_moved_or_deleted_try_again
         Say.WEBTOONS -> MR.strings.webtoons
+        Say.WEEKDAYS -> MR.strings.weekdays
         Say.WHITE -> MR.strings.white
         Say.WHOLE_LIBRARY -> MR.strings.whole_library
         Say.YESTERDAY -> MR.strings.yesterday
@@ -222,6 +223,7 @@ object AppWords : Words {
         SayN.PAGES -> MR.plurals.pages
         SayN.PICTURES -> MR.plurals.pictures
         SayN.READ_ME_FILES -> MR.plurals.read_me_files
+        SayN.SIGN_IN_EXPIRES_ON_DAYS_LEFT_JUST_SIGN -> MR.plurals.sign_in_expires_on_days_left_just_sign
         SayN.SONGS -> MR.plurals.songs
         SayN.SONGS_2 -> MR.plurals.songs_2
         SayN.VIDEOS -> MR.plurals.videos

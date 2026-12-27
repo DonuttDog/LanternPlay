@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import app.remoteplayer.desktop.ui.theme.Dimens
 import app.remoteplayer.desktop.ui.theme.LocalDark
 import app.remoteplayer.desktop.ui.theme.schemeOf
+import app.remoteplayer.i18n.Lang
 import app.remoteplayer.novel.PageInfo
 import app.remoteplayer.novel.Paper
 import app.remoteplayer.novel.ReaderPage
@@ -131,27 +132,35 @@ internal fun Choice(label: String, selected: Boolean, modifier: Modifier = Modif
     Box(
         modifier.heightIn(min = 36.dp).clip(MaterialTheme.shapes.small)
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
-            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 12.dp),
+            .selectable(selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = if (Lang.wide) 8.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            label, style = MaterialTheme.typography.bodyMedium, maxLines = if (Lang.wide) 2 else 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         )
     }
 }
 
+/** 左边名字，右边内容。英文放不下：左边放宽，[above] 的（几个选项挤一行）名字改放上面 */
 @Composable
-internal fun LabeledRow(label: String, content: @Composable RowScope.() -> Unit) {
+internal fun LabeledRow(label: String, above: Boolean = false, content: @Composable RowScope.() -> Unit) {
+    if (above && Lang.wide) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = Dimens.sm)) {
+            Text(label, Modifier.padding(bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, content = content)
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.width(56.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, Modifier.width(if (Lang.wide) 88.dp else 56.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         content()
     }
 }
 
 /** 一行：左边名字，右边几个选项 */
 @Composable
-internal fun <T> ChoiceRow(label: String, options: List<T>, selected: T, title: (T) -> String, onSelect: (T) -> Unit) = LabeledRow(label) {
+internal fun <T> ChoiceRow(label: String, options: List<T>, selected: T, title: (T) -> String, onSelect: (T) -> Unit) = LabeledRow(label, above = true) {
     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
         options.forEach { o -> Choice(title(o), o == selected, Modifier.weight(1f)) { onSelect(o) } }
     }

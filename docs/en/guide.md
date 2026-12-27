@@ -78,8 +78,8 @@ Swipe in from the left or right edge of the screen to go back.
 - In the folder of a series you've started, the main button continues with the next episode. “Start over” plays from the first one.
 - “Play in order” and “Shuffle” play what is listed in this folder with the current filter, without subfolders.
 - **Shuffling with subfolders**: if the subfolders contain something to play, you'll see two more buttons. If there are several kinds, you choose videos, music or pictures first.
-  - “Random series” picks a show, film, album or comic and starts from the beginning. Usually one folder is one series. Numbered folders, such as Season 1 and Season 2 or CD1 and CD2, count as one. If a folder contains several films, each is separate. Extras are left out when the main feature is next to them. What you haven't seen comes first, and nothing repeats within a round.
-  - “Shuffle all” mixes all the videos or songs in the subfolders, up to 1000 at a time. For pictures, it opens any one comic at the first page.
+  - “Any series” picks a show, film, album or comic and starts from the beginning. Usually one folder is one series. Numbered folders, such as Season 1 and Season 2 or CD1 and CD2, count as one. If a folder contains several films, each is separate. Extras are left out when the main feature is next to them. What you haven't seen comes first, and nothing repeats within a round.
+  - “Shuffle all” mixes all the videos or songs in the subfolders, up to 1000 at a time. For pictures, the button is “Any comic” and opens one at the first page.
   - Only this library is used, and only downloaded items when you're not connected to the PC. Subfolders that are only visible on the PC are left out.
 - The buttons at the top right search by file name, add the folder to your favorites, download it, and open “Sort and view”. There you can sort by name, pinyin, date added, date modified or size, switch videos between a list and a grid, and show or hide books. Each library remembers its own choice.
   - Date added is when the file arrived on the PC, so an old file you just copied counts as new.
@@ -119,6 +119,8 @@ Speed, subtitles and audio track, picture, rotation and the queue are below the 
 
 **Picture-in-picture**: the button next to the title shrinks the video to a small window on top of other apps. Turn on “Picture-in-picture when going to the home screen” to make this automatic. Closing the small window pauses the video. It's off for private libraries until you turn on “Picture-in-picture” under Settings → “Privacy and history” → “Allowed in private libraries”.
 
+**Several languages in one file**: open “Audio and subtitles” to choose. The desktop player starts with the ones in the interface language if the video has them.
+
 **Formats the phone can't play**, such as some WMV and RMVB files, are converted by the PC while you watch. “PC is converting” appears below the title, and seeking works as usual.
 
 ### Pictures and comics
@@ -126,7 +128,7 @@ Speed, subtitles and audio track, picture, rotation and the queue are below the 
 - Swipe to change pictures. Pinch or double-tap to zoom. When zoomed in, drag to the edge of the picture and keep going to turn to the next one.
 - To zoom with one hand, double-tap without lifting your finger the second time, then drag down to zoom in or up to zoom out.
 - Tap the left or right third of the screen to turn pages, and the middle to show or hide the buttons. You can turn off “Tap the sides to turn pages” under “Reading mode”.
-- “Reading mode” offers “Swipe sideways”, “Right to left” for manga, and “Scroll down” for long strips. Each folder remembers its own mode, and other chapters in the same parent folder follow it.
+- “Reading mode” offers “Sideways”, “Right to left” for manga, and “Scroll down” for long strips. Each folder remembers its own mode, and other chapters in the same parent folder follow it.
 - Your place is remembered for each folder, and the folder shows a button to continue. If you open the wrong picture by mistake, you can go straight back to where you were.
 - At the bottom, you can drag to any picture, rotate it (the file isn't changed) or start a slideshow with 4 seconds per picture.
 - “Turn pages with the volume keys” is also under “Reading mode”. While it's on, the volume keys only change the volume when buttons or menus are showing.
@@ -137,7 +139,7 @@ Speed, subtitles and audio track, picture, rotation and the queue are below the 
 
 - LanternPlay opens TXT, EPUB and DOCX. Books are listed together with videos and pictures. Readme files and texts under 3 KB are tucked away at the bottom of the folder. To hide books in a library, turn off “Show books” under “Sort and view”. You can also open a book from another app with LanternPlay; this leaves no history.
 - Swipe or tap the sides to turn pages. Tap the middle for the menu. The volume keys turn pages too. Slide up or down along the left edge to change the brightness, and tap “Auto” to follow the system again.
-- **Layout**: font size, line and paragraph spacing, margins, indentation, alignment and font. You can import your own font files. Under “Page turning”, the animation can be “Page curl”, “Slide”, “Cover” or “None”. There are several paper colors, and you can set your own background and text colors for day and night. These settings apply to all books.
+- **Layout**: font size, line and paragraph spacing, margins, indentation, alignment and font. You can import your own font files. Under “Page turning”, the animation can be “Curl”, “Slide”, “Cover” or “None”. There are several paper colors, and you can set your own background and text colors for day and night. These settings apply to all books.
 - **What is kept from the file**: pictures and the book's own table of contents. In DOCX files, headings become chapters. The book's own fonts, colors and table lines are not used. Old DOC files, EPUBs with copy protection and DOCX files with a password can't be opened. Save a DOC as DOCX in Word first.
 - **“Join broken lines”**: some TXT files break every sentence over several lines. LanternPlay recognizes and repairs this. If it guesses wrong, switch it under “More”.
 - **Encoding** (TXT only): detected automatically. If the text is garbled, choose another one under “More” → “Encoding”. Each choice shows a preview.
@@ -193,7 +195,7 @@ Pairing, progress, favorites and the queue are kept.
 
 ## Away from home
 
-Sign in to the same free Tailscale account on the PC and the phone, and you can reach your PC from any network, including mobile data. Tailscale is built into LanternPlay. You don't need the Tailscale app, it doesn't use the phone's VPN, and you don't need to set up your router or turn on internet access.
+Sign in to the same free Tailscale account on the PC and the phone, and you can reach your PC from any network, including mobile data. Tailscale is built into LanternPlay. You don't need the Tailscale app, it doesn't use the phone's VPN, and you don't need to set up your router or allow access from the internet.
 
 1. **PC**: in the player, go to “Settings → Away from home” and turn on “Built-in network”. The browser opens the Tailscale sign-in page.
 2. **Phone**: go to Settings → “Remote access” → “Built-in network”, turn it on and sign in with the **same account**. Your PC then appears there.
@@ -247,7 +249,7 @@ Sign in to the same free Tailscale account on the PC and the phone, and you can 
   - This history is only stored on the phone. It isn't encrypted or synced. You can turn it off under “Allowed in private libraries”.
 - **Screenshots** are blocked while private content is on the screen. You can allow them under “Allowed in private libraries”.
 - **“Hide private libraries”**: Home no longer shows the card, and the settings don't mention private libraries while they're locked. To open them, press and hold the title at the top of Home. This keeps others from noticing; the protection is still the PIN.
-- **Forgot the PIN**: if you've turned on “Unlock with fingerprint”, choose “Change PIN” in the privacy settings and confirm with your fingerprint. Without it, the only way is to clear the app's data in the system settings, which also deletes downloads and history.
+- **Forgot the PIN**: if you've turned on “Unlock with fingerprint”, choose “Change PIN” in the privacy settings and confirm with your fingerprint. If you haven't, and “Unlock with fingerprint” is still shown in the settings, turn it on first; it doesn't ask for the PIN. Only if you've hidden the private libraries and never turned on fingerprint unlock, the only way is to clear the app's data in the system settings, which also deletes downloads and history.
 - **“Picture cache for private libraries”** is deleted when they lock. You can keep it for 7 days or for good instead.
 
 ## Desktop player

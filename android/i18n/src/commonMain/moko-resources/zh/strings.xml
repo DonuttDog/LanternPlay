@@ -103,7 +103,6 @@
     <string name="connected">已连接</string>
     <string name="error">出错：%1$s</string>
     <string name="sign_in_expired_please_sign_in_again">登录已过期，请重新登录</string>
-    <string name="sign_in_expires_on_days_left_just_sign">登录将在 %1$s 过期（还剩 %2$s 天），到时重新登录即可</string>
     <string name="signed_in_until">登录有效期到 %1$s</string>
     <string name="singapore">新加坡</string>
     <string name="toronto">多伦多</string>
@@ -132,9 +131,9 @@
     <string name="honolulu">檀香山</string>
     <string name="sign_in_to_the_same_free_tailscale">电脑和手机登录同一个免费的 Tailscale 账号后，在任何网络下都能连回家里的电脑：不用设置路由器，不用开「外网访问」，也不用另外安装 Tailscale。</string>
     <string name="turn_it_on_and_sign_in_on_the_pc">电脑上打开并登录</string>
-    <string name="in_the_desktop_player_go_to_settings">电脑播放器 → 设置 → 在外面访问，打开内置组网，点「登录」。浏览器里用 Google、微软、GitHub 或 Apple 账号登录 Tailscale（免费，个人使用最多 100 台设备）。第一次登录时按网页提示继续即可。</string>
+    <string name="in_the_desktop_player_go_to_settings">电脑播放器 → 设置 → 在外面访问，打开内置组网，点「在浏览器里登录」，用 Google、微软、GitHub 或 Apple 账号登录 Tailscale（免费，个人使用最多 100 台设备）。第一次登录时按网页提示继续即可。</string>
     <string name="sign_in_with_the_same_account_on_the">手机上用同一个账号登录</string>
-    <string name="in_the_phone_app_go_to_settings_remote">手机 App → 设置 → 远程访问 → 「内置组网」，打开后点「登录」，用和电脑相同的账号登录。登录完成后，这里能看到你的电脑。</string>
+    <string name="in_the_phone_app_go_to_settings_remote">手机 App → 设置 → 远程访问 → 「内置组网」，打开后点「在浏览器里登录」，用和电脑相同的账号登录。登录完成后，这里能看到你的电脑。</string>
     <string name="pair_once_at_home">在家配对过就行</string>
     <string name="your_phone_needs_to_have_connected_to">手机在家用 Wi-Fi 连过这台电脑（配对过）即可。出门后 App 会自动经组网连回电脑，首页显示「组网」。</string>
     <string name="do_i_need_the_tailscale_app">要不要装 Tailscale App？</string>
@@ -178,12 +177,14 @@
     <string name="today">今天</string>
     <string name="yesterday">昨天</string>
     <string name="date_month_day">M 月 d 日</string>
+    <string name="weekdays">周一 周二 周三 周四 周五 周六 周日</string>
     <string name="next_episode">下一集</string>
     <string name="of">看到 %1$s/%2$s</string>
     <string name="not_started">还没看</string>
     <string name="keep_listening">接着听</string>
     <string name="keep_reading">接着读</string>
     <string name="keep_watching">接着看</string>
+    <string name="keep_viewing">接着看</string>
     <string name="whole_library">整个库</string>
     <string name="read">看到 %1$s</string>
     <string name="swipe_sideways">左右翻页</string>
@@ -206,6 +207,7 @@
     <string name="page_in_chapter">本章页码</string>
     <string name="progress_in_book">全书进度</string>
     <string name="time_and_battery">时间和电量</string>
+    <string name="time">时间</string>
     <string name="gbk_gb18030_simplified_chinese">GBK / GB18030（简体）</string>
     <string name="big5_traditional_chinese">Big5（繁体）</string>
     <string name="the_rule_is_too_complex_and_timed_out">规则太复杂，匹配超时</string>
@@ -354,6 +356,11 @@
     <string name="standard">标准</string>
     <string name="large">大</string>
     <string name="very_large">很大</string>
+    <string name="size_xs">很小</string>
+    <string name="size_s">小</string>
+    <string name="size_m">标准</string>
+    <string name="size_l">大</string>
+    <string name="size_xl">很大</string>
     <string name="white_2">白色</string>
     <string name="yellow">黄色</string>
     <string name="black_outline">黑色描边</string>
@@ -443,7 +450,7 @@
     <string name="the_downloaded_file_is_gone_tap_retry">手机上下载的文件不见了：点「重试」改从电脑放，或在「已下载」里重新下</string>
     <string name="the_downloaded_file_cant_be_read_you">下载的文件读不出来（%1$s），可以在「已下载」里删掉重新下</string>
     <string name="the_pc_cant_find_this_file_it_may_have">电脑上找不到这个文件：可能被删了、改了名或移走了，返回文件夹刷新一下</string>
-    <string name="the_pc_refused_this_phone_it_may_have">电脑拒绝了这台手机：可能已在电脑上移除，请在「设置 → 连接」里重新配对</string>
+    <string name="the_pc_refused_this_phone_it_may_have">电脑拒绝了这台手机：可能已在电脑上移除，请在设置里点「断开并重新配对」</string>
     <string name="the_pc_doesnt_allow_access_http_403">电脑不允许访问（HTTP 403）：可能电脑关了外网访问，或这个文件不对这台手机开放</string>
     <string name="something_went_wrong_on_the_pc_http_try">电脑出错了（HTTP %1$s），可以稍后再试</string>
     <string name="network_error_check_that_the_pc_is">网络错误（%1$s），请检查电脑是否在线</string>
@@ -572,6 +579,7 @@
     <string name="folder_on_this_phone">本机文件夹</string>
     <string name="manage">管理「%1$s」</string>
     <string name="favorites">收藏</string>
+    <string name="add_to_favorites">收藏</string>
     <string name="clear_continue_2">清空「继续」？</string>
     <string name="this_only_empties_the_list_your_place">只清空这个列表，看到哪里都还记着，再打开会回到这里。普通库的不受影响。</string>
     <string name="clear_recent_2">清空「最近」？</string>
@@ -841,7 +849,7 @@
     <string name="open_it_from_private_libraries_on_home">从首页的「私密媒体库」打开</string>
     <string name="make_private_3">把「%1$s」设为私密？</string>
     <string name="once_its_private_n_home_no_longer_shows">设为私密后：\n· 首页不再显示这个库，输入密码或指纹后在私密页里打开\n· 看过什么、看到哪里只显示在私密页，不进首页；不显示桌面歌词，通知栏和锁屏不显示歌名，也不能截屏\n· 缩略图和看过的图片单独缓存，默认锁上时删除；下载到手机的文件锁着时不显示\n· 这些都可以在「设置 → 隐私与播放记录」里调整</string>
-    <string name="also_clear_this_librarys_history_and">同时清除这个库的播放记录和看到哪</string>
+    <string name="also_clear_this_librarys_history_and">同时清除这个库的播放记录和看到哪（清掉不能恢复）</string>
     <string name="made_private_and_its_history_was">已设为私密，并清除了它的播放记录。%1$s</string>
     <string name="made_private">已设为私密。%1$s</string>
     <string name="make_normal_again">取消「%1$s」的私密？</string>
@@ -1178,7 +1186,7 @@
     <string name="page_turning_keys_header_and_footer">翻页、按键和页眉页脚</string>
     <string name="the_paragraph_you_pressed">长按的这一段</string>
     <string name="double_tap_a_word_above_to_select_it">双击上面的字选词</string>
-    <string name="selected">选中：%1$s</string>
+    <string name="selected_text">选中：%1$s</string>
     <string name="replace">替换</string>
     <string name="read_aloud_from_here">从这里听</string>
     <string name="copy">复制</string>

@@ -1,3 +1,4 @@
+import app.remoteplayer.desktop.ui.video.delayText
 import app.remoteplayer.desktop.win.Combo
 import app.remoteplayer.desktop.win.HotAction
 import org.junit.Assert.assertEquals
@@ -11,6 +12,16 @@ class DesktopLogicTest {
         assertNull(Combo.parse("L")); assertNull(Combo.parse("Shift+A")); assertNull(Combo.parse("")); assertNull(Combo.parse("Ctrl+?"))
         assertEquals("F9", Combo.parse("F9").toString())
     }
+
+    /** 中文界面先选中文字幕和配音，英文界面先选英文 */
+    @Test fun tracksFollowLanguage() {
+        val zh = app.remoteplayer.desktop.mpv.trackLanguages("zh-CN")
+        assertEquals("chi,zho,zh,chs,sc,zh-hans,cht,zh-hant,eng,en" to "chi,zho,zh,jpn,ja,eng,en", zh)
+        assertEquals("eng,en" to "eng,en", app.remoteplayer.desktop.mpv.trackLanguages("en"))
+        assertEquals("fra,fr,eng,en", app.remoteplayer.desktop.mpv.trackLanguages("fr").first)
+    }
+
+    @Test fun subtitleDelay() = assertEquals(listOf("0.0", "+0.3", "-1.2"), listOf(0L, 300, -1200).map { delayText(it) })
 
     /** 细滑块点在哪就是哪个值；分档的落到最近一档，超出两头的停在头上 */
     @Test fun thinSliderSnapsToSteps() {

@@ -261,13 +261,13 @@ private fun TurnTab(look: NovelLook, pages: Int, set: (NovelLook) -> Unit, onPag
 @Composable
 private fun InfoRow(label: String, left: PageInfo, right: PageInfo, set: (PageInfo, PageInfo) -> Unit) {
     // 电脑上只显示时间，不显示电量
-    fun name(i: PageInfo) = if (i == PageInfo.CLOCK) tr(MR.strings.timing) else i.title
+    fun name(i: PageInfo) = if (i == PageInfo.CLOCK) tr(MR.strings.time) else i.title
     @Composable fun pick(now: PageInfo, modifier: Modifier, onPick: (PageInfo) -> Unit) = Box(modifier) {
         var open by remember { mutableStateOf(false) }
         Choice(name(now), false, Modifier.fillMaxWidth()) { open = true }
         DropdownMenu(open, { open = false }) { PageInfo.entries.forEach { i -> DropdownMenuItem({ Text(name(i)) }, { open = false; onPick(i) }) } }
     }
-    LabeledRow(label) {
+    LabeledRow(label, above = true) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
             pick(left, Modifier.weight(1f)) { set(it, right) }
             pick(right, Modifier.weight(1f)) { set(left, it) }
