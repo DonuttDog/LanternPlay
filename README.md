@@ -1,8 +1,8 @@
+简体中文 | [English](README.en.md)
+
 # 留灯 LanternPlay
 
 **把家里电脑上的视频、音乐、漫画和小说，放到手机上看。在外面也能连回来。**
-
-LanternPlay is a self-hosted media player for people who keep their files in folders: a small Windows server, a Windows player, and an Android app that streams videos, music, comics and novels from your home PC. The app and the documentation are in Chinese. Issues and pull requests in English are welcome.
 
 电脑上选几个文件夹，手机扫到电脑、输一次配对码就能看。不用整理片库，不用刮削，不用账号，文件夹怎么放就怎么显示。
 
@@ -65,6 +65,7 @@ LanternPlay is a self-hosted media player for people who keep their files in fol
 | `android/app/` | 安卓 App（Kotlin、Jetpack Compose、Media3） |
 | `android/desktop/` | 电脑播放器（Compose Desktop、libmpv） |
 | `android/shared/`、`android/shared-ui/` | 手机和电脑播放器共用的规则和界面代码 |
+| `android/i18n/` | 界面文字，中文和英文 |
 | `android/smoke/`、`smoke.ps1` | 发版前的完整测试 |
 | `testdata/` | 三端共用的测试样例 |
 
@@ -73,7 +74,7 @@ LanternPlay is a self-hosted media player for people who keep their files in fol
 ## 文档
 
 - [使用教程](docs/使用教程.md)
-- [构建](docs/构建.md) · [架构](docs/架构.md) · [发布流程](docs/发布流程.md)
+- [构建](docs/构建.md) · [架构](docs/架构.md) · [翻译](docs/翻译.md) · [发布流程](docs/发布流程.md)
 - [路线图](docs/路线图.md) · [更新日志](CHANGELOG.md)
 - [参与开发](CONTRIBUTING.md) · [安全问题](SECURITY.md)
 

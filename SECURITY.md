@@ -1,3 +1,5 @@
+简体中文 | [English](SECURITY.en.md)
+
 # 安全问题
 
 发现安全漏洞，请用 GitHub 的 [私下报告](https://github.com/DonuttDog/LanternPlay/security/advisories/new)，不要开公开的 issue。写清楚版本、重现步骤和可能的后果。

@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -89,10 +90,12 @@ fun LevelActions(resume: String?, onResume: () -> Unit, onPlayAll: () -> Unit, o
         horizontalArrangement = Arrangement.spacedBy(Dimens.md), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (resume != null) {
-            Button(onResume, Modifier.weight(1.3f).tag("folder-resume")) {
+            // 一行三个，英文比中文长：两边少留点空，免得把第几集挤没了
+            val tight = PaddingValues(horizontal = Dimens.md)
+            Button(onResume, Modifier.weight(1.3f).tag("folder-resume"), contentPadding = tight) {
                 Icon(Icons.Rounded.PlayArrow, null, Modifier.padding(end = 6.dp)); Text(tr(MR.strings.continue__2, resume), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            QuietButton(onPlayAll, Modifier.weight(1f)) { Text(tr(MR.strings.from_the_start), maxLines = 1) }
+            QuietButton(onPlayAll, Modifier.weight(1f), contentPadding = tight) { Text(tr(MR.strings.from_the_start), maxLines = 1) }
             FilledTonalIconButton(
                 onShuffle, colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface),
             ) { Icon(Icons.Rounded.Shuffle, tr(MR.strings.shuffle), Modifier.size(Dimens.iconMd)) }
@@ -109,8 +112,11 @@ fun LevelActions(resume: String?, onResume: () -> Unit, onPlayAll: () -> Unit, o
 
 /** 次要的按钮：灰底。橙色只留给主要的那一个 */
 @Composable
-fun QuietButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) = FilledTonalButton(
-    onClick, modifier, enabled = enabled, content = content,
+fun QuietButton(
+    onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    contentPadding: PaddingValues = androidx.compose.material3.ButtonDefaults.ContentPadding, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) = FilledTonalButton(
+    onClick, modifier, enabled = enabled, contentPadding = contentPadding, content = content,
     colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface),
 )
 

@@ -1,21 +1,21 @@
-name: 建议功能
-description: 想要什么、用在什么时候
+name: 建议功能 / Feature request
+description: 想要什么、用在什么时候 / What you'd like and when you'd use it
 labels: [enhancement]
 body:
   - type: textarea
     id: why
     attributes:
-      label: 什么时候会用到
-      description: 现在怎么做，哪里不方便
+      label: 什么时候会用到 / When would you use it
+      description: 现在怎么做，哪里不方便 / What you do now, and what's inconvenient about it
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: 想要什么样
+      label: 想要什么样 / What would you like
   - type: checkboxes
     id: checked
     attributes:
-      label: 看过路线图
+      label: 看过路线图 / Roadmap
       options:
-        - label: "[路线图](https://github.com/DonuttDog/LanternPlay/blob/main/docs/路线图.md) 的「决定不做的」里没有这一条"
+        - label: "[路线图](https://github.com/DonuttDog/LanternPlay/blob/main/docs/路线图.md) 的「决定不做的」里没有这一条 / It isn't on the list of things decided against in the roadmap (in Chinese; skip this if you can't read it)"
