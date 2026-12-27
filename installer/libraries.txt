@@ -1,0 +1,16 @@
+# 手机 App 和电脑播放器带的 Java 库各是什么许可证。加了依赖没登记，单元测试和打包都会停下。
+# 登记前先查清楚能不能随包分发，再写进 THIRD_PARTY_NOTICES.md；不是 Apache-2.0 的，要附许可证原文。
+#
+# 一行写成「哪一端 许可证 库…」。
+#   desktop：jar 文件名的开头，后面要跟着「-」，比如 ui 也管 ui-text-desktop-1.13.0.jar。打包后只剩文件名，所以按它查
+#   phone：Maven 的 group，末尾写 .* 的连下级一起算
+#   own 是自己的模块，不登记许可证。手机的不用写
+
+desktop own base privacy library reading playing history flows i18n-jvm desktop
+desktop Apache-2.0 TinyPinyin ahocorasick animation annotation annotations atomicfu collection core-common desktop-jvm foundation graphics-jvm graphics-shapes jbr-api jna jspecify kotlin-stdlib kotlinx lifecycle material material3 navigationevent okhttp okio resources-jvm runtime savedstate skiko ui
+desktop MIT jsoup
+
+phone GPL-3.0 io.github.anilbeesetti
+phone Apache-2.0 androidx.* org.jetbrains.* com.google.accompanist com.google.errorprone com.google.guava com.squareup.okhttp3 com.squareup.okio commons-codec commons-io dev.icerock.moko io.coil-kt.coil3 io.github.biezhi org.ahocorasick org.apache.commons org.jspecify sh.calvin.reorderable
+phone MIT org.jsoup
+phone BSD-2-Clause io.sigpipe
