@@ -433,7 +433,11 @@ function Watch-More([int]$sec) {
     $until = $from + $sec * 1000 # 先算好：等的时候 $sec 是 Wait-For 自己的超时
     [void](Wait-For "又放了 $sec 秒" { (Get-PcPosition) -gt $until } 45)
 }
-$pcFree = '^desktop\.json/(window|openWith)' # 和记录无关，每次打开都可能变
+$pcFree = '^desktop\.json/(window|openWith)', '^desktop\.json/language$' # 和记录无关，每次打开都可能变；语言另外查
+# 0.28 以前没有语言这一项：升级后第一次打开要记成中文，不跟着系统变。旧版会把它丢掉，所以装回后不查
+function Assert-Chinese([string]$file) {
+    if ((Get-Content $file -Raw) -notmatch '"language"\s*(:\s*"|>\s*)zh-CN') { throw "升级后没有保持中文，见 $file" }
+}
 
 # 手机：先关掉 App，再把数据文件抄出来
 function Save-PhoneData([string]$name) {
@@ -451,7 +455,7 @@ function Install-Phone([string]$apk, [string]$want) {
     if ("$(Adb shell dumpsys package app.remoteplayer)" -notmatch "versionName=$([regex]::Escape($want))") { throw "装上的不是 $want" }
 }
 # 每次打开都可能变的：查更新的时间、连接地址、私密库图片上次用的时间
-$phoneFree = '^settings\.xml/(lastGithubCheck|serverUrl|remoteHosts|remotePort|pcLibraries|tailnetHosts)', '^privacy\.xml/lastUse'
+$phoneFree = '^settings\.xml/(language$|lastGithubCheck|serverUrl|remoteHosts|remotePort|pcLibraries|tailnetHosts)', '^privacy\.xml/lastUse'
 
 function Test-Rollback {
     Test-Step '电脑：旧版留下数据' {
@@ -464,7 +468,8 @@ function Test-Rollback {
         $n = Compare-Data "$run\pc-1-旧版" "$run\pc-2-升级后" (@($pcFree) + $moved)
         if ("$(Get-Content "$run\pc-2-升级后\desktop.json" -Raw | ConvertFrom-Json | ForEach-Object { $_.recents.root })" -match 'lib-secret') { throw '私密库的「最近」还留在普通记录里' }
         if ("$(Get-Content "$run\pc-2-升级后\private.json" -Raw | ConvertFrom-Json | ForEach-Object { $_.recents.path })" -notmatch '机密视频') { throw '私密库的「最近」没搬到私密页' }
-        "$n，私密库的「最近」搬到了私密页"
+        Assert-Chinese "$run\pc-2-升级后\desktop.json"
+        "$n，私密库的「最近」搬到了私密页，还是中文"
     }
     Test-Step '电脑：新版再记一些' {
         Use-Player $newPlayer 'pc-3-新版用过' { Watch-More 6 }
@@ -484,7 +489,8 @@ function Test-Rollback {
         Install-Phone $newApk $new
         Adb shell am start -W -n app.remoteplayer/.MainActivity | Out-Null; Start-Sleep 6
         Save-PhoneData '手机-2-升级后'
-        Compare-Data "$run\手机-1-旧版" "$run\手机-2-升级后" $phoneFree
+        Assert-Chinese "$run\手机-2-升级后\settings.xml"
+        "$(Compare-Data "$run\手机-1-旧版" "$run\手机-2-升级后" $phoneFree)，还是中文"
     }
     Invoke-Phone 'RollbackLook' -mark "（升到 $new）"
     Invoke-Phone 'RollbackNew'
