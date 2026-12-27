@@ -1,5 +1,6 @@
 package app.remoteplayer.ui.settings
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.components.SettingsGroup
 import app.remoteplayer.ui.components.privateNow
 import kotlin.math.roundToInt

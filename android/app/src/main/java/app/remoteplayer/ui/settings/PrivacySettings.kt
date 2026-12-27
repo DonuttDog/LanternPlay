@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.remoteplayer.App
 import app.remoteplayer.data.PrivateAllow
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.PrivateCacheKeep
 import app.remoteplayer.ui.components.ConfirmDialog
 import app.remoteplayer.ui.components.OptionDialog

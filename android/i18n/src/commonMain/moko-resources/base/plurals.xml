@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="files">
+        <item quantity="one">%1$s file · %2$s</item>
+        <item quantity="other">%1$s files · %2$s</item>
+    </plurals>
+    <plurals name="private_libraries_clear_history">
+        <item quantity="one">%1$s private library · Clear history</item>
+        <item quantity="other">%1$s private libraries · Clear history</item>
+    </plurals>
+</resources>

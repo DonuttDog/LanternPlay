@@ -11,7 +11,7 @@ Java 运行时 Eclipse Temurin 21（运行播放器界面）　GPL-2.0，带类�
 　　https://adoptium.net 只给留灯用，不会装到系统里
 Vulkan 加载库（显卡驱动没带时才用）　Apache-2.0
 　　https://github.com/KhronosGroup/Vulkan-Loader
-Compose Multiplatform、Skia、Kotlin、OkHttp、JNA、jsoup 等　Apache-2.0、BSD、MIT
+Compose Multiplatform、Skia、Kotlin、OkHttp、moko-resources、JNA、jsoup 等　Apache-2.0、BSD、MIT
 Go 语言和 Tailscale 等库（电脑服务）　BSD、MIT、Apache-2.0
 
 

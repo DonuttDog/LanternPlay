@@ -21,24 +21,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val components = listOf(
-    "AndroidX Media3、Jetpack Compose" to "Apache-2.0",
-    "NextLib（FFmpeg 解码与解封装扩展）" to "GPL-3.0",
-    "FFmpeg" to "LGPL-3.0 以上",
-    "dav1d、Mbed TLS（随 FFmpeg）" to "BSD-2-Clause、Apache-2.0",
-    "libass、FreeType、HarfBuzz、FriBidi、Fontconfig、Expat、libunibreak（字幕）" to "ISC、FTL、MIT、LGPL-2.1、zlib 等",
-    "Legado、Legado with MD3（小说排版、章节规则、仿真翻页）" to "GPL-3.0",
-    "OkHttp、Coil、kotlinx.serialization" to "Apache-2.0",
-    "Reorderable、TinyPinyin、Commons Compress" to "Apache-2.0",
-    "Tailscale（内置组网）" to "BSD-3-Clause",
+private val components get() = listOf(
+    tr(MR.strings.androidx_media3_jetpack_compose) to "Apache-2.0",
+    tr(MR.strings.nextlib_ffmpeg_decoders_and_demuxers) to "GPL-3.0",
+    "FFmpeg" to tr(MR.strings.lgpl_3_0_or_later),
+    tr(MR.strings.dav1d_mbed_tls_with_ffmpeg) to tr(MR.strings.bsd_2_clause_apache_2_0),
+    tr(MR.strings.libass_freetype_harfbuzz_fribidi) to tr(MR.strings.isc_ftl_mit_lgpl_2_1_zlib_and_others),
+    tr(MR.strings.legado_legado_with_md3_book_layout) to "GPL-3.0",
+    tr(MR.strings.okhttp_coil_kotlinx_serialization) to "Apache-2.0",
+    tr(MR.strings.reorderable_tinypinyin_commons_compress) to "Apache-2.0",
+    tr(MR.strings.tailscale_built_in_network) to "BSD-3-Clause",
     "jsoup" to "MIT",
     "jbsdiff" to "BSD-2-Clause",
-    "ICU（小说编码识别）" to "Unicode-3.0",
-    "交互参考：Next Player、Gramophone" to "GPL-3.0",
+    tr(MR.strings.icu_book_encoding_detection) to "Unicode-3.0",
+    tr(MR.strings.interaction_ideas_next_player) to "GPL-3.0",
 )
 
 /** 安装包里的许可证全文：（显示的名字，在 assets 里的路径）。前一半由 app/build.gradle.kts 收进来，后一半是 NextLib 自己带的 */
@@ -57,15 +58,15 @@ internal fun LicensesDialog(onDismiss: () -> Unit) {
     val clear = ListItemDefaults.colors(containerColor = Color.Transparent)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("开源组件") },
+        title = { Text(tr(MR.strings.open_source_components)) },
         text = {
             LazyColumn {
                 items(components) { (n, l) -> ListItem(headlineContent = { Text(n) }, supportingContent = { Text(l) }, colors = clear) }
-                item { Text("许可证全文", Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall) }
+                item { Text(tr(MR.strings.license_texts), Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall) }
                 items(texts) { t -> ListItem(headlineContent = { Text(t.first) }, modifier = Modifier.clickable { open = t }, colors = clear) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(MR.strings.close)) } },
     )
     open?.let { (name, path) ->
         // 有的几十 KB，按行放进列表，打开不卡
@@ -74,7 +75,7 @@ internal fun LicensesDialog(onDismiss: () -> Unit) {
             onDismissRequest = { open = null },
             title = { Text(name) },
             text = { SelectionContainer { LazyColumn { items(lines) { Text(it, style = MaterialTheme.typography.bodySmall) } } } },
-            confirmButton = { TextButton(onClick = { open = null }) { Text("返回") } },
+            confirmButton = { TextButton(onClick = { open = null }) { Text(tr(MR.strings.back)) } },
         )
     }
 }

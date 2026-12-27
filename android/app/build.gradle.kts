@@ -123,6 +123,7 @@ dependencies {
     patchTool(libs.jbsdiff)
     patchTool(libs.commons.compress)
     implementation(project(":shared:flows"))
+    implementation(project(":i18n"))
     // 内置组网（Tailscale）：由 server/mobile/tsmobile 用 gomobile 打包，见 android/build-tailnet.ps1
     implementation(files("libs/tsmobile.aar"))
     // 版本见 gradle/libs.versions.toml

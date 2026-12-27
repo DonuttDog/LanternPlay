@@ -2,6 +2,7 @@ package app.remoteplayer.ui.settings
 
 import android.content.Intent
 import android.net.Uri
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.components.SettingsGroup
 import app.remoteplayer.ui.components.privateNow
 import androidx.compose.foundation.layout.Box
@@ -104,90 +105,90 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit, onUnpaired:
     var dialog by remember { mutableStateOf<String?>(null) }
     var cacheBytes by remember { mutableStateOf<Long?>(null) }
 
-    SettingsPageScaffold("设置", onBack) {
-        SettingsGroup("电脑") {
+    SettingsPageScaffold(tr(MR.strings.settings), onBack) {
+        SettingsGroup(tr(MR.strings.pc)) {
             if (st.isPaired) {
                 val link by app.api.connection.link.collectAsState()
-                SettingRow(Icons.Rounded.Computer, name.ifEmpty { "未命名" }, url.substringAfter("://")) { dialog = "address" }
+                SettingRow(Icons.Rounded.Computer, name.ifEmpty { tr(MR.strings.unnamed) }, url.substringAfter("://")) { dialog = "address" }
                 NavRow(
-                    Icons.Rounded.Public, "远程访问",
-                    link?.let { "当前：" + it.route.title } ?: "离开家也能连回电脑",
+                    Icons.Rounded.Public, tr(MR.strings.remote_access),
+                    link?.let { tr(MR.strings.now, it.route.title) } ?: tr(MR.strings.reach_your_pc_when_youre_away_from_home),
                 ) { open(SettingsPage.REMOTE) }
-                SettingRow(Icons.AutoMirrored.Rounded.Logout, "断开并重新配对", titleColor = MaterialTheme.colorScheme.error) { dialog = "unpair" }
+                SettingRow(Icons.AutoMirrored.Rounded.Logout, tr(MR.strings.disconnect_and_pair_again), titleColor = MaterialTheme.colorScheme.error) { dialog = "unpair" }
             } else {
-                NavRow(Icons.Rounded.Computer, "连接电脑", "播放电脑共享的文件夹（电脑上要运行留灯）", onConnect)
+                NavRow(Icons.Rounded.Computer, tr(MR.strings.connect_to_a_pc), tr(MR.strings.play_folders_shared_by_a_pc_running_app), onConnect)
             }
         }
 
         if (app.settings.isPaired) {
-            SettingsGroup("下载") {
+            SettingsGroup(tr(MR.strings.downloads)) {
                 val dls by app.downloads.items.collectAsState()
                 // 锁着时私密库的下载不算进来
                 val priv = privateNow()
                 val done = dls.values.filter { it.complete && !priv.hidden(it.root, it.path) }
                 NavRow(
-                    Icons.Rounded.DownloadForOffline, "已下载到手机",
-                    if (done.isEmpty()) "出门前把视频、歌曲、漫画下到手机上，没网也能看" else "${done.size} 个文件 · ${Format.size(done.sumOf { it.stored.takeIf { s -> s > 0 } ?: it.size })}",
+                    Icons.Rounded.DownloadForOffline, tr(MR.strings.downloaded_to_this_phone),
+                    if (done.isEmpty()) tr(MR.strings.save_videos_songs_and_comics_to_your) else trn(MR.plurals.files, done.size, done.size, Format.size(done.sumOf { it.stored.takeIf { s -> s > 0 } ?: it.size })),
                 ) { open(Routes.DOWNLOADS) }
             }
         }
 
-        SettingsGroup("隐私") {
+        SettingsGroup(tr(MR.strings.privacy)) {
             val priv = privateNow()
             NavRow(
-                Icons.Rounded.Lock, "隐私与播放记录",
-                if (priv.hasPin && priv.count > 0 && !priv.concealed) "${priv.count} 个私密库 · 清除记录" else "私密媒体库、播放记录",
+                Icons.Rounded.Lock, tr(MR.strings.privacy_and_history),
+                if (priv.hasPin && priv.count > 0 && !priv.concealed) trn(MR.plurals.private_libraries_clear_history, priv.count, priv.count) else tr(MR.strings.private_libraries_playback_history),
             ) { open(SettingsPage.PRIVACY) }
         }
 
-        SettingsGroup("外观") {
+        SettingsGroup(tr(MR.strings.appearance)) {
             val reduce by st.reduceMotion.state.collectAsState()
-            SettingRow(Icons.Rounded.DarkMode, "深色、浅色", theme.title) { dialog = "theme" }
-            SwitchRow(Icons.Rounded.Animation, "减少动画", "换页、换歌都直接切换", reduce) { st.reduceMotion.set(it) }
+            SettingRow(Icons.Rounded.DarkMode, tr(MR.strings.dark_or_light), theme.title) { dialog = "theme" }
+            SwitchRow(Icons.Rounded.Animation, tr(MR.strings.reduce_motion), tr(MR.strings.switch_pages_and_songs_without), reduce) { st.reduceMotion.set(it) }
         }
 
-        SettingsGroup("播放") {
-            NavRow(Icons.Rounded.OndemandVideo, "视频播放", "断点续播、字幕、倍速和快进") { open(SettingsPage.VIDEO) }
+        SettingsGroup(tr(MR.strings.playback)) {
+            NavRow(Icons.Rounded.OndemandVideo, tr(MR.strings.video_playback), tr(MR.strings.resume_subtitles_speed_and_skipping)) { open(SettingsPage.VIDEO) }
             NavRow(
-                Icons.Rounded.Lyrics, "歌词",
-                listOfNotNull("桌面歌词".takeIf { desk }, "状态栏歌词".takeIf { bar }).joinToString("、").ifEmpty { "字号、修改歌词、桌面歌词、状态栏" },
+                Icons.Rounded.Lyrics, tr(MR.strings.lyrics),
+                listOfNotNull(tr(MR.strings.floating_lyrics).takeIf { desk }, tr(MR.strings.status_bar_lyrics).takeIf { bar }).joined().ifEmpty { tr(MR.strings.text_size_editing_floating_lyrics) },
             ) { open(SettingsPage.LYRICS) }
         }
 
-        SettingsGroup("存储") {
+        SettingsGroup(tr(MR.strings.storage)) {
             LaunchedEffect(Unit) { cacheBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.cacheBytes() } }
             SettingRow(
-                Icons.Rounded.CleaningServices, "清除缓存",
-                cacheBytes?.let { "占用 ${Format.size(it)}" } ?: "正在统计…",
+                Icons.Rounded.CleaningServices, tr(MR.strings.clear_cache),
+                cacheBytes?.let { tr(MR.strings.used, Format.size(it)) } ?: tr(MR.strings.calculating),
             ) { dialog = "cache" }
         }
 
-        SettingsGroup("关于") {
-            SettingRow(Icons.Rounded.SystemUpdate, "检查更新", "当前版本 ${BuildConfigInfo.versionName(app)}") {
+        SettingsGroup(tr(MR.strings.about)) {
+            SettingRow(Icons.Rounded.SystemUpdate, tr(MR.strings.check_for_updates), tr(MR.strings.current_version, BuildConfigInfo.versionName(app))) {
                 scope.launch { Updater.check(ctx, silent = false) }
             }
-            SettingRow(Icons.Rounded.Code, "源代码", "GPL-3.0，在 GitHub 上") {
+            SettingRow(Icons.Rounded.Code, tr(MR.strings.source_code), tr(MR.strings.gpl_3_0_on_github)) {
                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/DonuttDog/LanternPlay"))) }
             }
-            SettingRow(Icons.Rounded.Description, "开源组件", "用到的库和许可证") { dialog = "licenses" }
+            SettingRow(Icons.Rounded.Description, tr(MR.strings.open_source_components), tr(MR.strings.libraries_used_and_their_licenses)) { dialog = "licenses" }
                     }
     }
 
     when (dialog) {
-        "theme" -> OptionDialog("主题", ThemeMode.entries, theme, { it.title }, { st.themeMode.set(it) }, { dialog = null })
+        "theme" -> OptionDialog(tr(MR.strings.theme), ThemeMode.entries, theme, { it.title }, { st.themeMode.set(it) }, { dialog = null })
         "cache" -> ConfirmDialog(
-            "清除缓存？", "缩略图、看过的图片和不在家时的播放缓存会删掉，之后打开时重新从电脑下载。播放记录和收藏不受影响。", "清除",
+            tr(MR.strings.clear_cache_2), tr(MR.strings.thumbnails_viewed_pictures_and_the_away), tr(MR.strings.clear),
             onConfirm = {
                 dialog = null
                 scope.launch {
                     cacheBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { app.clearCaches(); app.cacheBytes() }
-                    android.widget.Toast.makeText(ctx, "已清除缓存", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(ctx, tr(MR.strings.cache_cleared), android.widget.Toast.LENGTH_SHORT).show()
                 }
             },
             onDismiss = { dialog = null },
         )
         "unpair" -> ConfirmDialog(
-            "断开连接？", "之后需要重新输入电脑上的配对码。", "断开", destructive = true,
+            tr(MR.strings.disconnect), tr(MR.strings.youll_need_to_enter_the_pairing_code), tr(MR.strings.disconnect_2), destructive = true,
             onConfirm = { st.clearPairing(); dialog = null; onUnpaired() }, onDismiss = { dialog = null },
         )
         "address" -> {
@@ -196,10 +197,10 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit, onUnpaired:
             var error by remember { mutableStateOf<String?>(null) }
             AlertDialog(
                 onDismissRequest = { dialog = null },
-                title = { Text("电脑地址") },
+                title = { Text(tr(MR.strings.pc_address)) },
                 text = {
                     Column {
-                        Text("电脑换了局域网地址时 App 会自动寻找；找不到就在这里填新地址，不用重新配对。")
+                        Text(tr(MR.strings.the_app_looks_for_the_pc_by_itself_when))
                         androidx.compose.material3.OutlinedTextField(
                             text, { text = it; error = null }, Modifier.padding(top = Dimens.md), singleLine = true,
                             isError = error != null, supportingText = error?.let { { Text(it) } },
@@ -212,11 +213,11 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit, onUnpaired:
                             busy = true
                             error = app.api.connection.changeAddress(text)
                             busy = false
-                            if (error == null) { dialog = null; AppMessages.show("已连接到电脑") }
+                            if (error == null) { dialog = null; AppMessages.show(tr(MR.strings.connected_to_the_pc)) }
                         }
-                    }) { Text(if (busy) "正在连接…" else "连接") }
+                    }) { Text(if (busy) tr(MR.strings.connecting) else tr(MR.strings.connect)) }
                 },
-                dismissButton = { TextButton(onClick = { dialog = null }) { Text("取消") } },
+                dismissButton = { TextButton(onClick = { dialog = null }) { Text(tr(MR.strings.cancel)) } },
             )
         }
         "licenses" -> LicensesDialog { dialog = null }

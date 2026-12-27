@@ -57,6 +57,7 @@ import app.remoteplayer.desktop.ui.components.hotkey
 import app.remoteplayer.desktop.ui.theme.Dimens
 import app.remoteplayer.desktop.ui.theme.iconOf
 import app.remoteplayer.desktop.win.HotAction
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.Format
 
 /** 把库设为私密 / 取消私密。设为私密要先有密码，再确认一次（可以顺便清掉已有的记录） */

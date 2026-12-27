@@ -1,0 +1,110 @@
+import app.remoteplayer.i18n.*
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.util.Locale
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
+
+/** 界面文字：各语言对得上，代码里不再写死中文 */
+class TextsTest {
+    private val dir = File("../i18n/src/commonMain/moko-resources")
+    private val langs = dir.listFiles()!!.filter { it.isDirectory }.associate { it.name to read(it) }
+    private val english = langs.getValue("base")
+
+    /** 一种语言的全部文字：名字（复数的后面带 #one 这类）→ 内容 */
+    private fun read(lang: File): Map<String, String> {
+        val out = linkedMapOf<String, String>()
+        fun put(k: String, v: String) { assertTrue("${lang.name} 里 $k 写了两遍", out.put(k, v) == null) }
+        for (f in lang.listFiles()!!.filter { it.extension == "xml" }) {
+            val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).documentElement
+            for (e in root.children()) {
+                val name = e.getAttribute("name")
+                if (e.tagName == "plurals") e.children().forEach { put("$name#${it.getAttribute("quantity")}", it.textContent) } else put(name, e.textContent)
+            }
+        }
+        return out
+    }
+    private fun Element.children() = (0 until childNodes.length).map { childNodes.item(it) }.filterIsInstance<Element>()
+    private fun args(s: String) = Regex("""%(\d)\${'$'}s""").findAll(s).map { it.groupValues[1] }.toSet()
+
+    @After fun back() { Lang.tag = Lang.CHINESE }
+
+    /** 中文、英文要齐。别的语言可以缺（缺的显示英文），但不能多 */
+    @Test fun sameNames() {
+        fun names(m: Map<String, String>) = m.keys.map { it.substringBefore('#') }.toSet()
+        assertEquals(names(english), names(langs.getValue("zh")))
+        for ((lang, m) in langs) assertEquals("$lang 里多出来的", emptySet<String>(), names(m) - names(english))
+    }
+
+    @Test fun placeholdersMatch() {
+        for ((lang, m) in langs) for ((k, v) in m) {
+            val base = english[k] ?: english.getValue(k.substringBefore('#') + "#other")
+            // 英文的单数可以不写数字（One song），其余的要一样多
+            if (!k.endsWith("#one")) assertEquals("$lang $k", args(base), args(v))
+            val rest = v.replace(Regex("""%\d\${'$'}s"""), "")
+            if (args(base).isNotEmpty()) assertTrue("$lang $k 里的百分号要写成 %%：$v", '%' !in rest.replace("%%", "")) else assertTrue("$lang $k 没有变量，百分号写一个就行：$v", "%%" !in v)
+        }
+    }
+
+    /** 安卓会去掉首尾空格、把连着的空格并成一个。要拼的句子写成一整句带变量的，别靠空格拼 */
+    @Test fun noOuterSpaces() {
+        for ((lang, m) in langs) for ((k, v) in m) assertTrue("$lang $k：「$v」", v.isNotBlank() && v == v.trim() && "  " !in v)
+    }
+
+    @Test fun englishHasNoChinese() = english.forEach { (k, v) -> assertTrue("$k：$v", !cjk.containsMatchIn(v)) }
+
+    /** 电脑系统是中文时选英文，要真的出英文，不能退回系统语言 */
+    @Test fun picksLanguage() {
+        val system = Locale.getDefault()
+        try {
+            for (default in listOf(Locale.SIMPLIFIED_CHINESE, Locale.US)) {
+                Locale.setDefault(default)
+                fun about(tag: String): String { Lang.tag = tag; return tr(MR.strings.about) }
+                assertEquals(listOf("关于", "About", "About"), listOf("zh-CN", "en", "fr").map(::about))
+            }
+        } finally { Locale.setDefault(system) }
+        Lang.tag = "en"
+        assertEquals("1 file · 2 MB", trn(MR.plurals.files, 1, 1, "2 MB"))
+        assertEquals("3 files · 2 MB", trn(MR.plurals.files, 3, 3, "2 MB"))
+        assertEquals("a, b, c", listOf("a", "b", "c").joined())
+        Lang.tag = Lang.CHINESE
+        assertEquals("1 个文件 · 2 MB", trn(MR.plurals.files, 1, 1, "2 MB"))
+        assertEquals("a、b", listOf("a", "b").joined())
+    }
+
+    /**
+     * 界面代码里不写死中文。日志不算；要存盘的标记这类不能翻的，在那一行末尾注释「不翻：原因」。
+     * 还没搬的文件记在 todo-texts.txt 里，搬完一个删一行，不许加。
+     */
+    @Test fun noChineseInCode() {
+        val root = File("..")
+        val found = listOf("app/src/main", "desktop/src/main", "shared-ui").flatMap { root.resolve(it).walkTopDown().filter { f -> f.extension == "kt" } }
+            .mapNotNull { f -> hard(f.readText()).firstOrNull()?.let { f.relativeTo(root).invariantSeparatorsPath to it } }.toMap()
+        val todo = File("src/test/resources/todo-texts.txt").readLines().filter { it.isNotBlank() }.toSet()
+        assertEquals("这几行的中文要放进 i18n", emptyMap<String, String>(), found - todo)
+        assertEquals("已经搬完，从 todo-texts.txt 里删掉", emptySet<String>(), todo - found.keys)
+    }
+
+    private fun hard(text: String): List<String> {
+        // 先把注释换成空的，字符串里的 // 不算注释
+        val skip = Regex(""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])'|/\*[\s\S]*?\*/|//.*""")
+        val code = skip.replace(text) { m -> if (m.value[0] != '/') m.value else if ("不翻：" in m.value) "\u0000" else "\n".repeat(m.value.count { it == '\n' }) }
+        return code.lines().filter { cjk.containsMatchIn(it) && '\u0000' !in it && !Regex("""\bLog\.[a-z]+\(""").containsMatchIn(it) }.map { it.trim() }
+    }
+
+    @Test fun seesChinese() {
+        assertEquals(listOf("""val a = "中"""", """b("http://x", "文")"""), hard("""
+            val a = "中" // 说明
+            /* 注
+               释 */
+            Log.i("日志")
+            b("http://x", "文")
+            const val M = "标记" // 不翻：存盘用
+        """))
+    }
+
+    private companion object { val cjk = Regex("[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]") }
+}
