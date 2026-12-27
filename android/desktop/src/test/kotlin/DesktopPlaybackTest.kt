@@ -116,6 +116,24 @@ class DesktopPlaybackTest {
         assertTrue(out.state.value.paused)
     }
 
+    // 第一次放歌时才新建输出。文件开得比排队中的任务快，也要记进最近
+    @Test fun firstSongIsRecorded() {
+        val waiting = java.util.concurrent.ConcurrentLinkedQueue<Runnable>()
+        val queued = CoroutineScope(SupervisorJob() + object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) { waiting += block }
+        })
+        val quick = object : PlayerOutput by FakeOutput().also(outputs::add) {
+            override fun load(path: String, startMs: Long, paused: Boolean) { out.load(path, startMs, paused); out.opened(200_000) }
+        }
+        playback = Playback(LocalApi(), store, queued, desktopEvents(Folders({ SortOrder() }, read = LocalApi()::list), store, queued), pageOpen = { false }, newOutput = { quick }, now = { clock })
+        val songs = listOf(file("1.mp3"))
+        playback.play(External.root, songs, songs[0], "歌", shuffle = false)
+        while (true) (waiting.poll() ?: break).run()
+        assertEquals(listOf("1.mp3"), loadedNames())
+        assertEquals(listOf(songs[0].path), store.data.value.recents.map { it.path })
+        queued.cancel()
+    }
+
     // 「顺序播放」「随机播放」只管这一次：不沿用单个循环，也不改记住的方式（和手机一样）
     @Test fun playButtonsAreOneTime() {
         val songs = listOf(file("1.mp3"), file("2.mp3"), file("3.mp3"))
