@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.remoteplayer.MainActivity
 import app.remoteplayer.R
+import app.remoteplayer.i18n.*
 
 /**
  * 状态栏歌词：Android 16 的“实时动态”（Live Updates）通知。
@@ -34,7 +35,7 @@ class StatusBarLyrics(private val app: Context) {
         val n = NotificationCompat.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
             .setContentTitle(text)
-            .setContentText(if (f.line != null) f.title else "没有歌词")
+            .setContentText(if (f.line != null) f.title else tr(MR.strings.no_lyrics))
             .setShortCriticalText(text)
             .setRequestPromotedOngoing(true)
             .setOngoing(true)
@@ -52,8 +53,8 @@ class StatusBarLyrics(private val app: Context) {
         val sys = app.getSystemService(NotificationManager::class.java)
         if (sys.getNotificationChannel(CHANNEL) != null) return
         sys.createNotificationChannel(
-            NotificationChannel(CHANNEL, "状态栏歌词", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "播放音乐时在状态栏显示当前歌词"
+            NotificationChannel(CHANNEL, tr(MR.strings.status_bar_lyrics), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = tr(MR.strings.shows_the_current_lyric_line_in_the)
                 setSound(null, null); enableVibration(false); setShowBadge(false)
             },
         )

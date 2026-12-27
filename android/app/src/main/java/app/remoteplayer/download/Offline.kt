@@ -6,6 +6,7 @@ import app.remoteplayer.data.Listing
 import app.remoteplayer.data.MediaType
 import app.remoteplayer.data.SearchResult
 import app.remoteplayer.data.SortOrder
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.Format
 import app.remoteplayer.util.MediaExts
 import app.remoteplayer.util.NaturalOrder
@@ -60,6 +61,9 @@ data class DlItem(
     /** 电脑上的文件后来变了（大小不一样） */
     fun outdatedBy(f: FileEntry) = complete && f.size > 0 && size > 0 && f.size != size
 
+    /** 没下成的原因，给用户看的 */
+    val reason: String? get() = if (error == Offline.GONE) tr(MR.strings.this_file_cant_be_found_on_the_pc) else error
+
     /** 上次没下成，现在值得再试：当时电脑上找不到（移动硬盘没插）、或者文件后来又变了（当时还在复制） */
     fun worthRetry(f: FileEntry) = state == DlState.FAILED && (error == Offline.GONE || f.size != size || f.mtime / 1000 != mtime / 1000)
 }
@@ -88,7 +92,7 @@ data class DlFolder(
 /** 下载相关的纯计算（便于测试） */
 object Offline {
     /** 下载失败的原因：电脑上没有这个文件。原样存进下载记录、拿来比较，所以这句话是个记号，不能改、不能跟着语言变 */
-    const val GONE = "电脑上找不到这个文件了"
+    const val GONE = "电脑上找不到这个文件了" // 不翻：存在下载记录里的标记，显示时换成 MR.strings
 
     fun key(root: String, path: String) = "$root:$path"
 

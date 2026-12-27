@@ -18,6 +18,7 @@ import app.remoteplayer.MainActivity
 import app.remoteplayer.R
 import app.remoteplayer.Routes
 import app.remoteplayer.data.PrivateAllow
+import app.remoteplayer.i18n.*
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.MainScope
@@ -93,9 +94,9 @@ private class SpeechPlayer(private val app: App) : ForwardingSimpleBasePlayer(ap
             .setContentPositionMs(0).setContentBufferedPositionMs(PositionSupplier.ZERO).setTotalBufferedDurationMs(PositionSupplier.ZERO)
         if (now == null) return b.setPlaylist(emptyList<SimpleBasePlayer.MediaItemData>()).setCurrentMediaItemIndex(C.INDEX_UNSET).setPlaybackState(Player.STATE_IDLE).setPlayWhenReady(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST).build()
         val masked = app.privacy.blocks(now.root.key, PrivateAllow.MEDIA_INFO)
-        val title = if (masked) "私密内容" else now.title
+        val title = if (masked) tr(MR.strings.private_content) else now.title
         val info = MediaMetadata.Builder().setTitle(title).setDisplayTitle(title)
-            .setArtist(if (masked) "留灯" else now.chapter.ifEmpty { "听书" }).setIsPlayable(true).setIsBrowsable(false).build()
+            .setArtist(if (masked) tr(MR.strings.app) else now.chapter.ifEmpty { tr(MR.strings.read_aloud) }).setIsPlayable(true).setIsBrowsable(false).build()
         val item = MediaItemData.Builder("speech").setMediaItem(MediaItem.Builder().setMediaId("speech").setMediaMetadata(info).build())
             .setMediaMetadata(info).setDurationUs(C.TIME_UNSET).setIsSeekable(false).build()
         return b.setPlaylist(listOf(item)).setCurrentMediaItemIndex(0)

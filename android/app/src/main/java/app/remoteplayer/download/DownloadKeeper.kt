@@ -18,6 +18,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import app.remoteplayer.App
 import app.remoteplayer.MainActivity
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.Format
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ object DownloadKeeper {
     fun channel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) != null) return
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "下载", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, tr(MR.strings.downloads), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
     }
 
     /** 通知要重新写一遍的时候：下载有变化，或者哪些库私密变了 */
@@ -87,12 +88,12 @@ object DownloadKeeper {
         )
         val pause = PendingIntent.getBroadcast(ctx, 1, Intent(ctx, DownloadActions::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE)
         val pct = if (s.total > 0) (s.done * 100 / s.total).toInt().coerceIn(0, 100) else 0
-        val title = s.waiting?.let { "下载已暂停：${it.text}" } ?: "正在下载 ${s.pending} 个文件"
+        val title = s.waiting?.let { tr(MR.strings.downloads_paused, it.text) } ?: trn(MR.plurals.downloading_files, s.pending, s.pending)
         val text = buildList {
             if (s.total > 0) add("${Format.size(s.done)} / ${Format.size(s.total)}")
-            if (s.speed > 0) add("${Format.size(s.speed)}/秒")
+            if (s.speed > 0) add(tr(MR.strings.s, Format.size(s.speed)))
             // 私密库的文件不写名字；下到一半才设为私密的也一样，所以每次都现问
-            s.file?.takeIf { s.waiting == null }?.let { add(if (App.of(ctx).privacy.isPrivate(it.root)) "私密内容" else it.name) }
+            s.file?.takeIf { s.waiting == null }?.let { add(if (App.of(ctx).privacy.isPrivate(it.root)) tr(MR.strings.private_content) else it.name) }
         }.filter { it.isNotEmpty() }.joinToString(" · ")
         return NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
@@ -102,7 +103,7 @@ object DownloadKeeper {
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(open)
-            .addAction(0, "全部暂停", pause)
+            .addAction(0, tr(MR.strings.pause_all), pause)
             .build()
     }
 }

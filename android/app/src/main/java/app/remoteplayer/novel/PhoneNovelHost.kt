@@ -1,6 +1,7 @@
 package app.remoteplayer.novel
 
 import android.content.Context
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.Settings
 import app.remoteplayer.library.MediaRepo
 import app.remoteplayer.data.Root
@@ -21,5 +22,5 @@ class PhoneNovelHost(private val context: Context, override val novels: NovelSto
 
     override fun type(style: NovelStyle) = PaintType(context, style)
     override fun imageSize(input: InputStream) = measureImage(input)
-    override fun explain(e: Exception) = Errors.friendly(e, "没有读到这个文件，请再试一次")
+    override fun explain(e: Exception) = Errors.friendly(e, tr(MR.strings.couldnt_read_this_file_please_try_again))
 }

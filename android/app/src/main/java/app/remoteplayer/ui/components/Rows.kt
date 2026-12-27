@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import app.remoteplayer.data.FileEntry
 import app.remoteplayer.data.Root
 import app.remoteplayer.data.FolderEntry
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.art.BookCover
 import app.remoteplayer.ui.theme.Dimens
 import app.remoteplayer.ui.theme.Overlay
@@ -82,7 +83,7 @@ fun MediaRow(
 
 /** 收藏标记（琥珀色星标，统一尺寸） */
 @Composable
-fun FavoriteMark() = Icon(Icons.Rounded.Star, "已收藏", Modifier.padding(start = Dimens.sm).size(Dimens.iconMd), tint = MaterialTheme.colorScheme.tertiary)
+fun FavoriteMark() = Icon(Icons.Rounded.Star, tr(MR.strings.favorite), Modifier.padding(start = Dimens.sm).size(Dimens.iconMd), tint = MaterialTheme.colorScheme.tertiary)
 
 @Composable
 fun FolderRow(root: Root, f: FolderEntry, favorite: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, note: String? = null, books: Boolean = false) {
@@ -98,7 +99,7 @@ fun VideoRow(root: Root, f: FileEntry, progress: Float?, favorite: Boolean, onCl
     MediaRow(
         title, listOf(left ?: Format.date(f.mtime), Format.size(f.size)).joinToString(" · "),
         leading = { VideoThumb(root, f.path, progress) }, onClick = onClick, onLongClick = onLongClick, titleMaxLines = 2, highlighted = playing,
-        subtitleEnd = { if (f.subs.isNotEmpty()) Icon(Icons.Rounded.Subtitles, "有字幕", Modifier.size(Dimens.iconSm), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        subtitleEnd = { if (f.subs.isNotEmpty()) Icon(Icons.Rounded.Subtitles, tr(MR.strings.has_subtitles), Modifier.size(Dimens.iconSm), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         trailing = { mark(); if (favorite) FavoriteMark() },
     )
 }
@@ -109,7 +110,7 @@ fun MusicRow(f: FileEntry, playing: Boolean, favorite: Boolean, onClick: () -> U
     val tags = buildList {
         add(Format.ext(f.name).uppercase())
         add(Format.size(f.size))
-        if (f.lyrics != null) add("歌词")
+        if (f.lyrics != null) add(tr(MR.strings.lyrics))
     }
     MediaRow(
         title, tags.joinToString(" · "),
@@ -127,7 +128,7 @@ fun BookTile(title: String) = Box(Modifier.width(Dimens.leading), contentAlignme
 @Composable
 fun BookRow(f: FileEntry, progress: Float?, favorite: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)? = null, mark: @Composable () -> Unit = {}) {
     MediaRow(
-        f.title, listOfNotNull(Format.size(f.size), progress?.let { "看到 %.1f%%".format(it * 100) }).joinToString(" · "),
+        f.title, listOfNotNull(Format.size(f.size), progress?.let { tr(MR.strings.watched_2, "%.1f".format(it * 100)) }).joinToString(" · "),
         leading = { BookTile(f.title) },
         onClick = onClick, onLongClick = onLongClick, titleMaxLines = 2,
         trailing = { mark(); if (favorite) FavoriteMark() },
@@ -141,7 +142,7 @@ fun PlayingCover(title: String, cover: Any?, playing: Boolean) {
         CoverArt(title, cover, 48.dp)
         if (playing) {
             Box(Modifier.size(48.dp).background(Overlay.scrimMedium, MaterialTheme.shapes.small))
-            Icon(Icons.Rounded.GraphicEq, "正在播放", tint = Overlay.content)
+            Icon(Icons.Rounded.GraphicEq, tr(MR.strings.now_playing), tint = Overlay.content)
         }
     }
 }

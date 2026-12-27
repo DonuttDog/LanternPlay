@@ -7,6 +7,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import app.remoteplayer.i18n.*
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
@@ -51,7 +52,7 @@ class SessionPlayer(private val playback: Playback) : ForwardingSimpleBasePlayer
         if (isMasked(md.extras?.getString("root"))) {
             // 整个换掉：mediaId 是文件的相对路径、extras 里有库 ID，都会经系统会话（METADATA_KEY_MEDIA_ID 等）
             // 被有通知使用权的 App 读到；只留标题「私密内容」
-            val masked = MediaMetadata.Builder().setTitle("私密内容").setDisplayTitle("私密内容").setArtist("留灯")
+            val masked = MediaMetadata.Builder().setTitle(tr(MR.strings.private_content)).setDisplayTitle(tr(MR.strings.private_content)).setArtist(tr(MR.strings.app))
                 .setIsPlayable(true).setIsBrowsable(false).build()
             d.setMediaItem(MediaItem.Builder().setMediaId("private").setMediaMetadata(masked).build()).setMediaMetadata(masked)
         } else if (l != null) {

@@ -1,5 +1,6 @@
 package app.remoteplayer.net
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.SaidException
 import app.remoteplayer.util.Said
 import android.net.Uri
@@ -52,7 +53,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
             // 虚拟地址 → 当前可用的真实地址（局域网 / 远程 / 自定义）
             val virtual = req.url.host == Connection.VIRTUAL_HOST
             if (virtual) {
-                val link = connection.current() ?: throw OfflineException(connection.lastError.value ?: "连不上电脑")
+                val link = connection.current() ?: throw OfflineException(connection.lastError.value ?: tr(MR.strings.cant_connect_to_the_pc))
                 val real = link.base.toHttpUrl()
                 req = req.newBuilder().url(req.url.newBuilder().scheme(real.scheme).host(real.host).port(real.port).build()).build()
             }
@@ -108,7 +109,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
         client.newCall(req).execute().use { r ->
             if (!r.isSuccessful) throw ApiException(r.code, "HTTP ${r.code}", said = false)
             val info = json.decodeFromString<ServerInfo>(r.body.string())
-            if (info.app != "RemotePlayer") throw ApiException(0, "这个地址不是留灯服务")
+            if (info.app != "RemotePlayer") throw ApiException(0, tr(MR.strings.app_isnt_running_at_this_address))
             info
         }
     }
@@ -117,7 +118,7 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
     suspend fun pair(baseUrl: String, code: String): String = withContext(Dispatchers.IO) {
         val payload = kotlinx.serialization.json.buildJsonObject {
             put("code", kotlinx.serialization.json.JsonPrimitive(code.trim()))
-            put("name", kotlinx.serialization.json.JsonPrimitive(android.os.Build.MODEL ?: "手机"))
+            put("name", kotlinx.serialization.json.JsonPrimitive(android.os.Build.MODEL ?: tr(MR.strings.phone)))
         }
         val body = payload.toString().toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(baseUrl.trimEnd('/') + "/api/pair").post(body).build()
@@ -198,11 +199,11 @@ class Api(private val settings: Settings) : FreshSource, ProgressService {
             client.newCall(req.build()).execute().use { r ->
                 if (r.code == 304 && since != null) return@use
                 if (!r.isSuccessful) throw failed(r.code, r.body.string())
-                if (r.body.contentLength() > limit) throw ApiException(413, "文件太大，打不开")
+                if (r.body.contentLength() > limit) throw ApiException(413, tr(MR.strings.the_file_is_too_large_to_open))
                 val tmp = java.io.File(cache.path + ".tmp")
                 tmp.outputStream().use { out -> r.body.byteStream().copyTo(out) }
                 date.delete()
-                if (!tmp.renameTo(cache)) throw SaidException("保存失败")
+                if (!tmp.renameTo(cache)) throw SaidException(tr(MR.strings.couldnt_save))
                 r.header("Last-Modified")?.let { date.writeText(it) }
             }
         } catch (e: ApiException) {

@@ -26,6 +26,7 @@ import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
 import app.remoteplayer.R
+import app.remoteplayer.i18n.*
 
 /**
  * 系统允许的小窗比例在 2.39:1 到 1:2.39 之间，超出会抛异常；不知道画面大小时用 16:9。
@@ -89,9 +90,9 @@ object Pip {
             .setAspectRatio(Rational(aspect.first, aspect.second))
             .setActions(
                 listOf(
-                    action(ctx, BACK, R.drawable.ic_pip_rewind, "后退 $seekSec 秒"),
-                    if (playing) action(ctx, TOGGLE, R.drawable.ic_pip_pause, "暂停") else action(ctx, TOGGLE, R.drawable.ic_pip_play, "播放"),
-                    action(ctx, FORWARD, R.drawable.ic_pip_forward, "前进 $seekSec 秒"),
+                    action(ctx, BACK, R.drawable.ic_pip_rewind, trn(MR.plurals.back_seconds, seekSec, seekSec)),
+                    if (playing) action(ctx, TOGGLE, R.drawable.ic_pip_pause, tr(MR.strings.pause)) else action(ctx, TOGGLE, R.drawable.ic_pip_play, tr(MR.strings.play)),
+                    action(ctx, FORWARD, R.drawable.ic_pip_forward, trn(MR.plurals.forward_seconds, seekSec, seekSec)),
                 ),
             )
         if (view != null) pipSourceRect(view[0], view[1], view[2], view[3], aspect).let { builder.setSourceRectHint(android.graphics.Rect(it[0], it[1], it[2], it[3])) }
@@ -111,7 +112,7 @@ object Pip {
 
     fun enter(activity: Activity, params: PictureInPictureParams): Boolean =
         runCatching { activity.enterPictureInPictureMode(params) }
-            .onFailure { android.util.Log.w("RemotePlayer", "进入小窗失败", it) }.getOrDefault(false)
+            .onFailure { android.util.Log.w("RemotePlayer", "进入小窗失败", it) }.getOrDefault(false) // 不翻：日志
 
     private fun action(ctx: Context, what: Int, icon: Int, title: String): RemoteAction {
         val pi = PendingIntent.getBroadcast(

@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.remoteplayer.i18n.*
 import app.remoteplayer.update.SilentInstall
 import app.remoteplayer.update.UpdateState
 import app.remoteplayer.update.Updater
@@ -50,24 +51,29 @@ fun UpdateDialog() {
 
     LaunchedEffect(st) {
         if (st is UpdateState.UpToDate) {
-            AppMessages.show("已是最新版本 ${(st as UpdateState.UpToDate).version}")
+            AppMessages.show(tr(MR.strings.youre_up_to_date, (st as UpdateState.UpToDate).version))
             Updater.dismiss()
         }
     }
 
-    val reopens = if (SilentInstall.canReopen(ctx)) "下好后留灯会关掉几秒，换上新版再自己打开。" else "下好后留灯会关掉换上新版，过几秒再点图标打开。"
+    val reopens = if (SilentInstall.canReopen(ctx)) tr(MR.strings.app_will_close_for_a_few_seconds_after) else tr(MR.strings.app_will_close_to_install_the_new)
 
     when (val s = st) {
         is UpdateState.Available -> AlertDialog(
             onDismissRequest = { Updater.dismiss() },
-            title = { Text("发现新版本 ${s.release.version}") },
-            text = { Text("当前版本 ${s.current}。\n${if (s.release.patchSize > 0) "只下载变化的部分（${Format.size(s.release.patchSize)}，完整安装包 ${Format.size(s.release.size)}）" else "安装包从电脑下载（${Format.size(s.release.size)}）"}，更新后数据和配对都会保留。${if (Updater.silentInstall(ctx)) "\n$reopens" else ""}") },
-            confirmButton = { TextButton(modifier = Modifier.tag("update-go"), onClick = { scope.launch { Updater.download(ctx, s.release) } }) { Text(if (Updater.silentInstall(ctx)) "更新" else "下载并安装") } },
-            dismissButton = { TextButton(onClick = { Updater.dismiss() }) { Text("以后再说") } },
+            title = { Text(tr(MR.strings.version_is_available, s.release.version)) },
+            text = { Text(listOfNotNull(
+                tr(MR.strings.you_have, s.current),
+                if (s.release.patchSize > 0) tr(MR.strings.only_the_changed_parts_will_be, Format.size(s.release.patchSize), Format.size(s.release.size))
+                else tr(MR.strings.the_package_will_be_downloaded_from_the, Format.size(s.release.size)),
+                reopens.takeIf { Updater.silentInstall(ctx) },
+            ).joinToString("\n")) },
+            confirmButton = { TextButton(modifier = Modifier.tag("update-go"), onClick = { scope.launch { Updater.download(ctx, s.release) } }) { Text(if (Updater.silentInstall(ctx)) tr(MR.strings.update) else tr(MR.strings.download_and_install)) } },
+            dismissButton = { TextButton(onClick = { Updater.dismiss() }) { Text(tr(MR.strings.later)) } },
         )
         is UpdateState.Downloading -> AlertDialog(
             onDismissRequest = {},
-            title = { Text("正在下载 ${s.release.version}") },
+            title = { Text(tr(MR.strings.downloading, s.release.version)) },
             text = {
                 Column {
                     LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
@@ -77,53 +83,53 @@ fun UpdateDialog() {
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { Updater.cancel() }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { Updater.cancel() }) { Text(tr(MR.strings.cancel)) } },
         )
         is UpdateState.Installing -> AlertDialog(
             onDismissRequest = {},
-            title = { Text("正在换上 ${s.release.version}") },
+            title = { Text(tr(MR.strings.installing, s.release.version)) },
             text = {
                 Column {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
-                    Text(if (SilentInstall.canReopen(ctx)) "留灯会关掉几秒，再自己打开。" else "留灯会关掉，过几秒再点图标打开。")
+                    Text(if (SilentInstall.canReopen(ctx)) tr(MR.strings.app_will_close_for_a_few_seconds_then) else tr(MR.strings.app_will_close_tap_its_icon_again_in_a))
                 }
             },
             confirmButton = {},
         )
         is UpdateState.Ready -> if (s.waiting) AlertDialog(
             onDismissRequest = { Updater.dismiss() },
-            title = { Text("新版本已下载") },
-            text = { Text("正在播放或下载，先不打断。停下来并离开留灯几分钟后，会自己换上新版。") },
-            confirmButton = { TextButton(onClick = { Updater.dismiss() }) { Text("好") } },
-            dismissButton = { TextButton(modifier = Modifier.tag("update-now"), onClick = { Updater.proceed(ctx, s, forced = true) }) { Text("现在更新") } },
+            title = { Text(tr(MR.strings.new_version_downloaded)) },
+            text = { Text(tr(MR.strings.something_is_playing_or_downloading_so)) },
+            confirmButton = { TextButton(onClick = { Updater.dismiss() }) { Text(tr(MR.strings.ok)) } },
+            dismissButton = { TextButton(modifier = Modifier.tag("update-now"), onClick = { Updater.proceed(ctx, s, forced = true) }) { Text(tr(MR.strings.update_now)) } },
         ) else {
             val allowed = remember(resumes) { Updater.canInstall(ctx) }
             AlertDialog(
                 onDismissRequest = { Updater.dismiss() },
-                title = { Text("新版本已下载") },
+                title = { Text(tr(MR.strings.new_version_downloaded)) },
                 text = {
                     Text(
-                        if (allowed) "点「安装」后按系统提示完成更新。"
-                        else "需要先允许留灯「安装未知应用」：点「去开启」，打开开关后返回这里再点「安装」。",
+                        if (allowed) tr(MR.strings.tap_install_then_follow_the_system)
+                        else tr(MR.strings.allow_app_to_install_unknown_apps_first),
                     )
                 },
                 confirmButton = {
                     TextButton(onClick = { if (Updater.canInstall(ctx)) Updater.proceed(ctx, s, forced = true) else { waitingPermission = true; Updater.openInstallPermission(ctx) } }) {
-                        Text(if (allowed) "安装" else "去开启")
+                        Text(if (allowed) tr(MR.strings.install) else tr(MR.strings.allow))
                     }
                 },
                 dismissButton = {
-                    if (!allowed) TextButton(onClick = { Updater.install(ctx, s.file) }) { Text("安装") }
-                    else TextButton(onClick = { Updater.dismiss() }) { Text("关闭") }
+                    if (!allowed) TextButton(onClick = { Updater.install(ctx, s.file) }) { Text(tr(MR.strings.install)) }
+                    else TextButton(onClick = { Updater.dismiss() }) { Text(tr(MR.strings.close)) }
                 },
             )
         }
         is UpdateState.Failed -> AlertDialog(
             onDismissRequest = { Updater.dismiss() },
-            title = { Text("更新失败") },
+            title = { Text(tr(MR.strings.update_failed)) },
             text = { Text(s.message) },
-            confirmButton = { TextButton(onClick = { Updater.dismiss() }) { Text("好") } },
+            confirmButton = { TextButton(onClick = { Updater.dismiss() }) { Text(tr(MR.strings.ok)) } },
         )
         else -> {}
     }

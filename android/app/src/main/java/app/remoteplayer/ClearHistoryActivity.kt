@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.Toast
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.settings.clearAllHistory
 import app.remoteplayer.ui.settings.clearAllText
 
@@ -15,13 +16,13 @@ class ClearHistoryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("清除播放记录？")
+            .setTitle(tr(MR.strings.clear_history))
             .setMessage(clearAllText(inSettings = false))
-            .setPositiveButton("清除") { _, _ ->
+            .setPositiveButton(tr(MR.strings.clear)) { _, _ ->
                 clearAllHistory()
-                Toast.makeText(this, "播放记录已清除", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(MR.strings.history_cleared), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("取消", null)
+            .setNegativeButton(tr(MR.strings.cancel), null)
             .setOnDismissListener { finish() }
             .show()
     }

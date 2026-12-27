@@ -1,6 +1,7 @@
 package app.remoteplayer.ui.settings
 
 import androidx.compose.foundation.layout.width
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.components.SettingsGroup
 import android.content.Intent
 import android.net.Uri
@@ -78,14 +79,14 @@ internal fun TailnetSettings(onBack: () -> Unit) {
     LaunchedEffect(s.authUrl, autoOpen) { if (autoOpen && s.state == "login" && s.authUrl.isNotEmpty()) { autoOpen = false; browse(s.authUrl) } }
     LaunchedEffect(s.running) { if (s.running && link == null) app.api.connection.invalidate() }
 
-    SettingsPageScaffold("内置组网", onBack) {
+    SettingsPageScaffold(tr(MR.strings.built_in_network), onBack) {
         Text(
             Tailnet.SUMMARY,
             Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         SettingsGroup(null) {
-            SwitchRow(Icons.Rounded.Hub, "内置组网（Tailscale）", if (enabled) Tailnet.stateText(s) else "未打开", enabled) { on ->
+            SwitchRow(Icons.Rounded.Hub, tr(MR.strings.built_in_network_tailscale), if (enabled) Tailnet.stateText(s) else tr(MR.strings.off), enabled) { on ->
                 app.settings.tailnet.set(on)
                 if (on) { autoOpen = true; tn.start() } else tn.stop()
             }
@@ -95,31 +96,31 @@ internal fun TailnetSettings(onBack: () -> Unit) {
             "login" -> Column(Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                 if (s.authUrl.isNotEmpty()) {
                     Button({ browse(s.authUrl) }, Modifier.fillMaxWidth()) {
-                        Icon(Icons.Rounded.OpenInBrowser, null); Text("  在浏览器里登录")
+                        Icon(Icons.Rounded.OpenInBrowser, null); Text("  " + tr(MR.strings.sign_in_in_the_browser))
                     }
-                    Text("用和电脑相同的账号登录。登录完回到这里，会自动变成「已连接」。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(MR.strings.sign_in_with_the_same_account_as_on_the), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    Button({ autoOpen = true; tn.login() }, Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Login, null); Text("  获取登录链接") }
+                    Button({ autoOpen = true; tn.login() }, Modifier.fillMaxWidth()) { Icon(Icons.Rounded.Login, null); Text("  " + tr(MR.strings.get_sign_in_link)) }
                 }
             }
-            "approve" -> SettingRow(null, "等待批准", "你的组网开启了「设备需要批准」：请在 Tailscale 网页后台批准这部手机") {
+            "approve" -> SettingRow(null, tr(MR.strings.waiting_for_approval), tr(MR.strings.your_network_requires_device_approval)) {
                 browse("https://login.tailscale.com/admin/machines")
             }
-            "error" -> SettingRow(null, "出错了", "${s.error}\n点此重试") { tn.stop(); tn.start() }
+            "error" -> SettingRow(null, tr(MR.strings.something_went_wrong_2), "${s.error}\n" + tr(MR.strings.tap_to_retry)) { tn.stop(); tn.start() }
             "running" -> RunningSection(s, link?.route == Route.TAILNET, { browse("https://login.tailscale.com/admin/machines") }) { confirmLogout = true }
         }
 
-        SettingsGroup("怎么用", if (help) "收起" else "展开", { help = !help }) {
+        SettingsGroup(tr(MR.strings.how_to_use_it), if (help) tr(MR.strings.collapse) else tr(MR.strings.show), { help = !help }) {
             AnimatedVisibility(help) { Steps() }
         }
-        SettingsGroup("常见问题") {
+        SettingsGroup(tr(MR.strings.questions_and_answers)) {
             Tailnet.FAQ.forEach { (q, a) -> Faq(q, a) }
         }
     }
     if (confirmLogout) ConfirmDialog(
-        "退出内置组网的登录？",
-        "这部手机会从你的组网里移除，不在家时就连不上电脑了。要再用时重新登录即可。",
-        "退出登录", { confirmLogout = false; tn.logout() }, { confirmLogout = false }, destructive = true,
+        tr(MR.strings.sign_out_of_the_built_in_network),
+        tr(MR.strings.this_phone_will_be_removed_from_your),
+        tr(MR.strings.sign_out), { confirmLogout = false; tn.logout() }, { confirmLogout = false }, destructive = true,
     )
 }
 
@@ -132,28 +133,28 @@ private fun RunningSection(s: TailnetStatus, usingNow: Boolean, openAdmin: () ->
     SettingRow(
         Icons.Rounded.Computer,
         when {
-            myPc == null -> "组网里还没有看到电脑"
-            usingNow -> "正在经组网连接电脑"
-            else -> "电脑已在组网里"
+            myPc == null -> tr(MR.strings.no_pc_in_your_network_yet)
+            usingNow -> tr(MR.strings.connected_to_the_pc_through_the_built)
+            else -> tr(MR.strings.the_pc_is_in_your_network)
         },
         when {
-            myPc == null -> "在电脑播放器的「设置 → 在外面访问」里打开内置组网，并用同一个账号（${s.user.ifEmpty { "当前账号" }}）登录"
-            else -> myPc.name + " · " + (if (myPc.online) "在线" else "离线") + (myPc.detail.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "") +
-                if (!usingNow) "\n在家时走局域网，出门后会自动改走组网" else ""
+            myPc == null -> tr(MR.strings.in_the_pc_player_turn_on_the_built_in, s.user.ifEmpty { tr(MR.strings.the_current_account) })
+            else -> myPc.name + " · " + (if (myPc.online) tr(MR.strings.online_2) else tr(MR.strings.offline)) + (myPc.detail.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "") +
+                if (!usingNow) "\n" + tr(MR.strings.uses_the_local_network_at_home_and) else ""
         },
     )
     if (myPc != null && known.isEmpty()) SettingRow(
-        null, "提示", "这台电脑还没在局域网里告诉过手机它的组网地址，现在按名字认出了它；在家连一次后会更可靠。",
+        null, tr(MR.strings.note), tr(MR.strings.this_pc_hasnt_told_the_phone_its),
     )
-    SettingRow(Icons.Rounded.PhoneAndroid, "这部手机", s.name.ifEmpty { "—" } + (s.ips.firstOrNull()?.let { " · $it" } ?: ""))
-    Tailnet.expiryText(s.expiry)?.let { SettingRow(Icons.Rounded.Schedule, "登录有效期", it, titleColor = if (Tailnet.expiring(s.expiry)) MaterialTheme.colorScheme.error else Color.Unspecified) }
+    SettingRow(Icons.Rounded.PhoneAndroid, tr(MR.strings.this_phone), s.name.ifEmpty { "—" } + (s.ips.firstOrNull()?.let { " · $it" } ?: ""))
+    Tailnet.expiryText(s.expiry)?.let { SettingRow(Icons.Rounded.Schedule, tr(MR.strings.sign_in_expires), it, titleColor = if (Tailnet.expiring(s.expiry)) MaterialTheme.colorScheme.error else Color.Unspecified) }
     val others = s.peers.filter { it !== myPc }
     if (others.isNotEmpty()) {
-        SectionHeader("组网里的其他设备")
+        SectionHeader(tr(MR.strings.other_devices_in_your_network))
         others.forEach { Peer(it) }
     }
-    SettingRow(Icons.Rounded.Devices, "Tailscale 网页后台", "管理设备、关闭登录过期", onClick = openAdmin)
-    SettingRow(Icons.AutoMirrored.Rounded.Logout, "退出登录", titleColor = MaterialTheme.colorScheme.error, onClick = logout)
+    SettingRow(Icons.Rounded.Devices, tr(MR.strings.tailscale_admin_console), tr(MR.strings.manage_devices_and_turn_off_key_expiry), onClick = openAdmin)
+    SettingRow(Icons.AutoMirrored.Rounded.Logout, tr(MR.strings.sign_out), titleColor = MaterialTheme.colorScheme.error, onClick = logout)
 }
 
 @Composable
@@ -161,8 +162,8 @@ private fun Peer(p: TailnetPeer) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Dimens.lg, vertical = Dimens.xs), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(if (p.online) Color(0xFF34A853) else MaterialTheme.colorScheme.outline))
         Column(Modifier.padding(start = Dimens.md)) {
-            Text(p.name + if (p.pc) "（留灯电脑）" else if (p.app) "（留灯手机）" else "", style = MaterialTheme.typography.bodyMedium)
-            Text((if (p.online) "" else "离线 · ") + p.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (p.pc) tr(MR.strings.app_pc, p.name) else if (p.app) tr(MR.strings.app_phone, p.name) else p.name, style = MaterialTheme.typography.bodyMedium)
+            Text((if (p.online) "" else tr(MR.strings.offline) + " · ") + p.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

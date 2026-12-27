@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.theme.Dimens
 
 /** 确认对话框；destructive 时确认按钮用错误色 */
@@ -26,7 +27,7 @@ fun ConfirmDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    dismissLabel: String = "取消",
+    dismissLabel: String = tr(MR.strings.cancel),
     destructive: Boolean = false,
 ) {
     AlertDialog(
@@ -62,6 +63,6 @@ fun <T> OptionDialog(title: String, options: List<T>, selected: T, label: (T) ->
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr(MR.strings.close)) } },
     )
 }

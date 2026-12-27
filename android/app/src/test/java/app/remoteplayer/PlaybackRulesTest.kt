@@ -20,6 +20,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaybackRulesTest {
+    init { PhoneTexts.use() }
+
     @Test fun startPlan() {
         // 看着的时候「每次询问」：停着问
         StartRules.plan(isVideo = true, fromMs = null, play = true, auto = false, watching = true, ResumeMode.ASK, savedMs = 60_000).let {

@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.remoteplayer.App
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.Style
 import app.remoteplayer.ui.art.SongSleeve
 import app.remoteplayer.data.History
@@ -127,7 +128,7 @@ fun FolderTile(size: Dp = 48.dp) {
 }
 
 /** 视频列表里日期的位置：看到一半写还剩多久，看完了写「看过」，没看过返回 null */
-fun History.videoNote(root: Root, path: String): String? = leftOf(root, path) ?: "看过".takeIf { root.itemKey(path) in watched }
+fun History.videoNote(root: Root, path: String): String? = leftOf(root, path) ?: tr(MR.strings.watched).takeIf { root.itemKey(path) in watched }
 
 /** 列表左边的图标块，和封面一样大 */
 @Composable

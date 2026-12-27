@@ -15,6 +15,8 @@ import app.remoteplayer.data.PrivateAllow
 import app.remoteplayer.data.PrivateSettings
 import app.remoteplayer.data.PrivateState
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
+import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,10 +42,13 @@ internal fun readAllowed(saved: (key: String, default: Boolean) -> Boolean): Set
     PHONE_ALLOW.filter { (what, key) -> saved(key, what in PHONE_DEFAULT) }.keys.toSet()
 
 /** 私密库图片（缩略图、看过的图片）在手机上的缓存留多久 */
-enum class PrivateCacheKeep(val title: String, val summary: String) {
-    UNTIL_LOCK("锁上时删除", "解锁期间翻看流畅，锁上后（包括退到后台自动锁上）立即删除"),
-    WEEK("7 天没打开就删除", "常看的私密库不用每次重新下载"),
-    KEEP("一直保留", "只在手动清除时删除"),
+enum class PrivateCacheKeep(private val titleText: StringResource, private val summaryText: StringResource) {
+    UNTIL_LOCK(MR.strings.delete_when_locked, MR.strings.smooth_while_unlocked_deleted_as_soon),
+    WEEK(MR.strings.delete_after_7_days_unused, MR.strings.private_libraries_you_open_often_dont),
+    KEEP(MR.strings.keep, MR.strings.only_deleted_when_you_clear_it);
+
+    val title get() = tr(titleText)
+    val summary get() = tr(summaryText)
 }
 
 /** 私密库缓存是否该删了（纯函数，便于测试）。[locked] = 刚刚锁上 */

@@ -30,6 +30,7 @@ import app.remoteplayer.App
 import app.remoteplayer.data.Listing
 import app.remoteplayer.data.MediaType
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.theme.Dimens
 import app.remoteplayer.util.AppMessages
 import app.remoteplayer.util.Errors
@@ -59,21 +60,21 @@ fun RandomBelow(root: Root, path: String, title: String, l: Listing, saved: Bool
                     root, path, title, type, way, app.repo.below(root, path, saved),
                     RandomPlay.Records(app.store.history),
                 )
-                if (r == null) AppMessages.show("子文件夹里没有${type.title}了，下拉刷新看看") else { onOpen(r); r.note?.let(AppMessages::show) }
+                if (r == null) AppMessages.show(tr(MR.strings.nothing_left_in_the_subfolders_pull, type.title)) else { onOpen(r); r.note?.let(AppMessages::show) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                AppMessages.show(Errors.friendly(e, e.message ?: "没读到子文件夹"))
+                AppMessages.show(Errors.friendly(e, e.message ?: tr(MR.strings.couldnt_read_the_subfolders)))
             } finally { busy = false }
         }
     }
     Column(Modifier.padding(horizontal = Dimens.lg).padding(top = Dimens.sm)) {
-        Text("连同子文件夹", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr(MR.strings.with_subfolders), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.widthIn(max = 480.dp - Dimens.lg * 2).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.md)) {
             // 里面就是一部剧的几季时，没有别的系列可挑
             if (!RandomPick.single(l.folders.map { it.name }, l.items.any { it.playable })) {
-                WayButton(Icons.Rounded.Casino, "随机一个系列", types, Modifier.weight(1f).tag("random-series")) { go(it, RandomWay.SERIES) }
+                WayButton(Icons.Rounded.Casino, tr(MR.strings.random_series), types, Modifier.weight(1f).tag("random-series")) { go(it, RandomWay.SERIES) }
             }
-            WayButton(Icons.Rounded.Shuffle, if (types == listOf(MediaType.IMAGE)) "随便一本" else "全部打乱", types, Modifier.weight(1f).tag("random-all")) { go(it, RandomWay.ALL) }
+            WayButton(Icons.Rounded.Shuffle, if (types == listOf(MediaType.IMAGE)) tr(MR.strings.random_one) else tr(MR.strings.shuffle_all), types, Modifier.weight(1f).tag("random-all")) { go(it, RandomWay.ALL) }
         }
     }
 }

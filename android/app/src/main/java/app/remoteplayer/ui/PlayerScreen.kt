@@ -114,6 +114,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import app.remoteplayer.App
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.PlayMode
 import app.remoteplayer.data.PrivateAllow
 import app.remoteplayer.playback.folder
@@ -186,7 +187,7 @@ fun PlayerScreen(onBack: () -> Unit, onLocked: () -> Unit) {
     if (rememberInPip() && cur?.isVideo != true) {
         val name = when {
             cur == null -> ""
-            app.privacy.blocks(cur.root.key, PrivateAllow.MEDIA_INFO) -> "私密内容"
+            app.privacy.blocks(cur.root.key, PrivateAllow.MEDIA_INFO) -> tr(MR.strings.private_content)
             else -> cur.title
         }
         Box(Modifier.fillMaxSize().background(Color.Black).padding(Dimens.sm), contentAlignment = Alignment.Center) {
@@ -239,16 +240,16 @@ private fun SongScreen(onBack: () -> Unit) {
             contentColor = MaterialTheme.colorScheme.onSurface,
             topBar = {
                 AppTopBar(
-                    if (cur == null) "正在播放" else "", onBack = onBack, backIcon = Icons.Rounded.KeyboardArrowDown, backLabel = "收起", transparent = true,
+                    if (cur == null) tr(MR.strings.now_playing) else "", onBack = onBack, backIcon = Icons.Rounded.KeyboardArrowDown, backLabel = tr(MR.strings.collapse), transparent = true,
                     subtitle = sleepLabel(sleep),
                 ) {
                     // 只有歌词才有得调，没有歌词就不放
-                    if (lyricsState.lyrics != null) IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.Tune, "调歌词") }
+                    if (lyricsState.lyrics != null) IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.Tune, tr(MR.strings.adjust_lyrics)) }
                 }
             },
         ) { pad ->
             if (cur == null) {
-                EmptyState(Icons.Rounded.MusicOff, "还没有播放内容", "在文件夹里点一首歌或一个视频，或点「顺序播放」「随机播放」", Modifier.padding(pad).fillMaxSize())
+                EmptyState(Icons.Rounded.MusicOff, tr(MR.strings.nothing_is_playing_yet), tr(MR.strings.tap_a_song_or_video_in_a_folder_or_play), Modifier.padding(pad).fillMaxSize())
                 return@Scaffold
             }
             BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
@@ -258,7 +259,7 @@ private fun SongScreen(onBack: () -> Unit) {
                         s, m, sleeping = sleep.active, lyrics = when { lyricsState.lyrics == null -> null; else -> lyricsShown },
                         onLyrics = {
                             if (lyricsState.lyrics != null) showCover = !showCover
-                            else if (!lyricsState.loading) AppMessages.show(if (cur.file.lyrics == null) "没有歌词：把同名的 .lrc 放在歌曲旁边就会显示" else "歌词没有读出来")
+                            else if (!lyricsState.loading) AppMessages.show(if (cur.file.lyrics == null) tr(MR.strings.no_lyrics_put_an_lrc_file_with_the_same) else tr(MR.strings.couldnt_read_the_lyrics_2))
                         },
                         onSleep = { showSleep = true }, onQueue = { showQueue = true },
                     )
@@ -310,7 +311,7 @@ private fun LyricsOrCover(s: PlaybackUi, cur: QueueItem, offset: Long, fontSp: I
     val lyrics = ly.lyrics
     val editEnabled by App.get().settings.lyricEditEnabled.state.collectAsState()
     LaunchedEffect(editEnabled) {
-        if (editEnabled && !lyricHintShown) { lyricHintShown = true; AppMessages.show("长按某一句歌词 1 秒可以修改它") }
+        if (editEnabled && !lyricHintShown) { lyricHintShown = true; AppMessages.show(tr(MR.strings.press_and_hold_a_line_of_lyrics_for_1)) }
     }
     var editing by remember { mutableStateOf<app.remoteplayer.util.LyricLine?>(null) }
     Box(modifier) {
@@ -343,12 +344,12 @@ private fun LyricEditDialog(track: QueueItem, line: app.remoteplayer.util.LyricL
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         icon = { Icon(Icons.Rounded.Edit, null) },
-        title = { Text("修改歌词 · ${Format.time(line.timeMs)}") },
+        title = { Text(tr(MR.strings.edit_lyrics, Format.time(line.timeMs))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                 Text(
-                    "会直接修改${if (track.root.isLocal) "手机上" else "电脑上"}的歌词文件（修改前自动备份）。只改文字，不改时间。" +
-                        if (multi) "\n这个时间点有多行（如原文和翻译），请保持行数不变。" else "",
+                    (if (track.root.isLocal) tr(MR.strings.this_changes_the_lyrics_file_on_your) else tr(MR.strings.this_changes_the_lyrics_file_on_your_pc)) +
+                        if (multi) "\n" + tr(MR.strings.several_lines_share_this_time_such_as) else "",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
@@ -365,16 +366,16 @@ private fun LyricEditDialog(track: QueueItem, line: app.remoteplayer.util.LyricL
                     try {
                         app.repo.editLyricLine(track.root, track.file.path, track.file.lyrics, line.timeMs, line.text, text.trim())
                         app.playback.reloadLyrics()
-                        AppMessages.show(if (track.root.isLocal) "歌词已保存" else "歌词已保存到电脑")
+                        AppMessages.show(if (track.root.isLocal) tr(MR.strings.lyrics_saved) else tr(MR.strings.lyrics_saved_to_the_pc))
                         onDismiss()
                     } catch (e: Exception) {
-                        error = e.message ?: "保存失败"
+                        error = e.message ?: tr(MR.strings.couldnt_save)
                     }
                     busy = false
                 }
-            }) { Text(if (busy) "保存中…" else "保存") }
+            }) { Text(if (busy) tr(MR.strings.saving) else tr(MR.strings.save)) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }
 
@@ -417,20 +418,20 @@ private fun Controls(s: PlaybackUi, modifier: Modifier, sleeping: Boolean, lyric
     Column(modifier) {
         SeekBar(time.positionMs, time.durationMs, onSeek = { music.seekTo(it) })
         Row(Modifier.fillMaxWidth().padding(top = Dimens.xs), horizontalArrangement = Arrangement.spacedBy(Dimens.xl, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { music.previous() }, Modifier.size(64.dp)) { Icon(Icons.Rounded.SkipPrevious, "上一个", Modifier.size(42.dp)) }
+            IconButton(onClick = { music.previous() }, Modifier.size(64.dp)) { Icon(Icons.Rounded.SkipPrevious, tr(MR.strings.previous), Modifier.size(42.dp)) }
             FilledIconButton(onClick = { music.togglePlay() }, Modifier.size(72.dp), shape = CircleShape) {
-                Icon(if (s.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (s.isPlaying) "暂停" else "播放", Modifier.size(42.dp))
+                Icon(if (s.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (s.isPlaying) tr(MR.strings.pause) else tr(MR.strings.play), Modifier.size(42.dp))
             }
-            IconButton(onClick = { music.next() }, Modifier.size(64.dp).tag("song-next")) { Icon(Icons.Rounded.SkipNext, "下一个", Modifier.size(42.dp)) }
+            IconButton(onClick = { music.next() }, Modifier.size(64.dp).tag("song-next")) { Icon(Icons.Rounded.SkipNext, tr(MR.strings.next), Modifier.size(42.dp)) }
         }
         Row(Modifier.fillMaxWidth().padding(top = Dimens.sm), horizontalArrangement = Arrangement.SpaceBetween) {
             val small = @Composable { icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, act: () -> Unit ->
                 IconButton(onClick = act) { Icon(icon, label, tint = tint) }
             }
             small(modeIcon(s.mode), s.mode.title, if (s.mode == PlayMode.SEQUENTIAL) cs.onSurfaceVariant else cs.primary) { music.cycleMode() }
-            small(Icons.Rounded.Lyrics, if (lyrics == true) "显示封面" else "显示歌词", when (lyrics) { true -> cs.primary; false -> cs.onSurfaceVariant; null -> cs.onSurfaceVariant.copy(alpha = 0.38f) }, onLyrics)
-            small(Icons.Rounded.Bedtime, "睡眠定时", if (sleeping) cs.primary else cs.onSurfaceVariant, onSleep)
-            small(Icons.AutoMirrored.Rounded.QueueMusic, "播放队列", cs.onSurfaceVariant, onQueue)
+            small(Icons.Rounded.Lyrics, if (lyrics == true) tr(MR.strings.show_cover) else tr(MR.strings.show_lyrics), when (lyrics) { true -> cs.primary; false -> cs.onSurfaceVariant; null -> cs.onSurfaceVariant.copy(alpha = 0.38f) }, onLyrics)
+            small(Icons.Rounded.Bedtime, tr(MR.strings.sleep_timer), if (sleeping) cs.primary else cs.onSurfaceVariant, onSleep)
+            small(Icons.AutoMirrored.Rounded.QueueMusic, tr(MR.strings.queue), cs.onSurfaceVariant, onQueue)
         }
     }
 }
@@ -452,18 +453,18 @@ private fun LyricSheet(cur: QueueItem?, offset: Long, fontSp: Int, onDismiss: ()
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = Dimens.xl).padding(bottom = Dimens.xl)) {
-            Text("调歌词", style = MaterialTheme.typography.titleLarge)
+            Text(tr(MR.strings.adjust_lyrics), style = MaterialTheme.typography.titleLarge)
             if (cur != null) Stepper(
-                "时间", when { offset == 0L -> "未调整"; offset > 0 -> "提前 ${"%.1f".format(offset / 1000.0)} 秒"; else -> "延后 ${"%.1f".format(-offset / 1000.0)} 秒" },
-                "歌词延后 0.5 秒", { app.playback.adjustLyricOffset(cur.itemKey, -500) }, "歌词提前 0.5 秒", { app.playback.adjustLyricOffset(cur.itemKey, 500) },
+                tr(MR.strings.timing), when { offset == 0L -> tr(MR.strings.not_adjusted); offset > 0 -> tr(MR.strings.s_earlier, "%.1f".format(offset / 1000.0)); else -> tr(MR.strings.s_later, "%.1f".format(-offset / 1000.0)) },
+                tr(MR.strings.lyrics_0_5_s_later), { app.playback.adjustLyricOffset(cur.itemKey, -500) }, tr(MR.strings.lyrics_0_5_s_earlier), { app.playback.adjustLyricOffset(cur.itemKey, 500) },
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
-                Text("歌词比声音慢就点加号，只记在这首歌上", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = quiet)
-                if (offset != 0L && cur != null) TextButton(onClick = { app.playback.resetLyricOffset(cur.itemKey) }) { Text("还原", color = quiet) }
+                Text(tr(MR.strings.tap_if_the_lyrics_lag_behind_saved_for), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = quiet)
+                if (offset != 0L && cur != null) TextButton(onClick = { app.playback.resetLyricOffset(cur.itemKey) }) { Text(tr(MR.strings.reset), color = quiet) }
             }
             Stepper(
-                "字号", "$fontSp", "歌词字号变小", { app.settings.lyricFontSp.set((fontSp - 2).coerceAtLeast(12)) },
-                "歌词字号变大", { app.settings.lyricFontSp.set((fontSp + 2).coerceAtMost(32)) }, lessOn = fontSp > 12, moreOn = fontSp < 32,
+                tr(MR.strings.text_size), "$fontSp", tr(MR.strings.smaller_lyrics), { app.settings.lyricFontSp.set((fontSp - 2).coerceAtLeast(12)) },
+                tr(MR.strings.larger_lyrics), { app.settings.lyricFontSp.set((fontSp + 2).coerceAtMost(32)) }, lessOn = fontSp > 12, moreOn = fontSp < 32,
             )
         }
     }
@@ -613,7 +614,7 @@ fun QueueSheet(onDismiss: () -> Unit) {
     val priv = privateNow()
     var confirmClear by remember { mutableStateOf(false) }
     if (confirmClear) app.remoteplayer.ui.components.ConfirmDialog(
-        "清空播放队列？", "会停止播放，文件不受影响。", "清空",
+        tr(MR.strings.clear_the_queue), tr(MR.strings.playback_will_stop_your_files_arent), tr(MR.strings.clear_2),
         onConfirm = { confirmClear = false; playback.clear(); onDismiss() }, onDismiss = { confirmClear = false },
     )
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -621,14 +622,14 @@ fun QueueSheet(onDismiss: () -> Unit) {
             Column {
                 Row(Modifier.alpha(if (app.remoteplayer.util.AppMessages.current == null) 1f else 0f).padding(start = Dimens.xl, end = Dimens.md), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(bottom = Dimens.sm)) {
-                        Text("播放队列", style = MaterialTheme.typography.titleLarge)
+                        Text(tr(MR.strings.queue), style = MaterialTheme.typography.titleLarge)
                         // 随机播放时拖动只改列表、不改播放顺序，所以不给拖
                         Text(
-                            "${items.size} 个 · " + if (s.queue.shuffle) "随机播放，列表不是播放顺序" else s.mode.title,
+                            trn(MR.plurals.items, items.size, items.size) + " · " + if (s.queue.shuffle) tr(MR.strings.shuffled_so_the_list_isnt_in_playing) else s.mode.title,
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { confirmClear = true }) { Text("清空", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    TextButton(onClick = { confirmClear = true }) { Text(tr(MR.strings.clear_2), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().fillMaxHeight(0.7f)) {
                     itemsIndexed(items, key = { _, t -> t.uid }) { i, t ->
@@ -643,17 +644,17 @@ fun QueueSheet(onDismiss: () -> Unit) {
                                         val shape = MaterialTheme.shapes.small
                                         BarCover(t, null, priv.hidden(t.root.key, t.file.path), 40.dp, shape)
                                         if (playing) Box(Modifier.matchParentSize().background(Overlay.scrimMedium, shape), contentAlignment = Alignment.Center) {
-                                            Icon(Icons.Rounded.GraphicEq, "正在播放", tint = Overlay.content, modifier = Modifier.size(Dimens.iconMd))
+                                            Icon(Icons.Rounded.GraphicEq, tr(MR.strings.now_playing), tint = Overlay.content, modifier = Modifier.size(Dimens.iconMd))
                                         }
                                     }
                                     Text(
-                                        if (priv.hidden(t.root.key, t.file.path)) "私密内容" else if (t.isVideo) Format.videoTitle(t.title) else t.title, Modifier.padding(start = Dimens.md).weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        if (priv.hidden(t.root.key, t.file.path)) tr(MR.strings.private_content) else if (t.isVideo) Format.videoTitle(t.title) else t.title, Modifier.padding(start = Dimens.md).weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (playing) FontWeight.SemiBold else null,
                                     )
-                                    IconButton(onClick = { playback.remove(i) }, Modifier.tag("queue-remove")) { Icon(Icons.Rounded.Close, "移出队列", Modifier.size(Dimens.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                                    if (!s.queue.shuffle) Icon(Icons.Rounded.DragHandle, "拖动排序", Modifier.draggableHandle().padding(Dimens.md), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    IconButton(onClick = { playback.remove(i) }, Modifier.tag("queue-remove")) { Icon(Icons.Rounded.Close, tr(MR.strings.remove_from_queue), Modifier.size(Dimens.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                    if (!s.queue.shuffle) Icon(Icons.Rounded.DragHandle, tr(MR.strings.drag_to_reorder), Modifier.draggableHandle().padding(Dimens.md), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -688,10 +689,10 @@ internal fun SleepDialog(onDismiss: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.xl).padding(bottom = Dimens.lg)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("睡眠定时", style = MaterialTheme.typography.titleLarge)
-                    Text(sleepLabel(sleep) ?: "到时间自动停止播放", style = MaterialTheme.typography.bodySmall, color = if (sleep.active) MaterialTheme.colorScheme.primary else grey)
+                    Text(tr(MR.strings.sleep_timer), style = MaterialTheme.typography.titleLarge)
+                    Text(sleepLabel(sleep) ?: tr(MR.strings.stops_playback_when_the_time_is_up), style = MaterialTheme.typography.bodySmall, color = if (sleep.active) MaterialTheme.colorScheme.primary else grey)
                 }
-                if (sleep.active) TextButton(onClick = { music.cancelSleep(); onDismiss() }) { Text("取消定时", color = grey) }
+                if (sleep.active) TextButton(onClick = { music.cancelSleep(); onDismiss() }) { Text(tr(MR.strings.cancel_timer), color = grey) }
             }
             Row(Modifier.fillMaxWidth().padding(top = Dimens.lg), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
                 // 点哪个就定哪个，不用再按一次确定；也不预先选中一个，免得以为已经定好了
@@ -699,12 +700,12 @@ internal fun SleepDialog(onDismiss: () -> Unit) {
                     Box(
                         Modifier.weight(1f).heightIn(min = 44.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest).tag("sleep-$m").clickable { set(m) },
                         contentAlignment = Alignment.Center,
-                    ) { Text("$m 分", style = MaterialTheme.typography.bodyMedium) }
+                    ) { Text(tr(MR.strings.min, m), style = MaterialTheme.typography.bodyMedium) }
                 }
             }
-            Text(minutes?.let { "松手后 ${it.toInt()} 分钟停止" } ?: "别的时间，拖到哪定到哪", Modifier.padding(top = Dimens.lg), style = MaterialTheme.typography.bodySmall, color = grey)
-            ThinSlider(minutes ?: 5f, { minutes = it }, Modifier.padding(top = Dimens.xs).semantics { contentDescription = "几分钟后停止" }, valueRange = 5f..120f, steps = 22, onValueChangeFinished = { minutes?.let { set(it.toInt()) } })
-            TextButton(onClick = { music.setSleepAfterCurrent(); onDismiss() }, Modifier.fillMaxWidth()) { Text("播完当前这个后停止", color = MaterialTheme.colorScheme.onSurface) }
+            Text(minutes?.let { tr(MR.strings.release_to_stop_in_min, it.toInt()) } ?: tr(MR.strings.or_drag_to_any_other_time), Modifier.padding(top = Dimens.lg), style = MaterialTheme.typography.bodySmall, color = grey)
+            ThinSlider(minutes ?: 5f, { minutes = it }, Modifier.padding(top = Dimens.xs).semantics { contentDescription = tr(MR.strings.minutes_until_playback_stops) }, valueRange = 5f..120f, steps = 22, onValueChangeFinished = { minutes?.let { set(it.toInt()) } })
+            TextButton(onClick = { music.setSleepAfterCurrent(); onDismiss() }, Modifier.fillMaxWidth()) { Text(tr(MR.strings.stop_after_the_current_one), color = MaterialTheme.colorScheme.onSurface) }
         }
     }
 }

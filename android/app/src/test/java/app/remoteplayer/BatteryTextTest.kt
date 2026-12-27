@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BatteryTextTest {
+    init { PhoneTexts.use() }
+
     @Test fun saysWhetherCharging() {
         assertEquals("87%", batteryText(87, 100, BatteryManager.BATTERY_STATUS_DISCHARGING, plugged = false))
         assertEquals("87% 充电中", batteryText(87, 100, BatteryManager.BATTERY_STATUS_CHARGING, plugged = true))

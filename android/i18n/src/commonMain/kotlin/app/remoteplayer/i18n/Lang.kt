@@ -24,3 +24,6 @@ expect fun trn(text: PluralsResource, n: Int, vararg args: Any?): String
 
 /** 把几项连成一句里的列举：中文用「、」，英文用逗号 */
 fun List<String>.joined(): String = if (isEmpty()) "" else reduce { a, b -> tr(MR.strings.list_two, a, b) }
+
+/** 几句话接成一段，空的跳过：英文句子之间要空格，中文不用 */
+fun sentences(vararg parts: String?): String = parts.filterNotNull().ifEmpty { listOf("") }.reduce { a, b -> tr(MR.strings.sentence_two, a, b) }

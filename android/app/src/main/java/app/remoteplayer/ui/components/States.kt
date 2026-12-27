@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.theme.Dimens
 
 /** 加载中。稍等一下才转：局域网里一闪而过的圈比不显示还乱 */
@@ -57,8 +58,8 @@ fun EmptyState(
 
 /** 出错：统一图标与“重试”按钮 */
 @Composable
-fun ErrorState(message: String, modifier: Modifier = Modifier.fillMaxSize(), title: String = "出了点问题", onRetry: (() -> Unit)? = null) =
-    EmptyState(Icons.Rounded.CloudOff, title, message, modifier, if (onRetry != null) "重试" else null, onRetry)
+fun ErrorState(message: String, modifier: Modifier = Modifier.fillMaxSize(), title: String = tr(MR.strings.something_went_wrong_3), onRetry: (() -> Unit)? = null) =
+    EmptyState(Icons.Rounded.CloudOff, title, message, modifier, if (onRetry != null) tr(MR.strings.retry) else null, onRetry)
 
 /** 细细一条进度，不能拖 */
 @Composable

@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.remoteplayer.i18n.*
 import app.remoteplayer.novel.NovelRuleFiles
 import app.remoteplayer.novel.ReplacePreview
 import app.remoteplayer.novel.TextEncoding
@@ -74,7 +75,7 @@ import kotlinx.coroutines.launch
 /** 每种编码都拿当前位置的文字解一遍，挑读得通的那个 */
 @Composable
 fun EncodingContent(current: TextEncoding, auto: Boolean, preview: suspend (TextEncoding) -> String, onPick: (TextEncoding?) -> Unit) {
-    PanelTitle("换编码", if (auto) null else "改回自动") { onPick(null) }
+    PanelTitle(tr(MR.strings.change_encoding), if (auto) null else tr(MR.strings.back_to_automatic)) { onPick(null) }
     LazyColumn(contentPadding = PaddingValues(start = Dimens.lg, end = Dimens.lg, bottom = Dimens.md), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
         itemsIndexed(TextEncoding.entries, key = { _, e -> e.name }) { _, e ->
             val on = e == current
@@ -88,8 +89,8 @@ fun EncodingContent(current: TextEncoding, auto: Boolean, preview: suspend (Text
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(e.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = ink)
                     if (on) {
-                        if (auto) Text("自动识别", Modifier.padding(end = 6.dp), style = MaterialTheme.typography.labelMedium, color = ink)
-                        Icon(Icons.Rounded.Check, "正在用", Modifier.size(Dimens.iconMd), tint = ink)
+                        if (auto) Text(tr(MR.strings.detected), Modifier.padding(end = 6.dp), style = MaterialTheme.typography.labelMedium, color = ink)
+                        Icon(Icons.Rounded.Check, tr(MR.strings.in_use), Modifier.size(Dimens.iconMd), tint = ink)
                     }
                 }
                 Text(
@@ -137,11 +138,11 @@ fun ReplaceContent(
             try {
                 val got = NovelRuleFiles.read(ctx, uri)
                 save(TextRules.merge(list, got))
-                AppMessages.show("导入了 ${got.size} 条")
+                AppMessages.show(trn(MR.plurals.imported_rules, got.size, got.size))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AppMessages.show(e.message ?: "读不了这个文件")
+                AppMessages.show(e.message ?: tr(MR.strings.cant_read_this_file))
             }
         }
     }
@@ -149,45 +150,45 @@ fun ReplaceContent(
         if (uri != null) scope.launch {
             try {
                 NovelRuleFiles.write(ctx, uri, list)
-                AppMessages.show("导出了 ${list.size} 条")
+                AppMessages.show(trn(MR.plurals.exported_rules, list.size, list.size))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AppMessages.show("导出失败：${e.message}")
+                AppMessages.show(tr(MR.strings.couldnt_export, e.message))
             }
         }
     }
-    PanelTitle("文本替换")
-    Segments(listOf("这本书", "全部书"), if (all) 1 else 0, Modifier.padding(horizontal = Dimens.lg)) { all = it == 1 }
+    PanelTitle(tr(MR.strings.text_replacement))
+    Segments(listOf(tr(MR.strings.this_book), tr(MR.strings.all_books)), if (all) 1 else 0, Modifier.padding(horizontal = Dimens.lg)) { all = it == 1 }
     LazyColumn(contentPadding = PaddingValues(start = Dimens.lg, end = Dimens.lg, top = Dimens.md, bottom = Dimens.lg), verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
         item(key = "add") {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    OutlinedTextField(from, { from = it }, Modifier.weight(1f), label = { Text(if (regex) "正则" else "原文") }, singleLine = true, isError = found?.error != null, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, "换成", Modifier.size(Dimens.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(from, { from = it }, Modifier.weight(1f), label = { Text(if (regex) tr(MR.strings.regex) else tr(MR.strings.original)) }, singleLine = true, isError = found?.error != null, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, tr(MR.strings.replace_with), Modifier.size(Dimens.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(
-                        to, { to = it }, Modifier.weight(1f), label = { Text("换成") }, singleLine = true,
+                        to, { to = it }, Modifier.weight(1f), label = { Text(tr(MR.strings.replace_with)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions { add() },
                     )
                 }
                 Row(Modifier.padding(top = Dimens.xs), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.clip(MaterialTheme.shapes.small).toggleable(regex, role = Role.Checkbox) { regex = it }.heightIn(min = 48.dp).padding(end = Dimens.md), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(regex, null, Modifier.padding(end = Dimens.sm))
-                        Text("正则", style = MaterialTheme.typography.bodyMedium)
+                        Text(tr(MR.strings.regex), style = MaterialTheme.typography.bodyMedium)
                     }
                     val p = found
                     Text(
                         when {
-                            from.isEmpty() -> "只改显示，不动原文件"
-                            p == null -> "正在找…"
+                            from.isEmpty() -> tr(MR.strings.only_changes_whats_shown_not_the_file)
+                            p == null -> tr(MR.strings.searching)
                             p.error != null -> p.error.orEmpty()
-                            p.count == 0 -> "这本书里没有"
-                            else -> "这本书里有 ${p.count} 处" + if (to.isEmpty()) "，会删掉" else ""
+                            p.count == 0 -> tr(MR.strings.not_found_in_this_book)
+                            else -> if (to.isEmpty()) trn(MR.plurals.found_times_in_this_book_they_will_be, p.count, p.count) else trn(MR.plurals.found_times_in_this_book, p.count, p.count)
                         },
                         Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                         color = if (p?.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button({ add() }, enabled = ready) { Text(if (editing != null) "改好了" else "添加") }
+                    Button({ add() }, enabled = ready) { Text(if (editing != null) tr(MR.strings.done) else tr(MR.strings.add)) }
                 }
                 // 用书里的一句话看看换完通不通顺
                 found?.samples?.firstOrNull()?.let {
@@ -203,42 +204,42 @@ fun ReplaceContent(
             Row(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
                     .background(if (r == editing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .clickable(onClickLabel = "修改") { editing = r; from = r.from; to = r.to; regex = r.regex }.padding(start = Dimens.lg),
+                    .clickable(onClickLabel = tr(MR.strings.edit)) { editing = r; from = r.from; to = r.to; regex = r.regex }.padding(start = Dimens.lg),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(vertical = Dimens.md)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val font = if (r.regex) FontFamily.Monospace else null
                         Text(r.from, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, fontFamily = font, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, "换成", Modifier.padding(horizontal = Dimens.md).size(Dimens.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, tr(MR.strings.replace_with), Modifier.padding(horizontal = Dimens.md).size(Dimens.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            r.to.ifEmpty { "删掉" }, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            r.to.ifEmpty { tr(MR.strings.removed_2) }, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = if (r.to.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     Text(
-                        listOfNotNull("已关掉".takeIf { !r.enabled }, "正则".takeIf { r.regex }, times?.let { "这本书里 $it 处" }).joinToString(" · ").ifEmpty { " " },
+                        listOfNotNull(tr(MR.strings.off_4).takeIf { !r.enabled }, tr(MR.strings.regex).takeIf { r.regex }, times?.let { tr(MR.strings.in_this_book, it) }).joinToString(" · ").ifEmpty { " " },
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (!r.enabled) TextButton({ save(list.map { if (it == r) r.copy(enabled = true) else it }) }) { Text("打开") }
-                IconButton({ AppMessages.show(Notice.undo("已删掉这条替换", onRemove(r, all))); if (editing == r) clear() }) {
-                    Icon(Icons.Rounded.Close, "删掉这条替换", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!r.enabled) TextButton({ save(list.map { if (it == r) r.copy(enabled = true) else it }) }) { Text(tr(MR.strings.turn_on_2)) }
+                IconButton({ AppMessages.show(Notice.undo(tr(MR.strings.replacement_deleted), onRemove(r, all))); if (editing == r) clear() }) {
+                    Icon(Icons.Rounded.Close, tr(MR.strings.delete_this_replacement), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
         item(key = "file") {
             Row {
-                TextButton({ importer.launch(arrayOf("text/*", "application/json", "application/octet-stream")) }) { Text("导入") }
+                TextButton({ importer.launch(arrayOf("text/*", "application/json", "application/octet-stream")) }) { Text(tr(MR.strings.import_)) }
                 if (list.isNotEmpty()) {
-                    TextButton({ exporter.launch("文本替换.json") }) { Text("导出") }
-                    TextButton({ confirmClear = true }) { Text("清空") }
+                    TextButton({ exporter.launch(tr(MR.strings.text_replacement_json)) }) { Text(tr(MR.strings.export)) }
+                    TextButton({ confirmClear = true }) { Text(tr(MR.strings.clear_2)) }
                 }
             }
         }
     }
     if (confirmClear) ConfirmDialog(
-        "清空${if (all) "全部书" else "这本书"}的替换？", "${list.size} 条都会删掉，可以先导出留一份。", "清空",
+        if (all) tr(MR.strings.clear_replacements_for_all_books) else tr(MR.strings.clear_replacements_for_this_book), trn(MR.plurals.all_rules_will_be_deleted_you_can, list.size, list.size), tr(MR.strings.clear_2),
         onConfirm = { save(emptyList()); confirmClear = false }, onDismiss = { confirmClear = false }, destructive = true,
     )
 }
@@ -273,18 +274,18 @@ fun RulesContent(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.lg, vertical = Dimens.sm),
         horizontalArrangement = Arrangement.spacedBy(Dimens.sm),
     ) {
-        Choice("自动", !custom && regex == null) { custom = false; onRegex(null) }
-        Choice("自己写", custom) { if (!custom) { custom = true; onRegex(regex.orEmpty()) } }
+        Choice(tr(MR.strings.auto), !custom && regex == null) { custom = false; onRegex(null) }
+        Choice(tr(MR.strings.write_my_own), custom) { if (!custom) { custom = true; onRegex(regex.orEmpty()) } }
         options.forEach { o -> Choice(o.name, !custom && preset == o) { custom = false; onRegex(o.regex) } }
     }
     if (custom) OutlinedTextField(
         draft, { draft = it }, Modifier.fillMaxWidth().padding(horizontal = Dimens.lg),
-        label = { Text("正则表达式") }, isError = result is RuleResult.Bad, maxLines = 4,
+        label = { Text(tr(MR.strings.regular_expression)) }, isError = result is RuleResult.Bad, maxLines = 4,
         textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
-        supportingText = { Text((result as? RuleResult.Bad)?.reason ?: "一行一行地匹配；在正文里长按标题，可以照它的样子生成规则") },
+        supportingText = { Text((result as? RuleResult.Bad)?.reason ?: tr(MR.strings.matched_line_by_line_you_can_also_press)) },
     ) else Text(
-        if (regex == null) autoName?.let { "自动选了「$it」" } ?: "没有认出章节，可以换一条规则试试" else regex,
+        if (regex == null) autoName?.let { tr(MR.strings.chose_automatically, it) } ?: tr(MR.strings.no_chapters_found_try_another_rule) else regex,
         Modifier.padding(horizontal = 20.dp, vertical = Dimens.xs), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
@@ -293,11 +294,11 @@ fun RulesContent(
     val hits = (result as? RuleResult.Hits)?.list?.takeUnless { blank }
     Text(
         when {
-            blank -> "先写一条规则"
-            result is RuleResult.Running || custom && draft != regex -> "正在找…"
-            hits == null -> "规则有误"
-            hits.isEmpty() -> "一个也没找到"
-            else -> "找到 ${hits.size} 个" + hits.count { it.hidden }.let { if (it > 0) "，去掉了 $it 个" else "" }
+            blank -> tr(MR.strings.write_a_rule_first)
+            result is RuleResult.Running || custom && draft != regex -> tr(MR.strings.searching)
+            hits == null -> tr(MR.strings.the_rule_has_an_error)
+            hits.isEmpty() -> tr(MR.strings.nothing_found)
+            else -> hits.count { it.hidden }.let { if (it > 0) tr(MR.strings.found_removed, hits.size, it) else tr(MR.strings.found, hits.size) }
         },
         Modifier.padding(start = 20.dp, top = Dimens.md, bottom = Dimens.xs), style = MaterialTheme.typography.titleMedium,
     )
@@ -309,8 +310,8 @@ fun RulesContent(
                     color = if (h.hidden) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
                     textDecoration = if (h.hidden) TextDecoration.LineThrough else null,
                 )
-                if (h.hidden) TextButton({ onHidden(h, false) }) { Text("放回") }
-                else IconButton({ onHidden(h, true) }) { Icon(Icons.Rounded.Close, "这不是章节", Modifier.size(Dimens.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (h.hidden) TextButton({ onHidden(h, false) }) { Text(tr(MR.strings.put_back)) }
+                else IconButton({ onHidden(h, true) }) { Icon(Icons.Rounded.Close, tr(MR.strings.not_a_chapter), Modifier.size(Dimens.iconMd), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
     }
@@ -335,7 +336,7 @@ fun TocList(entries: List<TocEntry>, current: Int, onOpen: (Int) -> Unit) {
                         e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = ink,
                         fontWeight = if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(if (on) "看到这里" else percent(e.fraction), Modifier.padding(start = Dimens.md), style = MaterialTheme.typography.labelMedium, color = if (on) ink else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (on) tr(MR.strings.youre_here) else percent(e.fraction), Modifier.padding(start = Dimens.md), style = MaterialTheme.typography.labelMedium, color = if (on) ink else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

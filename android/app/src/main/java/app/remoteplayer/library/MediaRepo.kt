@@ -1,5 +1,6 @@
 package app.remoteplayer.library
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.Settings
 import app.remoteplayer.storage.CacheDirs
 import android.content.Context
@@ -97,7 +98,7 @@ class MediaRepo(
 
     /** 整本小说。电脑上的先存一份到缓存，离线时还能接着看 */
     suspend fun readBook(root: Root, path: String): ByteArray = withContext(Dispatchers.IO) {
-        if (root.isLocal) return@withContext local.readBytes(root, path) ?: throw ApiException(404, "读不了这个文件，可能已经删除或移走")
+        if (root.isLocal) return@withContext local.readBytes(root, path) ?: throw ApiException(404, tr(MR.strings.cant_read_this_file_it_may_have_been))
         val file = downloads.fileOf(root, path) ?: run {
             val dir = genDir(root, NOVELS)
             // 只留最近看的 30 本
@@ -105,7 +106,7 @@ class MediaRepo(
                 .forEach { it.delete(); File(it.path + ".date").delete() }
             api.fetch(root, path, File(dir, app.remoteplayer.download.Offline.localName(root.itemKey(path))), MAX_BOOK)
         }
-        if (file.length() > MAX_BOOK) throw ApiException(413, "文件太大，打不开")
+        if (file.length() > MAX_BOOK) throw ApiException(413, tr(MR.strings.the_file_is_too_large_to_open))
         file.readBytes()
     }
 
@@ -114,7 +115,7 @@ class MediaRepo(
 
     /** 播放地址：电脑文件是 HTTP 地址（下载了的是手机上的文件），本机文件是 content:// */
     suspend fun streamUri(root: Root, path: String): String = when {
-        root.isLocal -> local.uriOf(root, path)?.toString() ?: throw ApiException(404, "文件不存在")
+        root.isLocal -> local.uriOf(root, path)?.toString() ?: throw ApiException(404, tr(MR.strings.file_not_found))
         else -> downloads.fileOf(root, path)?.let { android.net.Uri.fromFile(it).toString() } ?: api.streamUrl(root, path)
     }
 
@@ -178,10 +179,10 @@ class MediaRepo(
 
     suspend fun editLyricLine(root: Root, songPath: String, lrcPath: String?, timeMs: Long, oldText: String, newText: String) {
         if (!root.isLocal) return api.editLyricLine(root, songPath, timeMs, oldText, newText)
-        val p = lrcPath ?: throw ApiException(404, "这首歌没有 .lrc 歌词")
-        val bytes = local.readBytes(root, p) ?: throw ApiException(404, "读取歌词失败")
+        val p = lrcPath ?: throw ApiException(404, tr(MR.strings.this_song_has_no_lrc_lyrics))
+        val bytes = local.readBytes(root, p) ?: throw ApiException(404, tr(MR.strings.couldnt_read_the_lyrics))
         val text = TextDecode.decode(bytes)
-        val out = try { LrcEdit.edit(text, timeMs, oldText, newText) } catch (e: LrcEdit.NotFound) { throw ApiException(409, e.message ?: "没找到") }
+        val out = try { LrcEdit.edit(text, timeMs, oldText, newText) } catch (e: LrcEdit.NotFound) { throw ApiException(409, e.message ?: tr(MR.strings.not_found)) }
         val body = try { TextDecode.encodeLike(bytes, out) } catch (e: TextDecode.CannotEncode) { throw ApiException(422, e.message.orEmpty()) }
         // 修改前在 App 私有目录留一份备份
         withContext(Dispatchers.IO) {
@@ -198,7 +199,7 @@ class MediaRepo(
             if (offsetMs == 0L) return android.net.Uri.fromFile(f).toString()
             return withContext(Dispatchers.IO) { shifted(root, path, f.readText(), offsetMs) }
         }
-        val uri = local.uriOf(root, path) ?: throw ApiException(404, "字幕不存在")
+        val uri = local.uriOf(root, path) ?: throw ApiException(404, tr(MR.strings.subtitles_not_found))
         if (offsetMs == 0L) return uri.toString()
         val bytes = local.readBytes(root, path) ?: return uri.toString()
         return withContext(Dispatchers.IO) { shifted(root, path, TextDecode.decode(bytes), offsetMs) }

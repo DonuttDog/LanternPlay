@@ -72,4 +72,128 @@
         <item quantity="one">%1$s new episode</item>
         <item quantity="other">%1$s new episodes</item>
     </plurals>
+    <plurals name="downloading_files">
+        <item quantity="one">Downloading %1$s file</item>
+        <item quantity="other">Downloading %1$s files</item>
+    </plurals>
+    <plurals name="channels">
+        <item quantity="one">%1$s channel</item>
+        <item quantity="other">%1$s channels</item>
+    </plurals>
+    <plurals name="playback_stops_in_minutes">
+        <item quantity="one">Playback stops in %1$s minute</item>
+        <item quantity="other">Playback stops in %1$s minutes</item>
+    </plurals>
+    <plurals name="files_free_on_this_phone">
+        <item quantity="one">%1$s file · %2$s · %3$s free on this phone</item>
+        <item quantity="other">%1$s files · %2$s · %3$s free on this phone</item>
+    </plurals>
+    <plurals name="deleted_downloads">
+        <item quantity="one">Deleted %1$s download</item>
+        <item quantity="other">Deleted %1$s downloads</item>
+    </plurals>
+    <plurals name="all_downloaded_files_on_this_phone_will">
+        <item quantity="one">The downloaded file on this phone will be deleted (%2$s). The PC isn't affected.</item>
+        <item quantity="other">All %1$s downloaded files on this phone will be deleted (%2$s). The PC isn't affected.</item>
+    </plurals>
+    <plurals name="following_episodes_ready">
+        <item quantity="one">Following (%1$s episode ready)</item>
+        <item quantity="other">Following (%1$s episodes ready)</item>
+    </plurals>
+    <plurals name="files_2">
+        <item quantity="one">%1$s file</item>
+        <item quantity="other">%1$s files</item>
+    </plurals>
+    <plurals name="following_the_next_episodes_will_always">
+        <item quantity="one">Following. The next %1$s episode will always be ready on this phone.</item>
+        <item quantity="other">Following. The next %1$s episodes will always be ready on this phone.</item>
+    </plurals>
+    <plurals name="downloading_files_2">
+        <item quantity="one">Downloading %1$s file</item>
+        <item quantity="other">Downloading %1$s files</item>
+    </plurals>
+    <plurals name="episodes_first">
+        <item quantity="one">%1$s episode first: %2$s</item>
+        <item quantity="other">%1$s episodes first: %2$s</item>
+    </plurals>
+    <plurals name="files_on_this_phone_will_be_deleted_the">
+        <item quantity="one">%1$s file on this phone will be deleted (%2$s). The PC isn't affected.</item>
+        <item quantity="other">%1$s files on this phone will be deleted (%2$s). The PC isn't affected.</item>
+    </plurals>
+    <plurals name="wrong_pin_tries_left">
+        <item quantity="one">Wrong PIN. %1$s try left.</item>
+        <item quantity="other">Wrong PIN. %1$s tries left.</item>
+    </plurals>
+    <plurals name="too_many_wrong_tries_try_again_in">
+        <item quantity="one">Too many wrong tries. Try again in %1$s second.</item>
+        <item quantity="other">Too many wrong tries. Try again in %1$s seconds.</item>
+    </plurals>
+    <plurals name="back_seconds">
+        <item quantity="one">Back %1$s second</item>
+        <item quantity="other">Back %1$s seconds</item>
+    </plurals>
+    <plurals name="forward_seconds">
+        <item quantity="one">Forward %1$s second</item>
+        <item quantity="other">Forward %1$s seconds</item>
+    </plurals>
+    <plurals name="forward_seconds_2">
+        <item quantity="one">Forward %1$s second</item>
+        <item quantity="other">Forward %1$s seconds</item>
+    </plurals>
+    <plurals name="pictures_2">
+        <item quantity="one">%1$s picture</item>
+        <item quantity="other">%1$s pictures</item>
+    </plurals>
+    <plurals name="more_info_text_files">
+        <item quantity="one">%1$s more info text file</item>
+        <item quantity="other">%1$s more info text files</item>
+    </plurals>
+    <plurals name="books_here_arent_shown">
+        <item quantity="one">%1$s book here isn't shown</item>
+        <item quantity="other">%1$s books here aren't shown</item>
+    </plurals>
+    <plurals name="finished_pictures">
+        <item quantity="one">Finished, %1$s picture</item>
+        <item quantity="other">Finished, %1$s pictures</item>
+    </plurals>
+    <plurals name="following_episodes_ready_settings">
+        <item quantity="one">Following (%1$s episode ready) · Settings…</item>
+        <item quantity="other">Following (%1$s episodes ready) · Settings…</item>
+    </plurals>
+    <plurals name="hidden_libraries_tap_to_unlock">
+        <item quantity="one">%1$s hidden library. Tap to unlock</item>
+        <item quantity="other">%1$s hidden libraries. Tap to unlock</item>
+    </plurals>
+    <plurals name="public_addresses_known">
+        <item quantity="one">%1$s public address known</item>
+        <item quantity="other">%1$s public addresses known</item>
+    </plurals>
+    <plurals name="imported_rules">
+        <item quantity="one">Imported %1$s rule</item>
+        <item quantity="other">Imported %1$s rules</item>
+    </plurals>
+    <plurals name="exported_rules">
+        <item quantity="one">Exported %1$s rule</item>
+        <item quantity="other">Exported %1$s rules</item>
+    </plurals>
+    <plurals name="found_times_in_this_book_they_will_be">
+        <item quantity="one">Found %1$s time in this book. It will be removed</item>
+        <item quantity="other">Found %1$s times in this book. They will be removed</item>
+    </plurals>
+    <plurals name="found_times_in_this_book">
+        <item quantity="one">Found %1$s time in this book</item>
+        <item quantity="other">Found %1$s times in this book</item>
+    </plurals>
+    <plurals name="all_rules_will_be_deleted_you_can">
+        <item quantity="one">%1$s rule will be deleted. You can export a copy first.</item>
+        <item quantity="other">All %1$s rules will be deleted. You can export a copy first.</item>
+    </plurals>
+    <plurals name="rules">
+        <item quantity="one">%1$s rule</item>
+        <item quantity="other">%1$s rules</item>
+    </plurals>
+    <plurals name="characters">
+        <item quantity="one">%1$s character</item>
+        <item quantity="other">%1$s characters</item>
+    </plurals>
 </resources>

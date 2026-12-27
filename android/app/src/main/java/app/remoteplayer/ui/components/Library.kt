@@ -51,6 +51,7 @@ import app.remoteplayer.data.FreshGroup
 import app.remoteplayer.data.LibraryPreview
 import app.remoteplayer.data.MediaType
 import app.remoteplayer.data.Root
+import app.remoteplayer.i18n.*
 import app.remoteplayer.ui.art.BookShelf
 import app.remoteplayer.ui.art.SongSleeve
 import app.remoteplayer.ui.freshState
@@ -93,8 +94,8 @@ fun LibraryTile(
     val usual = previewOf(r, stats, private)
     val picks = remember(fresh, usual) { Fresh.picks(fresh, usual) }
     val sub = when {
-        stats != null -> (if (private) "私密 · " else "") + Format.brief(stats, books = r.key !in hiddenBooks)
-        r.isLocal -> "本机文件夹"
+        stats != null -> (if (private) tr(MR.strings.private_) + " · " else "") + Format.brief(stats, books = r.key !in hiddenBooks)
+        r.isLocal -> tr(MR.strings.folder_on_this_phone)
         else -> " "
     }
     Column(modifier.pressScale(src).combinedClickable(src, null, onClick = onClick, onLongClick = onLongClick)) {
@@ -117,11 +118,11 @@ fun LibraryTile(
             if (showMenu && onLongClick != null) IconButton(
                 onLongClick, Modifier.align(Alignment.TopEnd).padding(Dimens.xs).size(32.dp),
                 colors = IconButtonDefaults.iconButtonColors(containerColor = Overlay.scrimLight, contentColor = Overlay.content),
-            ) { Icon(Icons.Rounded.MoreVert, "管理", Modifier.size(Dimens.iconMd)) }
+            ) { Icon(Icons.Rounded.MoreVert, tr(MR.strings.manage_2), Modifier.size(Dimens.iconMd)) }
         }
         Row(Modifier.padding(top = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
             Text(r.title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (r.isLocal) Icon(Icons.Rounded.PhoneAndroid, "在这台手机上", Modifier.padding(start = Dimens.xs).size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (r.isLocal) Icon(Icons.Rounded.PhoneAndroid, tr(MR.strings.on_this_phone), Modifier.padding(start = Dimens.xs).size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // 放不下时省略前面的总数，新加了几个一直看得到
         Row {

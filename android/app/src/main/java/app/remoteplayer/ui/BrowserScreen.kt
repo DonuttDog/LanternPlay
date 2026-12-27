@@ -99,6 +99,7 @@ import app.remoteplayer.data.only
 import app.remoteplayer.data.types
 import app.remoteplayer.download.DlState
 import app.remoteplayer.download.Offline
+import app.remoteplayer.i18n.*
 import app.remoteplayer.openFolder
 import app.remoteplayer.openImage
 import app.remoteplayer.openPlayer
@@ -204,8 +205,8 @@ class BrowseVM(val root: Root, val path: String, saved: Boolean = false) : ViewM
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 // 已经有旧列表时页面不会显示错误，提示一下刷新没成功
-                if (_ui.value.listing != null) AppMessages.show("刷新失败：${Errors.friendly(e, "连不上")}")
-                UiState(false, _ui.value.listing, Errors.friendly(e, "加载失败"), _ui.value.fresh)
+                if (_ui.value.listing != null) AppMessages.show(tr(MR.strings.couldnt_refresh, Errors.friendly(e, tr(MR.strings.cant_connect))))
+                UiState(false, _ui.value.listing, Errors.friendly(e, tr(MR.strings.couldnt_load)), _ui.value.fresh)
             }
         }
     }
@@ -279,7 +280,7 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
     var confirmFresh by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     /** 从「新加的」里去掉；没连上电脑时说一声 */
-    fun forget(f: suspend () -> Boolean) { scope.launch { if (f()) vm.refreshFresh() else AppMessages.show("连不上电脑，没有去掉") } }
+    fun forget(f: suspend () -> Boolean) { scope.launch { if (f()) vm.refreshFresh() else AppMessages.show(tr(MR.strings.cant_reach_the_pc_so_nothing_was)) } }
     fun dlOf(f: FileEntry) = dls[Offline.key(root.key, f.path)]
 
     val gridState = rememberLazyGridState()
@@ -301,23 +302,23 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
             AppTopBar(if (collapsed || !hasList) title else "", onBack = { nav.popBackStack() }, actions = {
                 val small = collapsed && hasList
                 if (small && queue.isNotEmpty()) {
-                    IconButton(onClick = { if (resume != null) goOn() else playAll(false) }) { Icon(Icons.Rounded.PlayArrow, resume?.let { "继续看${it.second}" } ?: "顺序播放", tint = MaterialTheme.colorScheme.primary) }
-                    IconButton(onClick = { playAll(true) }) { Icon(Icons.Rounded.Shuffle, "随机播放") }
+                    IconButton(onClick = { if (resume != null) goOn() else playAll(false) }) { Icon(Icons.Rounded.PlayArrow, resume?.let { tr(MR.strings.continue__2, it.second) } ?: tr(MR.strings.play_in_order), tint = MaterialTheme.colorScheme.primary) }
+                    IconButton(onClick = { playAll(true) }) { Icon(Icons.Rounded.Shuffle, tr(MR.strings.shuffle)) }
                 }
-                IconButton(onClick = { nav.navigate(Routes.search(root, path)) }) { Icon(Icons.Rounded.Search, "搜索") }
+                IconButton(onClick = { nav.navigate(Routes.search(root, path)) }) { Icon(Icons.Rounded.Search, tr(MR.strings.search_2)) }
                 if (path.isNotEmpty() && !small) {
                     val fav = path in favs
                     IconButton(onClick = { app.store.records.toggleFavorite(root, path, title, folder = true) }) {
                         Icon(
-                            if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder, if (fav) "取消收藏" else "收藏文件夹",
+                            if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder, if (fav) tr(MR.strings.remove_from_favorites) else tr(MR.strings.add_folder_to_favorites),
                             tint = if (fav) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 if (!root.isLocal && ui.listing?.offline == false && !(small && queue.isNotEmpty())) IconButton(onClick = { dlFolder = path }, Modifier.tag("folder-download")) {
-                    Icon(Icons.Rounded.Download, "下载到手机")
+                    Icon(Icons.Rounded.Download, tr(MR.strings.download_to_this_phone))
                 }
-                IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, "排序和显示") }
+                IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, tr(MR.strings.sort_and_view)) }
             })
         },
         bottomBar = { MiniPlayer(onOpen = { nav.openPlayer() }) },
@@ -331,13 +332,13 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
             if (ph != phase) return@Crossfade Box(Modifier.fillMaxSize()) // 旧状态的数据已经换掉，淡出时只留空白
             when {
                 l == null && ui.loading -> LoadingState()
-                l == null -> ErrorState(ui.error ?: "加载失败", title = "加载失败") { vm.retry() }
+                l == null -> ErrorState(ui.error ?: tr(MR.strings.couldnt_load), title = tr(MR.strings.couldnt_load)) { vm.retry() }
                 vm.saved && l.isEmpty && l.hiddenBooks == 0 && l.notes.isEmpty() -> EmptyState(
-                    Icons.Rounded.Download, "这里还没有下载完的", "下载完的会出现在这里", actionLabel = "显示全部", onAction = { vm.showAll() },
+                    Icons.Rounded.Download, tr(MR.strings.nothing_has_finished_downloading_here), tr(MR.strings.finished_downloads_show_up_here), actionLabel = tr(MR.strings.show_all_3), onAction = { vm.showAll() },
                 )
                 l.isEmpty && l.hiddenBooks == 0 && l.notes.isEmpty() -> EmptyState(
-                    Icons.Rounded.FolderOpen, "这个文件夹是空的",
-                    if (root.isLocal) "把视频、歌曲、图片或小说放进这个文件夹，下拉刷新" else "把视频、歌曲、图片或小说放进电脑上对应的文件夹，下拉刷新",
+                    Icons.Rounded.FolderOpen, tr(MR.strings.this_folder_is_empty),
+                    if (root.isLocal) tr(MR.strings.put_videos_songs_pictures_or_books_in) else tr(MR.strings.put_videos_songs_pictures_or_books_in_2),
                 )
                 else -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                     val cols = imageColumns(LocalConfiguration.current.screenWidthDp.coerceAtMost(1400).dp)
@@ -385,7 +386,7 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
                             Column { FreshRow(root, fresh, onClear = { confirmFresh = true }, onOpen = { g ->
                                 Fresh.fileOf(g)?.let { scope.launch { openFileInFolder(nav, root, it) } } ?: nav.openFolder(root, g.path)
                             }) { freshMenu = it }
-                            if (types.size < 2) SectionHeader("全部") else Spacer(Modifier.height(Dimens.md)) } // 有筛选时，筛选那一行就把下面隔开了
+                            if (types.size < 2) SectionHeader(tr(MR.strings.all)) else Spacer(Modifier.height(Dimens.md)) } // 有筛选时，筛选那一行就把下面隔开了
                         }
                         // 筛选停在顶栏下面，滚动时一直点得到
                         if (types.size > 1) stickyHeader(key = "types") { TypeFilter(l.items, types, filter) { vm.filter = it } }
@@ -395,19 +396,19 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
                             FolderRow(
                                 root, f, f.path in favs, onClick = { nav.openFolder(root, f.path, vm.saved) }, onLongClick = { menuFor = MenuTarget(f.path, f.name, comic = f.images > 0, episodes = f.videos > 1) }, books = showBooks,
                                 note = listOfNotNull(
-                                    store.history.reading[root.itemKey(f.path)]?.let { "看到 ${it.index + 1}/${it.count}" },
-                                    Offline.doneIn(dls.values, root.key, f.path).takeIf { it > 0 && !l.offline }?.let { "已下载 $it" }.takeIf { !vm.saved },
+                                    store.history.reading[root.itemKey(f.path)]?.let { tr(MR.strings.at, it.index + 1, it.count) },
+                                    Offline.doneIn(dls.values, root.key, f.path).takeIf { it > 0 && !l.offline }?.let { tr(MR.strings.downloaded_2, it) }.takeIf { !vm.saved },
                                 ).joinToString(" · ").ifEmpty { null },
                             )
                         }
                         // 有两类以上时各类前面加一行小标题
-                        fun header(t: MediaType, n: Int, unit: String) {
-                            if (filter == null && types.size > 1) item(key = "h:$t", span = full) { SectionHeader("${t.title} · $n $unit") }
+                        fun header(t: MediaType, count: String) {
+                            if (filter == null && types.size > 1) item(key = "h:$t", span = full) { SectionHeader("${t.title} · $count") }
                         }
                         fun current(f: FileEntry) = playing.current?.let { it.root.key == root.key && it.file.path == f.path } == true
                         val videos = shown.only(MediaType.VIDEO)
                         if (videos.isNotEmpty()) {
-                            header(MediaType.VIDEO, videos.size, "个")
+                            header(MediaType.VIDEO, trn(MR.plurals.items, videos.size, videos.size))
                             fun open(f: FileEntry) = nav.playFiles(root, path, queue, f)
                             fun menu(f: FileEntry) { menuFor = MenuTarget(f.path, f.name, f) }
                             fun name(f: FileEntry) = titles[f.title] ?: f.title
@@ -427,7 +428,7 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
                         }
                         val songs = shown.only(MediaType.AUDIO)
                         if (songs.isNotEmpty()) {
-                            header(MediaType.AUDIO, songs.size, "首")
+                            header(MediaType.AUDIO, trn(MR.plurals.songs_2, songs.size, songs.size))
                             items(songs, key = { "f:" + it.path }, span = { full() }) { f ->
                                 MusicRow(
                                     f, current(f), f.path in favs, { nav.playFiles(root, path, queue, f) }, { menuFor = MenuTarget(f.path, f.name, f) },
@@ -437,7 +438,7 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
                         }
                         val books = shown.only(MediaType.BOOK)
                         if (books.isNotEmpty()) {
-                            header(MediaType.BOOK, books.size, "本")
+                            header(MediaType.BOOK, trn(MR.plurals.books_2, books.size, books.size))
                             items(books, key = { "f:" + it.path }, span = { full() }) { f ->
                                 BookRow(
                                     f, novels[root.itemKey(f.path)]?.takeIf { it.updated > 0 }?.progress, f.path in favs,
@@ -447,7 +448,7 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
                         }
                         // 图片排成方格，一行几张按屏幕宽度定，和上面视频用列表还是网格无关
                         if (images.isNotEmpty()) {
-                            header(MediaType.IMAGE, images.size, "张")
+                            header(MediaType.IMAGE, trn(MR.plurals.pictures_2, images.size, images.size))
                             items(images.chunked(cols), key = { "i:" + it.first().path }, span = { full() }) { row ->
                                 ImageRow(root, row, cols, downloaded = { dlOf(it)?.complete == true }, onOpen = ::openPic)
                             }
@@ -469,11 +470,11 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
     }
     freshMenu?.let { g ->
         val card = Fresh.card(root, g)
-        val m = ItemActions(card.title, root, card.path, g.type, "从「新加的」去掉") { forget { app.fresh.dismiss(root, g) } }
+        val m = ItemActions(card.title, root, card.path, g.type, tr(MR.strings.remove_from_new)) { forget { app.fresh.dismiss(root, g) } }
         ItemActionsSheet(m, onOpenFolder = if (m.folder == path) null else ({ nav.openFolder(root, m.folder) })) { freshMenu = null }
     }
     if (confirmFresh) ConfirmDialog(
-        "都当作看过？", "只是不再列在「新加的」里，文件不动，看到哪也不变。", "全部看过",
+        tr(MR.strings.mark_all_as_seen_2), tr(MR.strings.they_just_wont_be_listed_in_new_anymore), tr(MR.strings.mark_all),
         onConfirm = { confirmFresh = false; forget { app.fresh.clear(root, path) } }, onDismiss = { confirmFresh = false },
     )
     if (sortMenu) SortSheet(
@@ -488,8 +489,8 @@ fun BrowserScreen(nav: NavHostController, root: Root, path: String, saved: Boole
 @Composable
 private fun NotesHeader(n: Int, open: Boolean, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = Dimens.lg, end = Dimens.sm, top = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text("另有 $n 个说明类文本", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        androidx.compose.material3.TextButton(onClick = onToggle) { Text(if (open) "收起" else "展开", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Text(trn(MR.plurals.more_info_text_files, n, n), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.TextButton(onClick = onToggle) { Text(if (open) tr(MR.strings.collapse) else tr(MR.strings.show), color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -497,8 +498,8 @@ private fun NotesHeader(n: Int, open: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun HiddenBooks(n: Int, modifier: Modifier, onShow: () -> Unit) {
     Row(modifier.fillMaxWidth().padding(start = Dimens.lg, end = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text("这里有 $n 本小说没有显示", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        androidx.compose.material3.TextButton(onClick = onShow) { Text("在这个库显示小说") }
+        Text(trn(MR.plurals.books_here_arent_shown, n, n), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.TextButton(onClick = onShow) { Text(tr(MR.strings.show_books_in_this_library)) }
     }
 }
 
@@ -506,8 +507,8 @@ private fun HiddenBooks(n: Int, modifier: Modifier, onShow: () -> Unit) {
 @Composable
 private fun SavedBanner(modifier: Modifier, onAll: () -> Unit) {
     Row(modifier.fillMaxWidth().tag("folder-saved").padding(start = Dimens.lg, end = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text("只列出下载到手机上的", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        androidx.compose.material3.TextButton(onClick = onAll) { Text("显示全部") }
+        Text(tr(MR.strings.only_showing_whats_downloaded_to_this), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.TextButton(onClick = onAll) { Text(tr(MR.strings.show_all_3)) }
     }
 }
 
@@ -522,10 +523,10 @@ private fun OfflineBanner(modifier: Modifier, onRetry: () -> Unit) {
     ) {
         Icon(Icons.Rounded.CloudOff, null, Modifier.size(Dimens.iconMd), tint = cs.onSurfaceVariant)
         Column(Modifier.padding(start = Dimens.md).weight(1f)) {
-            Text("连不上电脑", style = MaterialTheme.typography.bodyMedium)
-            Text("只显示下载到手机上的", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+            Text(tr(MR.strings.cant_reach_the_pc), style = MaterialTheme.typography.bodyMedium)
+            Text(tr(MR.strings.only_showing_whats_downloaded_to_this_2), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         }
-        androidx.compose.material3.TextButton(onClick = onRetry) { Text("重试", color = cs.onSurface) }
+        androidx.compose.material3.TextButton(onClick = onRetry) { Text(tr(MR.strings.retry), color = cs.onSurface) }
     }
 }
 
@@ -552,14 +553,14 @@ private fun SortSheet(local: Boolean, sort: SortOrder, onSort: (SortOrder) -> Un
     val cs = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Dimens.md)) {
-            Text("排序和显示", Modifier.padding(horizontal = Dimens.lg).padding(bottom = Dimens.sm), style = MaterialTheme.typography.titleLarge)
+            Text(tr(MR.strings.sort_and_view), Modifier.padding(horizontal = Dimens.lg).padding(bottom = Dimens.sm), style = MaterialTheme.typography.titleLarge)
             (if (local) SortBy.entries - SortBy.ADDED else SortBy.entries).forEach { s ->
                 val on = s == sort.by
                 Row(
                     Modifier.fillMaxWidth().selectable(on, role = Role.RadioButton) { onSort(sort.pick(s)); onDismiss() }.heightIn(min = 52.dp).padding(horizontal = Dimens.lg),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("按${s.title}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (on) cs.primary else cs.onSurface)
+                    Text(tr(MR.strings.text_2, s.title), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (on) cs.primary else cs.onSurface)
                     if (on) Icon(Icons.Rounded.Check, null, tint = cs.primary)
                 }
             }
@@ -567,8 +568,8 @@ private fun SortSheet(local: Boolean, sort: SortOrder, onSort: (SortOrder) -> Un
                 listOf(sort.by.descFirst, !sort.by.descFirst).forEach { d -> FilterChip(sort.desc == d, { onSort(sort.copy(desc = d)) }, { Text(sort.by.direction(d)) }) }
             }
             HorizontalDivider(Modifier.padding(vertical = Dimens.sm), color = cs.outlineVariant)
-            if (grid != null) SwitchRow(null, "视频排成网格", null, grid, onGrid)
-            SwitchRow(null, "显示小说", "关掉后，这个库里的小说不列出来", books, onBooks)
+            if (grid != null) SwitchRow(null, tr(MR.strings.show_videos_in_a_grid), null, grid, onGrid)
+            SwitchRow(null, tr(MR.strings.show_books), tr(MR.strings.when_off_books_in_this_library_arent), books, onBooks)
         }
     }
 }
@@ -579,14 +580,14 @@ private fun ContinueReading(index: Int, count: Int, before: Int?, onGo: (Int?) -
     val done = index >= count - 1
     Row(Modifier.padding(horizontal = Dimens.lg, vertical = Dimens.sm), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.material3.Button(onClick = { onGo(if (done) 0 else null) }, Modifier.tag("folder-continue")) {
-            Icon(Icons.AutoMirrored.Rounded.MenuBook, null, Modifier.padding(end = Dimens.sm).size(Dimens.iconMd)); Text(if (done) "从头看" else "继续看")
+            Icon(Icons.AutoMirrored.Rounded.MenuBook, null, Modifier.padding(end = Dimens.sm).size(Dimens.iconMd)); Text(if (done) tr(MR.strings.start_over_2) else tr(MR.strings.continue__4))
         }
         Text(
-            if (done) "看完了，共 $count 张" else "看到第 ${index + 1} 张，共 $count 张", Modifier.padding(horizontal = Dimens.md).weight(1f),
+            if (done) trn(MR.plurals.finished_pictures, count, count) else tr(MR.strings.at_picture_of, index + 1, count), Modifier.padding(horizontal = Dimens.md).weight(1f),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // 刚才点开了别的图：原来看到的那张还回得去
-        if (before != null) QuietButton({ onGo(before) }, Modifier.tag("folder-before")) { Text("回到第 ${before + 1} 张") }
+        if (before != null) QuietButton({ onGo(before) }, Modifier.tag("folder-before")) { Text(tr(MR.strings.back_to_picture, before + 1)) }
     }
 }
 
@@ -597,7 +598,7 @@ private fun TypeFilter(items: List<FileEntry>, types: List<MediaType>, selected:
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).horizontalScroll(rememberScrollState()).padding(horizontal = Dimens.lg),
         horizontalArrangement = Arrangement.spacedBy(Dimens.sm),
     ) {
-        FilterChip(selected == null, { onSelect(null) }, label = { Text("全部") })
+        FilterChip(selected == null, { onSelect(null) }, label = { Text(tr(MR.strings.all)) })
         types.forEach { t -> FilterChip(selected == t, { onSelect(if (selected == t) null else t) }, label = { Text("${t.title} ${items.count { it.type == t }}") }) }
     }
 }
@@ -669,16 +670,16 @@ fun ItemMenu(root: Root, t: MenuTarget, onDismiss: () -> Unit, onDownloadFolder:
         val followed = app.following.of(root, t.path) != null
         return RemoveDownloadsDialog(t.name, inside, followed, onDismiss = onDismiss) {
             if (followed) app.following.unfollow(root, t.path)
-            d.remove(inside.map { it.key }); AppMessages.show("已删除 ${inside.size} 个下载")
+            d.remove(inside.map { it.key }); AppMessages.show(trn(MR.plurals.deleted_downloads, inside.size, inside.size))
         }
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(t.name, Modifier.padding(horizontal = Dimens.xl).padding(bottom = Dimens.sm), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (t.file?.playable == true) {
-            MenuRow(Icons.Rounded.SkipNext, "接下来播放") { app.playback.enqueue(root, listOf(t.file), next = true); onDismiss() }
-            MenuRow(Icons.AutoMirrored.Rounded.PlaylistAdd, "加到播放队列最后") { app.playback.enqueue(root, listOf(t.file), next = false); onDismiss() }
+            MenuRow(Icons.Rounded.SkipNext, tr(MR.strings.play_next)) { app.playback.enqueue(root, listOf(t.file), next = true); onDismiss() }
+            MenuRow(Icons.AutoMirrored.Rounded.PlaylistAdd, tr(MR.strings.add_to_the_end_of_the_queue)) { app.playback.enqueue(root, listOf(t.file), next = false); onDismiss() }
         }
-        MenuRow(if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder, if (fav) "取消收藏" else if (private) "收藏到私密页" else "收藏到首页") {
+        MenuRow(if (fav) Icons.Rounded.Star else Icons.Rounded.StarBorder, if (fav) tr(MR.strings.remove_from_favorites) else if (private) tr(MR.strings.add_to_favorites_on_the_private_page) else tr(MR.strings.add_to_favorites_on_home)) {
             app.store.records.toggleFavorite(root, t.path, t.name, folder = t.file == null); onDismiss()
         }
         // 私密页的书架：看过的自动在里面，没看过的可以在这里加
@@ -688,10 +689,10 @@ fun ItemMenu(root: Root, t: MenuTarget, onDismiss: () -> Unit, onDownloadFolder:
                 val roots = setOf(root.key)
                 Shelf.shelf(roots::contains, Shelf.read(roots::contains, app.store.history.reading, app.novels.data.value), app.privateStore.data.value).any { it.key == key }
             }
-            MenuRow(Icons.AutoMirrored.Rounded.MenuBook, if (on) "从书架移除" else "加入书架") {
+            MenuRow(Icons.AutoMirrored.Rounded.MenuBook, if (on) tr(MR.strings.remove_from_bookshelf) else tr(MR.strings.add_to_bookshelf)) {
                 if (on) app.privateStore.removeFromShelf(key)
                 else app.privateStore.addToShelf(root, t.path, t.name, if (t.file == null) MediaType.IMAGE else MediaType.BOOK)
-                AppMessages.show(if (on) "已从书架移除" else "已加入私密页的书架"); onDismiss()
+                AppMessages.show(if (on) tr(MR.strings.removed_from_the_bookshelf) else tr(MR.strings.added_to_the_bookshelf_on_the_private)); onDismiss()
             }
         }
         // 下载到手机（只有电脑上的库）
@@ -701,26 +702,26 @@ fun ItemMenu(root: Root, t: MenuTarget, onDismiss: () -> Unit, onDownloadFolder:
                 val dl = dls[Offline.key(root.key, f.path)]
                 fun get() {
                     d.enqueue(root, listOf(f))
-                    AppMessages.show(if (d.networkBlock() == DlWait.WIFI) "已加入下载，连上 Wi-Fi 后开始" else "已加入下载")
+                    AppMessages.show(if (d.networkBlock() == DlWait.WIFI) tr(MR.strings.added_to_downloads_it_starts_once_youre) else tr(MR.strings.added_to_downloads))
                     onDismiss()
                 }
                 when {
-                    dl == null -> MenuRow(Icons.Rounded.Download, "下载到手机（${Format.size(f.size)}）") { get() }
-                    dl.active -> MenuRow(Icons.Rounded.Close, "取消下载") { d.remove(listOf(dl.key)); onDismiss() }
-                    dl.state == DlState.FAILED || dl.state == DlState.PAUSED -> MenuRow(Icons.Rounded.Refresh, if (dl.state == DlState.FAILED) "重新下载（上次：${dl.error ?: "失败"}）" else "继续下载") { d.resume(listOf(dl.key)); onDismiss() }
-                    dl.outdatedBy(f) -> MenuRow(Icons.Rounded.Update, "电脑上的文件变了，重新下载") { get() }
+                    dl == null -> MenuRow(Icons.Rounded.Download, tr(MR.strings.download_to_this_phone_2, Format.size(f.size))) { get() }
+                    dl.active -> MenuRow(Icons.Rounded.Close, tr(MR.strings.cancel_download)) { d.remove(listOf(dl.key)); onDismiss() }
+                    dl.state == DlState.FAILED || dl.state == DlState.PAUSED -> MenuRow(Icons.Rounded.Refresh, if (dl.state == DlState.FAILED) tr(MR.strings.download_again_last_time, dl.reason ?: tr(MR.strings.failed_2)) else tr(MR.strings.continue_download)) { d.resume(listOf(dl.key)); onDismiss() }
+                    dl.outdatedBy(f) -> MenuRow(Icons.Rounded.Update, tr(MR.strings.the_file_on_the_pc_has_changed_download)) { get() }
                 }
-                if (dl != null && !dl.active) MenuRow(Icons.Rounded.DeleteOutline, "删除下载的文件" + if (dl.complete) "（${Format.size(dl.stored.takeIf { it > 0 } ?: dl.size)}）" else "") {
-                    AppMessages.show(Notice.undo("已删除手机上的副本", d.removeWithUndo(dl.key))); onDismiss()
+                if (dl != null && !dl.active) MenuRow(Icons.Rounded.DeleteOutline, if (dl.complete) tr(MR.strings.delete_the_downloaded_file, Format.size(dl.stored.takeIf { it > 0 } ?: dl.size)) else tr(MR.strings.delete_the_downloaded_file_2)) {
+                    AppMessages.show(Notice.undo(tr(MR.strings.deleted_the_copy_on_this_phone), d.removeWithUndo(dl.key))); onDismiss()
                 }
             } else {
                 val inside = Offline.inFolder(dls.values, root.key, t.path, recursive = true)
                 val followed = app.following.of(root, t.path)
-                if (onDownloadFolder != null) MenuRow(Icons.Rounded.Download, if (followed != null) "追剧中（备好 ${followed.count} 集）· 设置…" else if (t.episodes) "下载到手机 / 追剧…" else "下载到手机…") { onDismiss(); onDownloadFolder(t.path) }
-                if (followed != null) MenuRow(Icons.Rounded.Close, "不追了（已下载的留着）") {
-                    app.following.unfollow(root, t.path); AppMessages.show("不追了：已下载的留着"); onDismiss()
+                if (onDownloadFolder != null) MenuRow(Icons.Rounded.Download, if (followed != null) trn(MR.plurals.following_episodes_ready_settings, followed.count, followed.count) else if (t.episodes) tr(MR.strings.download_or_follow) else tr(MR.strings.download_to_this_phone_3)) { onDismiss(); onDownloadFolder(t.path) }
+                if (followed != null) MenuRow(Icons.Rounded.Close, tr(MR.strings.stop_following_keep_whats_downloaded)) {
+                    app.following.unfollow(root, t.path); AppMessages.show(tr(MR.strings.no_longer_following_your_downloads_are)); onDismiss()
                 }
-                if (inside.isNotEmpty()) MenuRow(Icons.Rounded.DeleteOutline, "删除这个文件夹里的下载（${inside.size} 个）…") { confirmRemove = true }
+                if (inside.isNotEmpty()) MenuRow(Icons.Rounded.DeleteOutline, tr(MR.strings.delete_the_downloads_in_this_folder, inside.size)) { confirmRemove = true }
             }
         }
     }

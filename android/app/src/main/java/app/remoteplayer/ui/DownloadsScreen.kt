@@ -48,6 +48,7 @@ import app.remoteplayer.download.DlFolder
 import app.remoteplayer.download.DlState
 import app.remoteplayer.download.Downloads
 import app.remoteplayer.download.Offline
+import app.remoteplayer.i18n.*
 import app.remoteplayer.openFolder
 import app.remoteplayer.openPlayer
 import app.remoteplayer.ui.components.AppTopBar
@@ -102,7 +103,7 @@ fun DownloadsScreen(nav: NavHostController, private: Boolean = false) {
     }
 
     Scaffold(
-        topBar = { AppTopBar(if (private) "私密库的下载" else "已下载", onBack = { nav.popBackStack() }) },
+        topBar = { AppTopBar(if (private) tr(MR.strings.downloads_from_private_libraries) else tr(MR.strings.downloaded), onBack = { nav.popBackStack() }) },
         bottomBar = { MiniPlayer(onOpen = { nav.openPlayer() }) },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
@@ -111,43 +112,43 @@ fun DownloadsScreen(nav: NavHostController, private: Boolean = false) {
                 if (visible.isNotEmpty()) item {
                     Column(Modifier.padding(horizontal = Dimens.lg).padding(bottom = Dimens.sm), verticalArrangement = Arrangement.spacedBy(Dimens.xs)) {
                         Text(
-                            "${visible.count { it.complete }} 个文件 · ${Format.size(used)} · 手机还剩 ${Format.size(free)}",
+                            trn(MR.plurals.files_free_on_this_phone, visible.count { it.complete }, visible.count { it.complete }, Format.size(used), Format.size(free)),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (pending > 0) {
                             val pct = if (status.total > 0) (status.done.toFloat() / status.total).coerceIn(0f, 1f) else 0f
                             Text(
-                                status.waiting?.let { "还有 $pending 个：${it.text}" }
-                                    ?: ("正在下载，还有 $pending 个" + if (status.speed > 0) " · ${Format.size(status.speed)}/秒" else ""),
+                                status.waiting?.let { tr(MR.strings.left, pending, it.text) }
+                                    ?: (tr(MR.strings.downloading_left, pending) + if (status.speed > 0) " · " + tr(MR.strings.s, Format.size(status.speed)) else ""),
                                 Modifier.padding(top = Dimens.md), style = MaterialTheme.typography.titleMedium,
                                 color = if (status.waiting != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
                             )
                             if (status.waiting == null) ThinProgress(pct, Modifier.fillMaxWidth().padding(vertical = Dimens.xs))
                             Row(Modifier.padding(top = Dimens.xs), horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                                QuietButton({ d.pauseAll() }, Modifier.tag("downloads-pause")) { Icon(Icons.Rounded.Pause, null, Modifier.size(Dimens.iconMd)); Text("全部暂停", Modifier.padding(start = Dimens.xs)) }
-                                if (status.waiting == DlWait.WIFI) QuietButton({ d.allowMetered = true; d.kick(force = true) }) { Text("用流量下载") }
-                                if (status.waiting == DlWait.NO_SPACE) QuietButton({ d.kick(force = true) }) { Text("腾出空间后继续") }
+                                QuietButton({ d.pauseAll() }, Modifier.tag("downloads-pause")) { Icon(Icons.Rounded.Pause, null, Modifier.size(Dimens.iconMd)); Text(tr(MR.strings.pause_all), Modifier.padding(start = Dimens.xs)) }
+                                if (status.waiting == DlWait.WIFI) QuietButton({ d.allowMetered = true; d.kick(force = true) }) { Text(tr(MR.strings.use_mobile_data)) }
+                                if (status.waiting == DlWait.NO_SPACE) QuietButton({ d.kick(force = true) }) { Text(tr(MR.strings.continue_after_freeing_up_space)) }
                             }
                         } else if (paused > 0) QuietButton({ d.resumeAll() }, Modifier.padding(top = Dimens.sm).tag("downloads-resume")) {
-                            Icon(Icons.Rounded.PlayArrow, null, Modifier.size(Dimens.iconMd)); Text("继续 $paused 个暂停或失败的", Modifier.padding(start = Dimens.xs))
+                            Icon(Icons.Rounded.PlayArrow, null, Modifier.size(Dimens.iconMd)); Text(tr(MR.strings.continue_paused_or_failed, paused), Modifier.padding(start = Dimens.xs))
                         }
                     }
                 }
                 if (folders.isEmpty()) item {
                     EmptyState(
-                        Icons.Rounded.DownloadForOffline, "还没有下载",
-                        "打开一个文件夹，点右上角的下载按钮；单个文件长按也能下载。没网、电脑关机时都能看。",
+                        Icons.Rounded.DownloadForOffline, tr(MR.strings.no_downloads_yet),
+                        tr(MR.strings.open_a_folder_and_tap_the_download),
                         Modifier.fillMaxWidth().padding(vertical = 96.dp),
                     )
                 } else {
                     items(folders, key = { it.root + ":" + it.path }) { f -> FolderLine(f, follows[Offline.key(f.root, f.path)]?.count, onClick = { open(f) }, onLongClick = { menuFor = f }) }
                 }
                 item(key = "more") {
-                    SettingsGroup("下载设置") {
-                        SwitchRow(Icons.Rounded.Wifi, "只在 Wi-Fi 下下载", "用流量时先等着，连上 Wi-Fi 自动开始", wifiOnly) {
+                    SettingsGroup(tr(MR.strings.download_settings)) {
+                        SwitchRow(Icons.Rounded.Wifi, tr(MR.strings.only_download_on_wi_fi), tr(MR.strings.on_mobile_data_downloads_wait_and_start), wifiOnly) {
                             app.settings.downloadWifiOnly.set(it); d.kick(force = true)
                         }
-                        if (visible.isNotEmpty()) SettingRow(Icons.Rounded.DeleteSweep, "删除全部下载", titleColor = MaterialTheme.colorScheme.error, modifier = Modifier.tag("downloads-clear")) { confirmAll = true }
+                        if (visible.isNotEmpty()) SettingRow(Icons.Rounded.DeleteSweep, tr(MR.strings.delete_all_downloads), titleColor = MaterialTheme.colorScheme.error, modifier = Modifier.tag("downloads-clear")) { confirmAll = true }
                     }
                 }
             }
@@ -159,16 +160,16 @@ fun DownloadsScreen(nav: NavHostController, private: Boolean = false) {
         val keys = Offline.inFolder(visible, f.root, f.path, recursive = false).map { it.key }
         ModalBottomSheet(onDismissRequest = { menuFor = null }) {
             Text(f.name.ifEmpty { f.rootTitle }, Modifier.padding(horizontal = Dimens.xl).padding(bottom = Dimens.sm), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            SheetRow(Icons.Rounded.FolderOpen, "打开") { menuFor = null; open(f) }
+            SheetRow(Icons.Rounded.FolderOpen, tr(MR.strings.open)) { menuFor = null; open(f) }
             if (f.complete < f.count) {
-                if (f.failed + f.paused > 0) SheetRow(Icons.Rounded.Refresh, "继续 / 重试没下完的") { d.resume(keys); menuFor = null }
-                if (f.count - f.complete - f.failed - f.paused > 0) SheetRow(Icons.Rounded.Pause, "暂停") { d.pause(keys); menuFor = null }
+                if (f.failed + f.paused > 0) SheetRow(Icons.Rounded.Refresh, tr(MR.strings.continue_or_retry_the_rest)) { d.resume(keys); menuFor = null }
+                if (f.count - f.complete - f.failed - f.paused > 0) SheetRow(Icons.Rounded.Pause, tr(MR.strings.pause)) { d.pause(keys); menuFor = null }
             }
             val followed = follows[Offline.key(f.root, f.path)]
-            if (followed != null) SheetRow(Icons.Rounded.Close, "不追了（已下载的留着）") {
-                app.following.unfollow(Root.of(f.root, f.rootTitle), f.path); AppMessages.show("不追了：已下载的留着"); menuFor = null
+            if (followed != null) SheetRow(Icons.Rounded.Close, tr(MR.strings.stop_following_keep_whats_downloaded)) {
+                app.following.unfollow(Root.of(f.root, f.rootTitle), f.path); AppMessages.show(tr(MR.strings.no_longer_following_your_downloads_are)); menuFor = null
             }
-            SheetRow(Icons.Rounded.DeleteOutline, "删除这个文件夹的下载（${Format.size(f.bytes)}）…") { removing = f; menuFor = null }
+            SheetRow(Icons.Rounded.DeleteOutline, tr(MR.strings.delete_this_folders_downloads, Format.size(f.bytes))) { removing = f; menuFor = null }
         }
     }
     removing?.let { f ->
@@ -176,11 +177,11 @@ fun DownloadsScreen(nav: NavHostController, private: Boolean = false) {
         val followed = follows[Offline.key(f.root, f.path)] != null
         RemoveDownloadsDialog(f.name.ifEmpty { f.rootTitle }, inside, followed, onDismiss = { removing = null }) {
             if (followed) app.following.unfollow(Root.of(f.root, f.rootTitle), f.path)
-            d.remove(inside.map { it.key }); AppMessages.show("已删除 ${inside.size} 个下载")
+            d.remove(inside.map { it.key }); AppMessages.show(trn(MR.plurals.deleted_downloads, inside.size, inside.size))
         }
     }
     if (confirmAll) ConfirmDialog(
-        "删除全部下载？", "手机上下载的 ${visible.size} 个文件都会删掉（${Format.size(used)}），电脑上的不受影响。" + if (follows.values.any { mine(it.root) }) "追着的剧也不再追。" else "", "全部删除",
+        tr(MR.strings.delete_all_downloads_2), sentences(trn(MR.plurals.all_downloaded_files_on_this_phone_will, visible.size, visible.size, Format.size(used)), tr(MR.strings.shows_you_follow_will_no_longer_be).takeIf { follows.values.any { mine(it.root) } }), tr(MR.strings.delete_all),
         onConfirm = {
             app.following.unfollowAll { mine(it.root) }
             d.remove(visible.map { it.key }); confirmAll = false
@@ -193,18 +194,18 @@ fun DownloadsScreen(nav: NavHostController, private: Boolean = false) {
 private fun FolderLine(f: DlFolder, followCount: Int?, onClick: () -> Unit, onLongClick: () -> Unit) {
     val state = when {
         f.complete == f.count -> null
-        f.failed > 0 -> "${f.failed} 个失败"
-        f.paused > 0 -> "已暂停 ${f.complete}/${f.count}"
-        else -> "下载中 ${f.complete}/${f.count}"
+        f.failed > 0 -> tr(MR.strings.failed, f.failed)
+        f.paused > 0 -> tr(MR.strings.paused, f.complete, f.count)
+        else -> tr(MR.strings.downloading_2, f.complete, f.count)
     }
     Column {
         MediaRow(
-            f.name.ifEmpty { f.rootTitle.ifEmpty { "（库的根目录）" } },
+            f.name.ifEmpty { f.rootTitle.ifEmpty { tr(MR.strings.top_of_the_library) } },
             listOfNotNull(
                 (listOf(f.rootTitle) + f.path.substringBeforeLast('/', "").split('/')).filter { it.isNotEmpty() }.joinToString(" › ").takeIf { f.path.isNotEmpty() && it.isNotEmpty() },
                 Format.counts(f.videos, f.songs, f.images, 0, f.books).ifEmpty { null },
                 Format.size(f.bytes),
-                followCount?.let { "追剧中（备好 $it 集）" },
+                followCount?.let { trn(MR.plurals.following_episodes_ready, it, it) },
                 state,
             ).joinToString(" · "),
             leading = { FolderPicture(pictureOf(f)) }, onClick = onClick, onLongClick = onLongClick, titleMaxLines = 2,

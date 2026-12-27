@@ -1,5 +1,6 @@
 package app.remoteplayer.library
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.storage.External
 import app.remoteplayer.data.Counted
 import app.remoteplayer.data.FileEntry
@@ -145,7 +146,7 @@ class LocalLibraries(private val context: Context) {
 
     /** 取索引：内存 → 磁盘缓存 → 扫描。[maxAgeMs] 内的缓存直接用。 */
     suspend fun index(id: String, maxAgeMs: Long = Long.MAX_VALUE): LocalIndex {
-        val c = conf(id) ?: throw ApiException(404, "这个本机文件夹已被移除")
+        val c = conf(id) ?: throw ApiException(404, tr(MR.strings.this_folder_was_removed_from_the_app))
         indexes[id]?.let { if (System.currentTimeMillis() - it.scannedAt < maxAgeMs) return it }
         val lock = scanLocks.getOrPut(id) { Mutex() }
         return lock.withLock {
@@ -164,7 +165,7 @@ class LocalLibraries(private val context: Context) {
 
     /** [old] 是上次的结果：这次读不出来的文件夹沿用它里面的内容 */
     private fun scan(c: LocalLibConf, old: LocalIndex?): LocalIndex {
-        if (!accessible(c)) throw ApiException(403, "没有这个文件夹的访问权限了，请移除后重新添加")
+        if (!accessible(c)) throw ApiException(403, tr(MR.strings.the_app_no_longer_has_access_to_this))
         val t0 = System.currentTimeMillis()
         val tree = Uri.parse(c.tree)
         val folders = HashMap<String, LocalFolder>()
@@ -208,7 +209,7 @@ class LocalLibraries(private val context: Context) {
             if (all == null) {
                 failed++
                 val kept = old?.under(rel)
-                if (rel.isEmpty() && kept?.folders?.get("") == null) throw ApiException(500, "这个文件夹现在读不出来，稍后再试")
+                if (rel.isEmpty() && kept?.folders?.get("") == null) throw ApiException(500, tr(MR.strings.this_folder_cant_be_read_right_now_try))
                 folders[rel] = LocalFolder(name, rel, mtime, emptyList(), emptyList())
                 if (kept != null) { folders += kept.folders; files += kept.files; sidecars += kept.sidecars; covers += kept.covers }
                 return
@@ -266,7 +267,7 @@ class LocalLibraries(private val context: Context) {
     /** 列出文件夹，按文件名排；打开库首页时若缓存超过 2 分钟则重新扫描一次 */
     suspend fun list(root: Root, path: String): Listing {
         val idx = index(root.key, if (path.isEmpty()) 2 * 60_000L else Long.MAX_VALUE)
-        val f = idx.folders[path] ?: throw ApiException(404, "文件夹不存在")
+        val f = idx.folders[path] ?: throw ApiException(404, tr(MR.strings.folder_not_found))
         val folders = f.folders.mapNotNull { idx.folders[it] }.map { folderEntry(idx, it) }
         val files = f.files.mapNotNull { idx.files[it]?.entry }
         val parent = path.substringBeforeLast('/', "")
@@ -329,8 +330,8 @@ class LocalLibraries(private val context: Context) {
     }
 
     suspend fun writeBytes(root: Root, path: String, bytes: ByteArray) = withContext(Dispatchers.IO) {
-        val uri = uriOf(root, path) ?: throw ApiException(404, "文件不存在")
-        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw ApiException(500, "无法写入（这个文件夹可能是只读的）")
+        val uri = uriOf(root, path) ?: throw ApiException(404, tr(MR.strings.file_not_found))
+        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw ApiException(500, tr(MR.strings.cant_write_here_the_folder_may_be_read))
         out.use { it.write(bytes) }
     }
 }

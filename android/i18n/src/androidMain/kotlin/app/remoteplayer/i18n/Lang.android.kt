@@ -28,7 +28,11 @@ private class FromResources(private val app: Context) : TextSource {
     override fun plural(id: Int, n: Int) = resources().getQuantityText(id, n).toString()
 }
 
-lateinit var textSource: TextSource
+/** 没接上时（不关心文字的单元测试）直接写编号 */
+var textSource: TextSource = object : TextSource {
+    override fun text(id: Int) = "#$id"
+    override fun plural(id: Int, n: Int) = "#$id"
+}
 
 /** App 一启动就调，之后才能用 [tr] */
 fun startTexts(app: Context) { textSource = FromResources(app.applicationContext ?: app) }

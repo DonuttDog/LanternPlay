@@ -84,6 +84,7 @@ import app.remoteplayer.App
 import app.remoteplayer.R
 import app.remoteplayer.Routes
 import app.remoteplayer.data.noteIn
+import app.remoteplayer.i18n.*
 import app.remoteplayer.net.ApiException
 import app.remoteplayer.data.Counted
 import app.remoteplayer.data.Favorite
@@ -185,7 +186,7 @@ fun HomeScreen(nav: NavHostController) {
         try {
             val i = app.api.info(); info = i; offline = null
             if (i.paired && !i.outdated) app.settings.rememberLibraries(i.roots)
-        } catch (e: Exception) { offline = Errors.friendly(e, "连接不上电脑") }
+        } catch (e: Exception) { offline = Errors.friendly(e, tr(MR.strings.cant_connect_to_the_pc_3)) }
     }
     // 换网后重新连上（局域网 ↔ 远程）时自动刷新离线提示
     val linkNow by app.api.connection.link.collectAsState()
@@ -234,7 +235,7 @@ fun HomeScreen(nav: NavHostController) {
     val dls by app.downloads.items.collectAsState()
     val hasDownloads = dls.values.any { !hidden(it.root) }
 
-    fun goingActions(i: ShelfItem) = ItemActions(i.showTitle(), i.root, i.path, i.type, "从「继续」移除（看到哪留着）") { app.store.records.removeContinue(i.key) }
+    fun goingActions(i: ShelfItem) = ItemActions(i.showTitle(), i.root, i.path, i.type, tr(MR.strings.remove_from_continue_keeps_your_2)) { app.store.records.removeContinue(i.key) }
 
     val header: @Composable (onPicture: Boolean) -> Unit = { onPicture ->
         HomeHeader(
@@ -243,18 +244,18 @@ fun HomeScreen(nav: NavHostController) {
             onTitleLongPress = { hasPin.also { if (it) enterPrivate() } },
             status = {
                 val link by app.api.connection.link.collectAsState()
-                val remoteTag = link?.route?.takeIf { it != Route.LAN }?.let { if (it == Route.TAILNET) " · 组网" else " · 远程" } ?: " · 局域网".takeIf { link != null } ?: ""
-                if (paired) ServerChip(serverName.ifEmpty { app.settings.serverUrl.value } + remoteTag, online = offline == null && info?.paired != false, checking = info == null && offline == null, onPicture)
+                val remoteTag = link?.route?.takeIf { it != Route.LAN }?.let { if (it == Route.TAILNET) tr(MR.strings.built_in_network_2) else tr(MR.strings.remote) } ?: tr(MR.strings.local_network).takeIf { link != null }
+                if (paired) ServerChip(serverName.ifEmpty { app.settings.serverUrl.value } + remoteTag?.let { " · $it" }.orEmpty(), online = offline == null && info?.paired != false, checking = info == null && offline == null, onPicture)
                 else Text(
-                    "未连接电脑 · 点此连接", Modifier.tag("home-connect").clickable { nav.navigate(Routes.CONNECT) },
+                    tr(MR.strings.not_connected_to_a_pc_tap_to_connect), Modifier.tag("home-connect").clickable { nav.navigate(Routes.CONNECT) },
                     style = MaterialTheme.typography.labelLarge, color = if (onPicture) Color(Style.LAMP) else MaterialTheme.colorScheme.primary,
                 )
             },
         ) {
-            if (unlocked && priv.count > 0 && !hideEntry) HeaderButton(Icons.Rounded.LockOpen, "锁上私密媒体库", onPicture, "home-lock") { app.privacy.lock(); AppMessages.show("私密媒体库已锁上") }
-            if (paired || localLibs.isNotEmpty()) HeaderButton(Icons.Rounded.Search, "搜索所有媒体库", onPicture, "home-search") { nav.navigate(Routes.SEARCH_ALL) }
-            HeaderButton(Icons.Rounded.DownloadForOffline, "已下载", onPicture, "home-downloads") { nav.navigate(Routes.DOWNLOADS) }
-            HeaderButton(Icons.Rounded.Settings, "设置", onPicture, "home-settings") { nav.navigate(Routes.SETTINGS) }
+            if (unlocked && priv.count > 0 && !hideEntry) HeaderButton(Icons.Rounded.LockOpen, tr(MR.strings.lock_private_libraries), onPicture, "home-lock") { app.privacy.lock(); AppMessages.show(tr(MR.strings.private_libraries_locked)) }
+            if (paired || localLibs.isNotEmpty()) HeaderButton(Icons.Rounded.Search, tr(MR.strings.search_all_libraries), onPicture, "home-search") { nav.navigate(Routes.SEARCH_ALL) }
+            HeaderButton(Icons.Rounded.DownloadForOffline, tr(MR.strings.downloaded), onPicture, "home-downloads") { nav.navigate(Routes.DOWNLOADS) }
+            HeaderButton(Icons.Rounded.Settings, tr(MR.strings.settings), onPicture, "home-settings") { nav.navigate(Routes.SETTINGS) }
         }
     }
     val first = remember(going, store) { Shelf.hero(going, store.history.reading) { app.store.readMode(it.root, it.path) } }
@@ -286,7 +287,7 @@ fun HomeScreen(nav: NavHostController) {
                     ) { header(true) }
                 }
                 if (rest.isNotEmpty()) {
-                    item(key = "gh") { SectionHeader("继续", part.staggerIn(0, intro), actionLabel = "清空", onAction = { confirmGoing = true }) }
+                    item(key = "gh") { SectionHeader(tr(MR.strings.continue_), part.staggerIn(0, intro), actionLabel = tr(MR.strings.clear_2), onAction = { confirmGoing = true }) }
                     item(key = "going") {
                         // 刚看过的排到最前时回到开头，不停在原来那张上
                         val row = rememberLazyListState()
@@ -305,7 +306,7 @@ fun HomeScreen(nav: NavHostController) {
                 }
                 if (paired && pcLibs.isEmpty() && info?.outdated == false) item {
                     Text(
-                        "电脑上没有共享给这台手机的媒体库。在电脑的「媒体库与设备」里勾选这台手机。",
+                        tr(MR.strings.the_pc_isnt_sharing_any_library_with),
                         part.fillMaxWidth().padding(horizontal = Dimens.lg, vertical = Dimens.sm),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -314,7 +315,7 @@ fun HomeScreen(nav: NavHostController) {
                     Box(part) { PrivateLockCard(privateCount, unlocked, onClick = { enterPrivate() }) }
                 }
                 if (favorites.isNotEmpty()) {
-                    item(key = "fh") { SectionHeader("收藏", part.staggerIn(3, intro)) }
+                    item(key = "fh") { SectionHeader(tr(MR.strings.favorites), part.staggerIn(3, intro)) }
                     items(favorites, key = { "fav:${it.root}:${it.path}" }) { f ->
                         FavoriteRow(f, store, part.animateItem().staggerIn(3, intro)) {
                             if (f.folder) openItem(f.rootRef, f.path, null) else scope.launch { openFileInFolder(nav, f.rootRef, f.path) }
@@ -322,18 +323,18 @@ fun HomeScreen(nav: NavHostController) {
                     }
                 }
                 if (recents.isNotEmpty()) {
-                    item(key = "rh") { SectionHeader("最近", part.staggerIn(4, intro), actionLabel = "清空", onAction = { confirmRecents = true }) }
+                    item(key = "rh") { SectionHeader(tr(MR.strings.recent), part.staggerIn(4, intro), actionLabel = tr(MR.strings.clear_2), onAction = { confirmRecents = true }) }
                     items(if (allRecents) recents else recents.take(FEW_RECENTS), key = { "r:${it.type}:${it.key}" }) { r ->
                         RecentRow(r, store, whereIs(r.rootRef, r.path), part.animateItem().staggerIn(4, intro), onClick = { openItem(r.rootRef, r.path, r.type) }) {
-                            actions = ItemActions(r.name.ifEmpty { r.rootRef.title }, r.rootRef, r.path, r.type, "从「最近」移除") { app.store.removeRecent(r.key) }
+                            actions = ItemActions(r.name.ifEmpty { r.rootRef.title }, r.rootRef, r.path, r.type, tr(MR.strings.remove_from_recent)) { app.store.removeRecent(r.key) }
                         }
                     }
-                    if (recents.size > FEW_RECENTS) item(key = "rm") { MoreButton(allRecents, "全部 ${recents.size} 条") { allRecents = !allRecents } }
+                    if (recents.size > FEW_RECENTS) item(key = "rm") { MoreButton(allRecents, tr(MR.strings.show_all, recents.size)) { allRecents = !allRecents } }
                 }
                 if (going.isEmpty() && recents.isEmpty() && favorites.isEmpty() && (pcLibs.isNotEmpty() || localLibs.isNotEmpty())) item {
                     EmptyState(
-                        Icons.Rounded.Movie, "从这里开始",
-                        "打开上面的媒体库，进入任意文件夹播放。\n看到一半的、听过的和收藏的会出现在这里。",
+                        Icons.Rounded.Movie, tr(MR.strings.start_here),
+                        tr(MR.strings.open_a_library_above_and_play_something),
                         Modifier.fillMaxWidth().padding(top = Dimens.xl),
                     )
                 }
@@ -348,19 +349,19 @@ fun HomeScreen(nav: NavHostController) {
                         Icon(Icons.Rounded.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Column(Modifier.padding(start = Dimens.md).weight(1f)) {
                             Text(
-                                if (info?.paired == false) "配对已失效" else "连接不上电脑",
+                                if (info?.paired == false) tr(MR.strings.pairing_has_expired) else tr(MR.strings.cant_connect_to_the_pc_3),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                if (info?.paired == false) "需要重新输入配对码" else "确认电脑上的留灯在运行、手机和电脑连同一个 Wi-Fi",
+                                if (info?.paired == false) tr(MR.strings.enter_the_pairing_code_again) else tr(MR.strings.check_that_app_is_running_on_the_pc_and),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        TextButton(onClick = { app.api.connection.invalidate(); scope.launch { refresh() } }) { Text("重试", color = MaterialTheme.colorScheme.onSurface) }
+                        TextButton(onClick = { app.api.connection.invalidate(); scope.launch { refresh() } }) { Text(tr(MR.strings.retry), color = MaterialTheme.colorScheme.onSurface) }
                         // 连不上时可以看下载到手机上的
-                        if (info?.paired != false && hasDownloads) TextButton(onClick = { nav.navigate(Routes.DOWNLOADS) }) { Text("看已下载", color = MaterialTheme.colorScheme.onSurface) }
+                        if (info?.paired != false && hasDownloads) TextButton(onClick = { nav.navigate(Routes.DOWNLOADS) }) { Text(tr(MR.strings.see_downloads), color = MaterialTheme.colorScheme.onSurface) }
                         // 只有配对失效时才需要重新配对；连不上多半是电脑没开或不在同一个网络
-                        if (info?.paired == false) TextButton(onClick = { nav.navigate(Routes.CONNECT) }) { Text("重新配对") }
+                        if (info?.paired == false) TextButton(onClick = { nav.navigate(Routes.CONNECT) }) { Text(tr(MR.strings.pair_again)) }
                     }
                 }
                 if (outdated) Card(
@@ -368,12 +369,12 @@ fun HomeScreen(nav: NavHostController) {
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest), elevation = CardDefaults.cardElevation(6.dp),
                 ) {
                     Column(Modifier.padding(Dimens.lg)) {
-                        Text("电脑端需要更新", style = MaterialTheme.typography.titleSmall)
+                        Text(tr(MR.strings.the_pc_needs_an_update), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "这个版本的手机 App 要和 0.8.0 或更新的电脑端一起用。在电脑上更新留灯后再点重试，配对和记录都会保留。",
+                            tr(MR.strings.this_version_of_the_phone_app_needs_app),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        TextButton(onClick = { app.api.connection.invalidate(); scope.launch { refresh() } }) { Text("重试", color = MaterialTheme.colorScheme.onSurface) }
+                        TextButton(onClick = { app.api.connection.invalidate(); scope.launch { refresh() } }) { Text(tr(MR.strings.retry), color = MaterialTheme.colorScheme.onSurface) }
                     }
                 }
             }
@@ -383,11 +384,11 @@ fun HomeScreen(nav: NavHostController) {
     }
 
     if (confirmGoing) ConfirmDialog(
-        "清空「继续」？", "包括最上面的大图。只清空这个列表，看到哪、书签都留着，再打开会接着看。", "清空",
+        tr(MR.strings.clear_continue_2), tr(MR.strings.this_includes_the_large_picture_at_the), tr(MR.strings.clear_2),
         onConfirm = { app.store.records.clearContinue(); confirmGoing = false }, onDismiss = { confirmGoing = false }, destructive = true,
     )
     if (confirmRecents) ConfirmDialog(
-        "清空「最近」？", "只清空这个列表，不影响看到哪和上面的「继续」。", "清空",
+        tr(MR.strings.clear_recent_2), tr(MR.strings.this_only_empties_the_list_your), tr(MR.strings.clear_2),
         onConfirm = { app.store.clearRecents(keep = going.map { it.key }.toSet()); confirmRecents = false }, onDismiss = { confirmRecents = false }, destructive = true,
     )
     actions?.let { a -> ItemActionsSheet(a, onOpenFolder = { nav.openFolder(a.root, a.folder) }) { actions = null } }
@@ -497,15 +498,15 @@ suspend fun openFileInFolder(nav: NavHostController, root: Root, path: String, o
         when {
             f != null -> if (f.isImage) nav.openImage(root, folder, items.only(MediaType.IMAGE), f) else nav.playFiles(root, folder, items, f)
             // 离线时列的是下载过的，不在里面不等于电脑上没有
-            l.offline -> AppMessages.show("连不上电脑，这个文件没有下载到手机上")
+            l.offline -> AppMessages.show(tr(MR.strings.cant_reach_the_pc_and_this_file_isnt))
             // 看到的那张没了，别的还在
             MediaExts.typeOf(path) == MediaType.IMAGE && items.any { it.isImage } -> nav.openFolder(root, folder)
-            else -> { AppMessages.show("文件已不存在"); onGone() }
+            else -> { AppMessages.show(tr(MR.strings.this_file_no_longer_exists)); onGone() }
         }
     } catch (e: ApiException) {
-        if (e.code == 404) { AppMessages.show("文件已不存在"); onGone() } else AppMessages.show("打开失败：${Errors.friendly(e)}")
+        if (e.code == 404) { AppMessages.show(tr(MR.strings.this_file_no_longer_exists)); onGone() } else AppMessages.show(tr(MR.strings.couldnt_open_it, Errors.friendly(e)))
     } catch (e: Exception) {
-        AppMessages.show("打开失败：${Errors.friendly(e)}")
+        AppMessages.show(tr(MR.strings.couldnt_open_it, Errors.friendly(e)))
     }
 }
 
@@ -548,7 +549,7 @@ private fun LibrariesSection(nav: NavHostController, pc: List<Library>, libs: Li
     menuFor?.let { r -> LibrarySheet(r, onPrivacy = { privacyFor = r }) { menuFor = null } }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) picked = uri }
     Column {
-        if (paired || libs.isNotEmpty()) SectionHeader("媒体库", actionLabel = "添加手机文件夹", onAction = { picker.launch(null) })
+        if (paired || libs.isNotEmpty()) SectionHeader(tr(MR.strings.libraries), actionLabel = tr(MR.strings.add_phone_folder), onAction = { picker.launch(null) })
         val stats = localStats(libs)
         LibRows(
             pc.map { Root.of(it) to it } + libs.mapIndexed { i, c -> c.root to stats[i] }, priv, fresh, onOpen = { nav.openFolder(it, "") },
@@ -557,12 +558,12 @@ private fun LibrariesSection(nav: NavHostController, pc: List<Library>, libs: Li
         if (!paired) {
             // 没有连电脑：两种用法各一行
             if (libs.isEmpty()) Column(Modifier.padding(horizontal = Dimens.lg).padding(top = Dimens.xl, bottom = Dimens.sm)) {
-                Text("你的文件放在哪？", style = MaterialTheme.typography.headlineSmall)
-                Text("视频、歌、漫画和小说都行。选一个开始，另一个以后随时能加。", Modifier.padding(top = Dimens.xs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(MR.strings.where_are_your_files), style = MaterialTheme.typography.headlineSmall)
+                Text(tr(MR.strings.videos_songs_comics_and_books_all_work), Modifier.padding(top = Dimens.xs), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SettingsGroup(null) {
-                NavRow(Icons.Rounded.Computer, "在电脑上", "连上就能看能听，不用拷过来", onConnect)
-                if (libs.isEmpty()) NavRow(Icons.Rounded.PhoneAndroid, "在这台手机上", "选一个文件夹加进来") { picker.launch(null) }
+                NavRow(Icons.Rounded.Computer, tr(MR.strings.on_my_pc), tr(MR.strings.watch_and_listen_as_soon_as_youre), onConnect)
+                if (libs.isEmpty()) NavRow(Icons.Rounded.PhoneAndroid, tr(MR.strings.on_this_phone), tr(MR.strings.choose_a_folder_to_add)) { picker.launch(null) }
             }
         }
     }
@@ -570,13 +571,13 @@ private fun LibrariesSection(nav: NavHostController, pc: List<Library>, libs: Li
     picked?.let { uri ->
         AddLocalLibraryDialog(uri, onDismiss = { picked = null }) { name ->
             picked = null
-            val c = runCatching { app.local.add(uri, name) }.getOrElse { AppMessages.show("添加失败：${it.message}"); return@AddLocalLibraryDialog }
-            AppMessages.show("已添加「${c.name}」，正在扫描")
+            val c = runCatching { app.local.add(uri, name) }.getOrElse { AppMessages.show(tr(MR.strings.couldnt_add_it, it.message)); return@AddLocalLibraryDialog }
+            AppMessages.show(tr(MR.strings.added_scanning, c.name))
             // 用 App 级作用域：首页列表重组不会打断扫描
             app.local.scope.launch {
                 runCatching { app.local.index(c.id, maxAgeMs = 0) }
-                    .onSuccess { AppMessages.show("「${c.name}」扫描完成：${Format.counts(it.counts(), books = true)}") }
-                    .onFailure { AppMessages.show("扫描失败：${it.message}") }
+                    .onSuccess { AppMessages.show(tr(MR.strings.finished_scanning, c.name, Format.counts(it.counts(), books = true))) }
+                    .onFailure { AppMessages.show(tr(MR.strings.couldnt_scan, it.message)) }
             }
         }
     }
@@ -588,7 +589,7 @@ private fun LibrariesSection(nav: NavHostController, pc: List<Library>, libs: Li
 @Composable
 private fun LibrarySheet(r: Root, onPrivacy: () -> Unit, onDismiss: () -> Unit) = androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
     Text(r.title, Modifier.padding(horizontal = Dimens.xl).padding(bottom = Dimens.sm), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    MenuRow(Icons.Rounded.Lock, "设为私密…", Modifier.tag("library-private")) { onDismiss(); onPrivacy() }
+    MenuRow(Icons.Rounded.Lock, tr(MR.strings.make_private), Modifier.tag("library-private")) { onDismiss(); onPrivacy() }
     Spacer(Modifier.height(Dimens.lg))
 }
 
@@ -619,15 +620,15 @@ internal fun LocalLibraryManager(c: LocalLibConf, onDismiss: () -> Unit, onPriva
         onRename = { app.local.rename(c.id, it); onDismiss() },
         onRescan = {
             onDismiss()
-            AppMessages.show("正在重新扫描「${c.name}」")
+            AppMessages.show(tr(MR.strings.scanning_again, c.name))
             app.local.scope.launch {
                 runCatching { app.local.index(c.id, maxAgeMs = 0) }
-                    .onSuccess { AppMessages.show("「${c.name}」扫描完成：${Format.counts(it.counts(), books = true)}") }
-                    .onFailure { AppMessages.show("扫描失败：${it.message}") }
+                    .onSuccess { AppMessages.show(tr(MR.strings.finished_scanning, c.name, Format.counts(it.counts(), books = true))) }
+                    .onFailure { AppMessages.show(tr(MR.strings.couldnt_scan, it.message)) }
             }
         },
         onPrivacy = { onDismiss(); onPrivacy(c.root) },
-        onRemove = { app.privateActions.removeLibrary(c.id); onDismiss(); AppMessages.show("已移除「${c.name}」（文件没有删除）") },
+        onRemove = { app.privateActions.removeLibrary(c.id); onDismiss(); AppMessages.show(tr(MR.strings.removed_no_files_were_deleted, c.name)) },
     )
 }
 
@@ -635,20 +636,20 @@ internal fun LocalLibraryManager(c: LocalLibConf, onDismiss: () -> Unit, onPriva
 private fun AddLocalLibraryDialog(uri: android.net.Uri, onDismiss: () -> Unit, onAdd: (String) -> Unit) {
     val default = remember(uri) {
         runCatching { android.provider.DocumentsContract.getTreeDocumentId(uri).substringAfterLast(':').substringAfterLast('/') }.getOrNull()
-            ?.ifEmpty { null } ?: "手机文件夹"
+            ?.ifEmpty { null } ?: tr(MR.strings.phone_folder)
     }
     var name by remember { mutableStateOf(default) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("添加本机文件夹") },
+        title = { Text(tr(MR.strings.add_a_folder_on_this_phone)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("名称") })
-                Text("里面的视频、歌曲、图片和小说都会列出来。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(tr(MR.strings.name_2)) })
+                Text(tr(MR.strings.all_videos_songs_pictures_and_books), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        confirmButton = { TextButton(onClick = { onAdd(name.trim().ifEmpty { default }) }) { Text("添加") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = { onAdd(name.trim().ifEmpty { default }) }) { Text(tr(MR.strings.add)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(MR.strings.cancel)) } },
     )
 }
 
@@ -658,25 +659,25 @@ private fun ManageLocalLibraryDialog(c: LocalLibConf, onDismiss: () -> Unit, onR
     var confirm by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (confirm) "移除「${c.name}」？" else "管理本机媒体库") },
+        title = { Text(if (confirm) tr(MR.strings.remove, c.name) else tr(MR.strings.manage_library_on_this_phone)) },
         text = {
-            if (confirm) Text("只是不再显示这个文件夹，里面的文件不会被删除。它的播放进度和收藏会清除。")
+            if (confirm) Text(tr(MR.strings.this_folder_just_wont_be_shown_anymore))
             else Column(verticalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("名称") })
+                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(tr(MR.strings.name_2)) })
                 val priv = App.get().privacy.isPrivate(c.id)
                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.sm)) {
-                    OutlinedButton(onClick = onRescan) { Text("重新扫描") }
-                    OutlinedButton(onClick = onPrivacy) { Text(if (priv) "取消私密" else "设为私密") }
+                    OutlinedButton(onClick = onRescan) { Text(tr(MR.strings.scan_again)) }
+                    OutlinedButton(onClick = onPrivacy) { Text(if (priv) tr(MR.strings.make_normal) else tr(MR.strings.make_private_2)) }
                 }
             }
         },
         confirmButton = {
-            if (confirm) TextButton(onClick = onRemove) { Text("移除", color = MaterialTheme.colorScheme.error) }
-            else TextButton(enabled = name.isNotBlank() && name.trim() != c.name, onClick = { onRename(name.trim()) }) { Text("保存") }
+            if (confirm) TextButton(onClick = onRemove) { Text(tr(MR.strings.remove_2), color = MaterialTheme.colorScheme.error) }
+            else TextButton(enabled = name.isNotBlank() && name.trim() != c.name, onClick = { onRename(name.trim()) }) { Text(tr(MR.strings.save)) }
         },
         dismissButton = {
-            if (confirm) TextButton(onClick = { confirm = false }) { Text("取消") }
-            else TextButton(onClick = { confirm = true }) { Text("移除", color = MaterialTheme.colorScheme.error) }
+            if (confirm) TextButton(onClick = { confirm = false }) { Text(tr(MR.strings.cancel)) }
+            else TextButton(onClick = { confirm = true }) { Text(tr(MR.strings.remove_2), color = MaterialTheme.colorScheme.error) }
         },
     )
 }
@@ -692,8 +693,8 @@ private fun PrivateLockCard(count: Int, unlocked: Boolean, onClick: () -> Unit) 
         Row(Modifier.padding(Dimens.lg), verticalAlignment = Alignment.CenterVertically) {
             Icon(if (unlocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.padding(start = Dimens.md).weight(1f)) {
-                Text("私密媒体库", style = MaterialTheme.typography.titleSmall)
-                Text(if (unlocked) "已解锁，点此打开" else "$count 个库已隐藏，点此解锁", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(MR.strings.private_libraries_2), style = MaterialTheme.typography.titleSmall)
+                Text(if (unlocked) tr(MR.strings.unlocked_tap_to_open) else trn(MR.plurals.hidden_libraries_tap_to_unlock, count, count), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -709,17 +710,17 @@ fun PrivacyMenu(r: Root, onDismiss: () -> Unit) {
     val app = App.get()
     val priv = privateNow()
     var step by remember { mutableStateOf(if (priv.isPrivateLibrary(r.key)) "unset" else if (priv.hasPin) "set" else "pin") }
-    fun where() = if (priv.hideEntry) "。长按首页标题打开私密库" else "。从首页的「私密媒体库」打开"
+    fun where() = if (priv.hideEntry) tr(MR.strings.press_and_hold_the_title_on_home_to) else tr(MR.strings.open_it_from_private_libraries_on_home)
 
     when (step) {
         "pin" -> SetPinDialog(onDone = { step = "set" }, onDismiss = onDismiss)
         "set" -> { var clear by remember { mutableStateOf(false) }; AlertDialog(
             onDismissRequest = onDismiss,
             icon = { Icon(Icons.Rounded.Lock, null) },
-            title = { Text("把「${r.title}」设为私密？") },
+            title = { Text(tr(MR.strings.make_private_3, r.title)) },
             text = {
                 Column { Text(
-                    "设为私密后：\n· 首页不再显示这个库，输入密码或指纹后在私密页里打开\n· 看过什么、看到哪里只显示在私密页，不进首页；不显示桌面歌词，通知栏和锁屏不显示歌名，也不能截屏\n· 缩略图和看过的图片单独缓存，默认锁上时删除；下载到手机的文件锁着时不显示\n· 这些都可以在「设置 → 隐私与播放记录」里调整",
+                    tr(MR.strings.once_its_private_n_home_no_longer_shows),
                     // 小屏、大字体放不下时说明自己滚，下面的勾选框总看得到
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 )
@@ -729,21 +730,21 @@ fun PrivacyMenu(r: Root, onDismiss: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         androidx.compose.material3.Checkbox(clear, null, Modifier.padding(end = Dimens.sm, top = Dimens.sm, bottom = Dimens.sm))
-                        Text("同时清除这个库的播放记录和看到哪")
+                        Text(tr(MR.strings.also_clear_this_librarys_history_and))
                     }
                 }
             },
             confirmButton = {
                 TextButton(modifier = Modifier.tag("private-keep"), onClick = {
                     app.privateActions.setPrivate(r.key, "", clear)
-                    AppMessages.show((if (clear) "已设为私密，并清除了它的播放记录" else "已设为私密") + where()); onDismiss()
-                }) { Text("设为私密") }
+                    AppMessages.show(if (clear) tr(MR.strings.made_private_and_its_history_was, where()) else tr(MR.strings.made_private, where())); onDismiss()
+                }) { Text(tr(MR.strings.make_private_2)) }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(tr(MR.strings.cancel)) } },
         ) }
         else -> ConfirmDialog(
-            "取消「${r.title}」的私密？", "之后它会一直显示在首页，播放也会正常记录。私密页里它的最近记录会清掉。", "取消私密",
-            onConfirm = { app.privateActions.setNormal(r.key); AppMessages.show("「${r.title}」不再是私密库"); onDismiss() },
+            tr(MR.strings.make_normal_again, r.title), tr(MR.strings.it_will_always_be_shown_on_home_and), tr(MR.strings.make_normal),
+            onConfirm = { app.privateActions.setNormal(r.key); AppMessages.show(tr(MR.strings.is_no_longer_private, r.title)); onDismiss() },
             onDismiss = onDismiss,
         )
     }
@@ -752,4 +753,4 @@ fun PrivacyMenu(r: Root, onDismiss: () -> Unit) {
 /** 列表只露出前几条时，下面的「全部 N 条」（首页和私密页共用） */
 @Composable
 internal fun MoreButton(open: Boolean, more: String, onClick: () -> Unit) =
-    TextButton(onClick, Modifier.padding(horizontal = Dimens.xs), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(if (open) "收起" else more) }
+    TextButton(onClick, Modifier.padding(horizontal = Dimens.xs), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(if (open) tr(MR.strings.collapse) else more) }

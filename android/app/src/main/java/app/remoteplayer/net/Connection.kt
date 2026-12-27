@@ -1,6 +1,8 @@
 package app.remoteplayer.net
 
 import android.annotation.SuppressLint
+import app.remoteplayer.i18n.*
+import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -61,8 +63,10 @@ class LiveSockets : SocketFactory() {
 }
 
 /** 当前通过哪条路连到电脑 */
-enum class Route(val title: String) {
-    LAN("局域网"), REMOTE("远程直连"), CUSTOM("自定义地址"), TAILNET("内置组网")
+enum class Route(private val titleText: StringResource) {
+    LAN(MR.strings.local_network), REMOTE(MR.strings.direct_over_the_internet), CUSTOM(MR.strings.custom_address), TAILNET(MR.strings.built_in_network);
+
+    val title get() = tr(titleText)
 }
 
 data class Link(val base: String, val route: Route)
@@ -114,18 +118,18 @@ class PinException(message: String) : CertificateException(message)
 
 /** 一个地址没连上的原因。[unreachable]：只是不通；否则是电脑拒绝了，或者那里不是配对的电脑 */
 private class Trouble(val text: String, val unreachable: Boolean = false) {
-    companion object { val UNREACHABLE = Trouble("网络不通", true) }
+    companion object { val UNREACHABLE get() = Trouble(tr(MR.strings.network_unavailable), true) }
 }
 
 /** 证书固定：只信任配对时记下指纹的那张证书（电脑的自签证书），其他一律拒绝。 */
 @SuppressLint("CustomX509TrustManager")
 class PinnedTrustManager(private val pin: () -> String) : X509TrustManager {
-    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = throw CertificateException("不接受客户端证书")
+    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = throw CertificateException("不接受客户端证书") // 不翻：不会显示
     override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
         val expected = pin()
-        val leaf = chain?.firstOrNull() ?: throw CertificateException("没有证书")
-        if (expected.isEmpty()) throw PinException("还没有电脑的证书指纹，请先在家里的局域网中连接一次")
-        if (!fingerprint(leaf.encoded).equals(expected, ignoreCase = true)) throw PinException("证书指纹不符：这不是你配对的电脑")
+        val leaf = chain?.firstOrNull() ?: throw CertificateException("没有证书") // 不翻：不会显示
+        if (expected.isEmpty()) throw PinException(tr(MR.strings.this_phone_doesnt_have_the_pcs))
+        if (!fingerprint(leaf.encoded).equals(expected, ignoreCase = true)) throw PinException(tr(MR.strings.the_certificate_doesnt_match_this_isnt))
     }
     override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 
@@ -318,7 +322,7 @@ class Connection(private val settings: Settings) {
 
     /** 手动改电脑地址（不用重新配对）。成功返回 null，否则返回原因。 */
     suspend fun changeAddress(input: String): String? = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        val url = Candidates.lanUrl(input) ?: return@withContext "地址不对，例如 192.168.1.5 或 192.168.1.5:8686"
+        val url = Candidates.lanUrl(input) ?: return@withContext tr(MR.strings.that_address_isnt_valid_try_something)
         val e = moveTo(url)
         if (e == null) set(ConnState.Online(Link(url, Route.LAN)))
         e
@@ -345,7 +349,7 @@ class Connection(private val settings: Settings) {
             probeClient.newCall(Request.Builder().url("https://$host:${settings.remotePort.value}/api/info").build()).execute().close()
         }.exceptionOrNull() ?: return null
         val pinFail = generateSequence(e) { it.cause }.any { it is PinException }
-        return if (pinFail) Trouble("局域网里这个地址上不是你配对的电脑（在家里遇到这个提示，说明电脑的证书换过了，请重新配对）") else Trouble.UNREACHABLE
+        return if (pinFail) Trouble(tr(MR.strings.the_pc_at_this_local_address_isnt_the)) else Trouble.UNREACHABLE
     }
 
     /**
@@ -353,10 +357,10 @@ class Connection(private val settings: Settings) {
      * 确认是那台电脑之后才会把令牌发过去。
      */
     private suspend fun moveTo(url: String): String? {
-        if (settings.certFingerprint.value.isEmpty()) return "没有电脑的证书指纹，请断开后重新配对"
+        if (settings.certFingerprint.value.isEmpty()) return tr(MR.strings.the_pcs_certificate_is_missing_please)
         val host = url.substringAfter("://").substringBeforeLast(':')
         val same = kotlinx.coroutines.runInterruptible(Dispatchers.IO) { identityError(host) }
-        if (same != null) return if (same.unreachable) "连不上这个地址" else "这不是你配对的那台电脑"
+        if (same != null) return if (same.unreachable) tr(MR.strings.cant_connect_to_this_address) else tr(MR.strings.this_isnt_the_pc_you_paired_with)
         val l = Link(url, Route.LAN)
         check(l, 3000)?.let { return it.text }
         settings.serverUrl.set(url)
@@ -367,13 +371,13 @@ class Connection(private val settings: Settings) {
     private fun explain(triedLan: Boolean, others: List<Link>, errors: List<Trouble>): String {
         errors.firstOrNull { !it.unreachable }?.let { return it.text } // 电脑明确拒绝、指纹不符等
         if (others.none { it.route == Route.TAILNET }) tailnetProblem()?.let { return it }
-        if (others.isEmpty()) return if (triedLan) "确认电脑上的留灯在运行，手机和电脑连同一个 Wi-Fi。在外面用要先在家连一次" else "没有可用的地址"
-        if (others.all { it.route == Route.TAILNET }) return "内置组网里连不上电脑：确认电脑开着、没有睡眠，并且电脑上的内置组网显示「已连接」"
+        if (others.isEmpty()) return if (triedLan) tr(MR.strings.make_sure_app_is_running_on_the_pc_and) else tr(MR.strings.no_address_available)
+        if (others.all { it.route == Route.TAILNET }) return tr(MR.strings.cant_reach_the_pc_through_the_built_in)
         val onlyV6 = others.filter { it.route == Route.REMOTE }.isNotEmpty() &&
             others.all { it.route != Route.REMOTE || it.base.contains('[') } &&
             others.none { it.route == Route.CUSTOM }
-        if (onlyV6 && phoneHasIpv6() == false) return "手机当前网络没有 IPv6，连不了电脑的公网 IPv6（漫游或部分运营商常见）；可改用 Tailscale 等组网"
-        return "电脑的公网地址连不上：多半是家里路由器/光猫的 IPv6 防火墙拦截了 TCP ${settings.remotePort.value}"
+        if (onlyV6 && phoneHasIpv6() == false) return tr(MR.strings.this_phones_network_has_no_ipv6_so_it)
+        return tr(MR.strings.cant_reach_the_pcs_public_address_most, settings.remotePort.value)
     }
 
     private suspend fun race(links: List<Link>, errors: MutableList<Trouble>): Link? = coroutineScope {
@@ -416,14 +420,14 @@ class Connection(private val settings: Settings) {
                 val o = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
                 when {
                     r.isSuccessful && o?.get("app")?.jsonPrimitive?.content == "RemotePlayer" ->
-                        if (o["paired"]?.jsonPrimitive?.booleanOrNull == true) null else Trouble("配对已失效，请重新配对")
+                        if (o["paired"]?.jsonPrimitive?.booleanOrNull == true) null else Trouble(tr(MR.strings.this_phone_is_no_longer_paired_please))
                     else -> Trouble(o?.get("error")?.jsonPrimitive?.content ?: "HTTP ${r.code}")
                 }
             }
         }.getOrElse { e ->
             android.util.Log.w("RemotePlayer", "探测 ${l.route} 失败: ${e.javaClass.simpleName}: ${e.message}")
             val pinFail = generateSequence(e) { it.cause }.any { it is PinException }
-            if (pinFail) Trouble("证书指纹不符：这不是你配对的电脑") else Trouble.UNREACHABLE
+            if (pinFail) Trouble(tr(MR.strings.the_certificate_doesnt_match_this_isnt)) else Trouble.UNREACHABLE
         }
 
     /** 从电脑读取外网地址、HTTPS 端口和证书指纹，保存下来供离家时使用 */

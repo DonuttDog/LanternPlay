@@ -1,5 +1,6 @@
 package app.remoteplayer.download
 
+import app.remoteplayer.i18n.*
 import app.remoteplayer.util.SaidException
 import android.content.Context
 import android.net.ConnectivityManager
@@ -16,6 +17,7 @@ import app.remoteplayer.data.Root
 import app.remoteplayer.data.SearchResult
 import app.remoteplayer.storage.Settings
 import app.remoteplayer.util.Errors
+import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -44,8 +46,10 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** 下载的整体状态（通知和「已下载」页顶部用） */
 /** 有活但停着的原因 */
-enum class DlWait(val text: String) {
-    NO_NETWORK("没有网络"), WIFI("等待 Wi-Fi"), OFFLINE("连不上电脑"), NO_SPACE("手机空间不足")
+enum class DlWait(private val textText: StringResource) {
+    NO_NETWORK(MR.strings.no_network), WIFI(MR.strings.waiting_for_wi_fi), OFFLINE(MR.strings.cant_connect_to_the_pc), NO_SPACE(MR.strings.not_enough_space_on_this_phone);
+
+    val text get() = tr(textText)
 }
 
 data class DlStatus(
@@ -447,7 +451,7 @@ class Downloads(private val context: Context, private val api: Api, private val 
                 // 信号差连不稳时多试几次；电脑回了错误、文件在变的照旧三次
                 val tries = if (app.remoteplayer.net.Connection.worthRetry(e)) 8 else 3
                 if (!gone && ++attempt < tries) { delay((2000L * attempt).coerceAtMost(8_000)); continue }
-                val why = if (gone) Offline.GONE else Errors.friendly(e, e.message ?: "下载失败")
+                val why = if (gone) Offline.GONE else Errors.friendly(e, e.message ?: tr(MR.strings.download_failed))
                 change { m -> m[item.key]?.takeIf { it.state == DlState.RUNNING }?.let { m + (item.key to it.copy(state = DlState.FAILED, error = why, done = part.length())) } ?: m }
                 return
             }
@@ -460,7 +464,7 @@ class Downloads(private val context: Context, private val api: Api, private val 
      */
     private suspend fun finish(item: DlItem, root: Root, folder: File, part: File, target: File) = withContext(NonCancellable) {
         target.delete()
-        if (!part.renameTo(target)) throw SaidException("保存失败")
+        if (!part.renameTo(target)) throw SaidException(tr(MR.strings.couldnt_save))
         val sides = mutableMapOf<String, String>()
         for (p in item.subs + listOfNotNull(item.lyrics)) {
             val name = Offline.localName(p)
@@ -555,7 +559,7 @@ class Downloads(private val context: Context, private val api: Api, private val 
     }
 
     companion object {
-        private const val CHANGING = "文件大小不对（电脑上的文件可能正在变化）"
+        private val CHANGING get() = tr(MR.strings.the_file_size_is_wrong_the_file_on_the)
         /** 下载目录里没人认领的文件，放了这么久才清理 */
         private const val SWEEP_AGE_MS = 24 * 3600_000L
         /** 下载时给手机留的空间 */

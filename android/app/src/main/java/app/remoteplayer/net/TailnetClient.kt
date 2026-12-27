@@ -5,6 +5,7 @@ import android.os.Build
 import app.remoteplayer.BuildConfig
 import app.remoteplayer.data.TailnetStatus
 import app.remoteplayer.go.tsmobile.Tsmobile
+import app.remoteplayer.i18n.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -135,7 +136,7 @@ class TailnetClient(private val ctx: Context, private val settings: Settings) {
     /** 退出登录：这部手机从组网里移除 */
     fun logout() { scope.launch { runCatching { Tsmobile.logout() }.onFailure { toError(it) }; refresh() } }
 
-    private fun toError(e: Throwable) { _status.value = _status.value.copy(error = e.message ?: "操作失败") }
+    private fun toError(e: Throwable) { _status.value = _status.value.copy(error = e.message ?: tr(MR.strings.something_went_wrong)) }
 
     /** 立即读一次状态（界面打开时会频繁调用） */
     fun refresh() {
@@ -177,11 +178,11 @@ class TailnetClient(private val ctx: Context, private val settings: Settings) {
         if (!settings.tailnet.value) return null
         val s = _status.value
         return when {
-            s.state == "login" -> "内置组网还没登录：设置 → 远程访问 → 内置组网"
-            s.state == "approve" -> "内置组网在等管理员批准这部手机"
-            s.state == "error" -> "内置组网出错：${s.error}"
-            !s.running -> "内置组网正在连接，稍后再试"
-            pcAddresses().isEmpty() -> "内置组网里没有找到电脑：电脑上也要打开内置组网，并用同一个账号登录"
+            s.state == "login" -> tr(MR.strings.youre_not_signed_in_to_the_built_in)
+            s.state == "approve" -> tr(MR.strings.the_built_in_network_is_waiting_for_its)
+            s.state == "error" -> tr(MR.strings.built_in_network_error, s.error)
+            !s.running -> tr(MR.strings.the_built_in_network_is_connecting_try)
+            pcAddresses().isEmpty() -> tr(MR.strings.your_pc_isnt_on_the_built_in_network)
             else -> null
         }
     }
